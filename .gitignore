@@ -21,3 +21,7 @@ desktop.ini
 # 文档导出与临时文件
 *.tmp
 ~$*
+
+# 隔离测试环境（DSH_HOME、临时 profile、spike 产物）
+.tmp/
+.pnpm-store/

@@ -2,7 +2,8 @@
 
 面向 DeepSeek Harness（dsh）的**远程接入方案**：多台 DSH 通过连接插件注册到公网 hub，客户端登录账号后管理并连接自己名下的所有 DSH。
 
-- 状态：**计划阶段（v0.7），未实现任何业务代码；顶层脚手架、契约 v1 草案、Windows 客户端与 Ubuntu 部署计划已落**
+- 状态：**M0 进行中**——方案文档 v0.7、契约 v1 草案、部署计划已落；connector 骨架已可装可卸（默认关闭、无业务逻辑）
+- 决策：D0–D10 已于 2026-11-28 落记录（见 [实施计划 §6](docs/实施计划.md)）
 - 客户端：**鸿蒙（HarmonyOS NEXT）+ Windows 先行**；hub 与协议不绑定客户端，后续可接 Web
 - 宿主基线：DeepSeek Harness `0.2.2-rc.5`（文档核对于 2026-11-28）
 - 公网服务：**Ubuntu 24.04 LTS**（部署计划见 [deploy/ubuntu.md](deploy/ubuntu.md)）
@@ -34,7 +35,7 @@ dsh-access/
    └─ windows/                 # 占位 -> 将来 dsh-access-windows 子模块
 ```
 
-四个子仓库目录目前只有占位 README。**执行 `git submodule add` 前必须先删除占位 README**（submodule 要求空目录），或先 clone 内容再接入；详见 [仓库结构](docs/仓库结构.md)。
+`hub/`、`clients/harmony/`、`clients/windows/` 目前只有占位 README；`connector/` 已有 M0 骨架（先在顶层开发，远程仓库建好后用 `git subtree split -P connector` 带历史迁出）。**执行 `git submodule add` 前必须先删除对应占位 README**（submodule 要求空目录），或先 clone 内容再接入；详见 [仓库结构](docs/仓库结构.md)。
 
 ## 四类组件职责
 
@@ -110,9 +111,11 @@ contracts/v1/
 
 ## 当前落点
 
-顶层脚手架已建：`connector/`、`hub/`、`clients/harmony/`、`clients/windows/` 各有占位 README；`contracts/v1/` 已有 mux 与 hub API 草案，`deploy/ubuntu.md` 已写部署计划；代码仍未开始。等远程仓库建好后，删除占位 README 并接入 submodule，再把 `docs/` 里的对应内容拆过去。
-
-> 本地目录已改为 `E:\projects\dsh-access`（2026-11-28），并已 `git init` 纳入版本控制；远程仓库名与 submodule 接入仍待托管侧确认，步骤见 [仓库结构 §7](docs/仓库结构.md)。
+- **文档**：方案 v0.7、契约 v1 草案、Ubuntu 部署计划、四仓库结构已齐。
+- **决策**：D0–D10 已落记录，D0/D3/D8 满足 M0 出口；其余带触发条件。
+- **骨架**：`connector/` 可安装、可卸载，设置页出现「DSH Access」分区（显示未启用）；Host 半是空实现，不监听端口。
+- **验证**：S1（独立监听复用页面与 `/api`）进行中，结论写入 `spikes/s1/RESULT.md`。
+- **未开始**：M0-2 契约定稿与互认、M0-5 Windows 宿主清单、M1 业务代码；远程仓库与 submodule 接入待托管侧。
 
 ## 参考
 
