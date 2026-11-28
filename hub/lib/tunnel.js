@@ -3,6 +3,7 @@
  * 协议见 contracts/v1/mux-mvp.md。
  */
 import { timingSafeEqual } from 'node:crypto'
+import { STATUS_CODES } from 'node:http'
 import { createServer } from 'node:net'
 
 import {
@@ -31,6 +32,26 @@ const HOP_BY_HOP = new Set([
   'trailer',
   'transfer-encoding',
   'upgrade',
+])
+
+/**
+ * upgrade（WebSocket 握手）请求要保留的「逐跳」头里，只有这些不能过隧道：
+ * `connection` / `upgrade` / `sec-websocket-*` 恰恰是握手语义，必须原样带上。
+ */
+const UPGRADE_REQUEST_OMIT = new Set([
+  'keep-alive',
+  'proxy-connection',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailer',
+  'transfer-encoding',
+])
+
+/** 101 响应不转发这些头（无 body，且逐跳）。 */
+const UPGRADE_RESPONSE_OMIT = new Set([
+  ...UPGRADE_REQUEST_OMIT,
+  'content-length',
 ])
 
 /** 逐跳头不跨代理转发。 */
@@ -63,6 +84,54 @@ function forwardResponseHeaders(headers) {
     result[name] = value
   }
   return result
+}
+
+/** 浏览器 upgrade 请求头 → OPEN.headers；保留 `upgrade`/`connection`/`sec-websocket-*`。 */
+function forwardUpgradeRequestHeaders(headers = {}) {
+  const result = {}
+  for (const [key, value] of Object.entries(headers)) {
+    const name = key.toLowerCase()
+    if (UPGRADE_REQUEST_OMIT.has(name) || name.startsWith('proxy-')) continue
+    if (value === undefined || value === null) continue
+    if (Array.isArray(value)) {
+      result[name] = name === 'cookie' ? value.join('; ') : value.join(', ')
+    } else {
+      result[name] = String(value)
+    }
+  }
+  // 握手头统一成规范写法；浏览器可能发 `Connection: keep-alive, Upgrade`。
+  if (result.upgrade) result.connection = 'Upgrade'
+  return result
+}
+
+/** agent 的 upgrade 响应头 → 有序 [name, value] 列表（重复头逐条保留）。 */
+function forwardUpgradeResponseHeaders(headers) {
+  const pairs = []
+  if (!headers || typeof headers !== 'object' || Array.isArray(headers)) return pairs
+  for (const [key, value] of Object.entries(headers)) {
+    const name = key.toLowerCase()
+    if (UPGRADE_RESPONSE_OMIT.has(name) || name.startsWith('proxy-')) continue
+    if (value === undefined || value === null) continue
+    if (Array.isArray(value)) {
+      for (const item of value) pairs.push([name, String(item)])
+    } else {
+      pairs.push([name, String(value)])
+    }
+  }
+  return pairs
+}
+
+/** 把状态行 + 头原样写进原始 socket（用于 101 与升级前的错误响应）。 */
+function writeRawResponseHead(socket, status, pairs) {
+  if (!socket || socket.destroyed || !socket.writable) return false
+  const lines = [`HTTP/1.1 ${status} ${STATUS_CODES[status] ?? 'Unknown'}`]
+  for (const [name, value] of pairs) lines.push(`${name}: ${value}`)
+  try {
+    socket.write(`${lines.join('\r\n')}\r\n\r\n`)
+    return true
+  } catch {
+    return false
+  }
 }
 
 function safeEqual(left, right) {
@@ -228,6 +297,95 @@ export class TunnelServer {
     return stream
   }
 
+  /**
+   * 为一次浏览器 upgrade（WebSocket 握手）在指定 host 上开流。
+   * 隧道内只搬原始字节：OPEN → OPEN_OK(101) → DATA 双向 → END/CLOSE。
+   * @param req 升级请求（http.IncomingMessage）
+   * @param socket 已移交的原始 socket
+   * @param head Node 解析器已经读到的、101 之前客户端发来的字节
+   * @returns 流对象；host 不在线时返回 null。
+   */
+  openUpgradeStream(hostId, req, socket, head, options = {}) {
+    const agent = this.#hosts.get(hostId)
+    if (!agent || agent.closed) return null
+
+    const streamId = this.#nextStreamId
+    this.#nextStreamId = streamId >= 0xffffffff ? 1 : streamId + 1
+
+    const stream = {
+      id: streamId,
+      agent,
+      req,
+      res: null,
+      socket,
+      upgrade: true,
+      method: req.method || 'GET',
+      path: options.path ?? req.url ?? '/',
+      status: 0,
+      bytes: 0,
+      opened: false,
+      closed: false,
+      done: false,
+      paused: false,
+      timer: null,
+      onDone: options.onDone,
+    }
+    agent.streams.add(stream)
+    this.#streams.set(streamId, stream)
+
+    socket.setNoDelay?.(true)
+
+    const sent = this.#sendJson(agent, FRAME.OPEN, streamId, {
+      method: stream.method,
+      path: stream.path,
+      upgrade: true,
+      headers: forwardUpgradeRequestHeaders(req.headers),
+    })
+    if (!sent) {
+      this.#abortStream(stream, { reason: 'write_failed' })
+      return stream
+    }
+
+    // 客户端在 101 之前已经发出的字节（握手包之后的粘包）作为首块 DATA。
+    if (head && head.byteLength > 0) {
+      if (!this.#sendData(agent, streamId, head)) {
+        this.#abortStream(stream, { reason: 'write_failed' })
+        return stream
+      }
+    }
+
+    // 与 HTTP 流一致：OPEN_OK 超时就把浏览器侧收尾掉。
+    stream.timer = setTimeout(() => {
+      this.#abortStream(stream, {
+        status: 504,
+        message: `上游超时：${Math.round(this.#openTimeoutMs / 1000)} 秒内未完成握手`,
+        reason: 'open_timeout',
+        notifyAgent: true,
+      })
+    }, this.#openTimeoutMs)
+    stream.timer.unref?.()
+
+    socket.on('data', chunk => {
+      if (stream.closed || chunk.byteLength === 0) return
+      if (!this.#sendData(agent, streamId, chunk)) {
+        this.#abortStream(stream, { reason: 'agent_write_failed', notifyAgent: false })
+      }
+    })
+    socket.on('error', () => {
+      this.#abortStream(stream, { reason: 'client_error', notifyAgent: true, silent: true })
+    })
+    socket.on('end', () => {
+      this.#abortStream(stream, { reason: 'client_end', notifyAgent: true, silent: true })
+    })
+    socket.on('close', () => {
+      this.#abortStream(stream, { reason: 'client_closed', notifyAgent: true, silent: true })
+    })
+    // 浏览器侧写不动时暂停 agent socket，drain 后恢复（与 HTTP 流一致）。
+    socket.on('drain', () => this.#releaseStream(stream))
+
+    return stream
+  }
+
   /** 关闭监听；断开所有 agent（含握手中连接）。 */
   async close() {
     for (const agent of [...this.#agents]) {
@@ -387,6 +545,10 @@ export class TunnelServer {
       })
       return
     }
+    if (stream.upgrade) {
+      this.#onUpgradeOpenOk(stream, value)
+      return
+    }
     if (stream.res.destroyed || stream.res.writableEnded) {
       this.#abortStream(stream, { status: 499, reason: 'client_closed', notifyAgent: true })
       return
@@ -410,6 +572,56 @@ export class TunnelServer {
     }
   }
 
+  /**
+   * upgrade 流的 OPEN_OK：
+   * - 101 → 把握手响应原样写回浏览器，之后 DATA 双向搬字节；
+   * - 其它 → 把状态行写回浏览器并关闭（不留半开连接）。
+   */
+  #onUpgradeOpenOk(stream, value) {
+    const { socket } = stream
+    if (!socket || socket.destroyed || !socket.writable) {
+      this.#abortStream(stream, { status: 499, reason: 'client_closed', notifyAgent: true })
+      return
+    }
+
+    clearTimeout(stream.timer)
+    stream.timer = null
+    stream.status = value.status
+    stream.opened = true
+
+    if (value.status !== 101) {
+      const pairs = forwardUpgradeResponseHeaders(value.headers)
+        .filter(([name]) => name !== 'connection' && name !== 'content-length')
+      pairs.push(['content-length', '0'], ['connection', 'close'])
+      writeRawResponseHead(socket, value.status, pairs)
+
+      stream.closed = true
+      this.#cleanupStream(stream)
+      this.#sendJson(stream.agent, FRAME.CLOSE, stream.id, { reason: 'upstream_not_101' })
+      try {
+        socket.end()
+      } catch {
+        socket.destroy()
+      }
+      const timer = setTimeout(() => socket.destroy(), 1_000)
+      timer.unref?.()
+      this.#done(stream, value.status, 'not_101')
+      return
+    }
+
+    const pairs = forwardUpgradeResponseHeaders(value.headers)
+    if (!pairs.some(([name]) => name === 'upgrade')) pairs.push(['upgrade', 'websocket'])
+    if (!pairs.some(([name]) => name === 'connection')) pairs.push(['connection', 'Upgrade'])
+    if (!writeRawResponseHead(socket, 101, pairs)) {
+      this.#abortStream(stream, {
+        status: 502,
+        message: '握手响应无法写入',
+        reason: 'handshake_write_failed',
+        notifyAgent: true,
+      })
+    }
+  }
+
   #onDataFrame(agent, streamId, payload) {
     const stream = this.#streams.get(streamId)
     if (!stream || stream.agent !== agent || stream.closed) return
@@ -422,7 +634,27 @@ export class TunnelServer {
       })
       return
     }
-    if (payload.byteLength === 0 || stream.res.writableEnded || stream.res.destroyed) return
+    if (payload.byteLength === 0) return
+    if (stream.upgrade) {
+      const { socket } = stream
+      if (!socket || socket.destroyed || socket.writableEnded) return
+      stream.bytes += payload.byteLength
+      let writable
+      try {
+        writable = socket.write(payload)
+      } catch {
+        this.#abortStream(stream, { reason: 'client_write_failed', notifyAgent: true })
+        return
+      }
+      // 浏览器侧背压：暂停 agent socket，drain 后恢复（见 openUpgradeStream 的 drain 监听）。
+      if (!writable && !stream.paused) {
+        stream.paused = true
+        agent.blocked.add(stream)
+        agent.socket.pause()
+      }
+      return
+    }
+    if (stream.res.writableEnded || stream.res.destroyed) return
 
     stream.bytes += payload.byteLength
     let writable
@@ -464,6 +696,23 @@ export class TunnelServer {
     clearTimeout(stream.timer)
     stream.timer = null
     this.#cleanupStream(stream)
+
+    if (stream.upgrade) {
+      const { socket } = stream
+      if (socket && !socket.destroyed) {
+        try {
+          socket.end()
+        } catch {
+          socket.destroy()
+        }
+        // 对端不回 FIN 时兜底销毁，避免挂住 fd。
+        const timer = setTimeout(() => socket.destroy(), 5_000)
+        timer.unref?.()
+      }
+      this.#done(stream, stream.status, 'end')
+      return
+    }
+
     try {
       stream.res.end()
     } catch {
@@ -500,6 +749,38 @@ export class TunnelServer {
       this.#sendJson(stream.agent, FRAME.CLOSE, stream.id, { reason })
     }
     this.#cleanupStream(stream)
+
+    if (stream.upgrade) {
+      const { socket } = stream
+      if (socket && !socket.destroyed) {
+        // 还没回 101：浏览器仍在等握手响应，可以回一个普通 HTTP 错误；
+        // 已经 101：只能直接销毁，避免把错误文本混进 WS 字节流。
+        if (!stream.opened && !silent && socket.writable) {
+          const body = Buffer.from(message, 'utf8')
+          const head = [
+            `HTTP/1.1 ${status} ${STATUS_CODES[status] ?? 'Error'}`,
+            'content-type: text/plain; charset=utf-8',
+            `content-length: ${body.byteLength}`,
+            'cache-control: no-store',
+            'connection: close',
+            '',
+            '',
+          ].join('\r\n')
+          try {
+            socket.end(Buffer.concat([Buffer.from(head, 'utf8'), body]))
+          } catch {
+            socket.destroy()
+          }
+          const timer = setTimeout(() => socket.destroy(), 1_000)
+          timer.unref?.()
+        } else {
+          socket.destroy()
+        }
+      }
+      // 已经回过 101 就按 101 记日志，别把正常关闭误报成 502。
+      this.#done(stream, stream.opened ? stream.status : status, reason)
+      return
+    }
 
     const { res } = stream
     if (!silent) {

@@ -3,7 +3,7 @@
  * MVP 只做单账号 + HTTP，不含 TLS/多租户/票据（见 contracts/v1/mux-mvp.md）。
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { createServer } from 'node:http'
+import { createServer, STATUS_CODES } from 'node:http'
 
 import { TunnelServer } from './tunnel.js'
 
@@ -248,6 +248,29 @@ function sanitizeLogValue(value) {
   return String(value).replace(/[\u0000-\u001f\u007f]/g, ' ')
 }
 
+/** 对 upgrade 请求回一个普通 HTTP 响应并关闭（未登录 / host 不在线 / 路径不对）。 */
+function rejectUpgrade(socket, status, message) {
+  if (!socket || socket.destroyed) return
+  const body = Buffer.from(message, 'utf8')
+  const head = [
+    `HTTP/1.1 ${status} ${STATUS_CODES[status] ?? 'Error'}`,
+    'content-type: text/plain; charset=utf-8',
+    `content-length: ${body.byteLength}`,
+    'cache-control: no-store',
+    'connection: close',
+    '',
+    '',
+  ].join('\r\n')
+  try {
+    socket.end(Buffer.concat([Buffer.from(head, 'utf8'), body]))
+  } catch {
+    socket.destroy()
+  }
+  // 客户端不读响应时兜底关闭，避免 fd 泄漏。
+  const timer = setTimeout(() => socket.destroy(), 1_000)
+  timer.unref?.()
+}
+
 /** 客户端 HTTP 服务；测试可直接 listen(0)。 */
 export function createHttpServer({
   password = DEFAULT_PASSWORD,
@@ -335,6 +358,42 @@ export function createHttpServer({
     }
   }
 
+  /** 浏览器 Upgrade（WebSocket 握手）：鉴权后交给 tunnel 开 upgrade 流。 */
+  function handleUpgrade(req, socket, head) {
+    // 原始 socket 的错误必须自己吞掉，否则会以未捕获 'error' 结束进程。
+    socket.on('error', () => socket.destroy())
+
+    const { pathname, search } = splitUrl(req.url)
+    const match = /^\/h\/([^/]+)(\/.*)?$/.exec(pathname)
+    if (!match) return rejectUpgrade(socket, 404, '404 未找到')
+    if (!isAuthed(req)) return rejectUpgrade(socket, 401, '401 未登录：请先访问 /login')
+
+    let hostId
+    try {
+      hostId = decodeURIComponent(match[1])
+    } catch {
+      return rejectUpgrade(socket, 400, '400 主机 ID 非法')
+    }
+    const path = `${match[2] || '/'}${search}`
+    if (!tunnel.hasHost(hostId)) {
+      writeLog(`[proxy] WS ${sanitizeLogValue(path)} -> ${hostId} 502 0B`)
+      return rejectUpgrade(socket, 502, `502 主机不在线：${hostId}`)
+    }
+
+    try {
+      const stream = tunnel.openUpgradeStream(hostId, req, socket, head, {
+        path,
+        onDone: info => writeLog(
+          `[proxy] WS ${sanitizeLogValue(info.path)} -> ${info.hostId} ${info.status} ${info.bytes}B`,
+        ),
+      })
+      if (!stream) rejectUpgrade(socket, 502, '502 主机不在线')
+    } catch (error) {
+      writeLog(`[proxy] WS 开流失败 hostId=${hostId}: ${error.message}`)
+      rejectUpgrade(socket, 500, '500 代理失败')
+    }
+  }
+
   async function handleRequest(req, res) {
     const { pathname, search } = splitUrl(req.url)
 
@@ -365,6 +424,7 @@ export function createHttpServer({
   server.on('clientError', (error, socket) => {
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n')
   })
+  server.on('upgrade', (req, socket, head) => handleUpgrade(req, socket, head))
   server.on('error', error => writeLog(`[http] 服务错误: ${error.message}`))
   return server
 }

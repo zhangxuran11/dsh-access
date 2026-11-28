@@ -23,9 +23,9 @@
 |---|---|---|---|
 | `0x01` | `HELLO` | agent → hub | JSON：`{ token, hostId, name, version }` |
 | `0x02` | `HELLO_OK` | hub → agent | JSON：`{ hostId, maxStreams }`；鉴权失败则发 `CLOSE` 后断开 |
-| `0x03` | `OPEN` | hub → agent | JSON：`{ method, path, headers }` |
-| `0x04` | `OPEN_OK` | agent → hub | JSON：`{ status, headers }` |
-| `0x05` | `DATA` | 双向 | 原始字节（HTTP body / 响应体） |
+| `0x03` | `OPEN` | hub → agent | JSON：`{ method, path, headers, upgrade? }`；`upgrade: true` 表示 upgrade 流 |
+| `0x04` | `OPEN_OK` | agent → hub | JSON：`{ status, headers, upgrade? }`；upgrade 流成功时 `status` 为 `101` |
+| `0x05` | `DATA` | 双向 | 原始字节（HTTP body / 响应体 / upgrade 双向字节流） |
 | `0x07` | `END` | 双向 | 空；请求体结束（hub→agent）或响应体结束（agent→hub） |
 | `0x08` | `CLOSE` | 双向 | JSON：`{ reason }`；中止该流 |
 | `0x09` | `PING` | 双向 | 8 字节时间戳 |
@@ -40,6 +40,34 @@
 5. 客户端断开：hub 向 agent 发 `CLOSE`；agent 中止本地请求。
 6. agent 断开：hub 对所有活跃流发 `CLOSE`，登记表移除该 host。
 
+### 3.1 upgrade 流（WebSocket 透传）
+
+浏览器对 `/h/<hostId>/<rest>` 发 `Upgrade: websocket` 时，hub 不再走普通 HTTP
+请求（那条路会剥掉逐跳头），而是开一条 **upgrade 流**。隧道的帧类型不变，
+`DATA` 只承载字节，不解析 WebSocket 帧，也不参与 `ping/pong`、子协议或分片：
+
+1. 浏览器 upgrade 到达 hub：hub 校验 `hub_session` 与 host 在线，分配 `streamId`，发
+   `OPEN { method, path, headers, upgrade: true }`。
+   - `headers` **保留**握手头：`upgrade`、`connection`（统一写成 `Upgrade`）、
+     `sec-websocket-key`、`sec-websocket-version`、`sec-websocket-protocol`、
+     `sec-websocket-extensions`、`origin`、`cookie` 等；只去掉 `keep-alive`、
+     `transfer-encoding`、`proxy-*` 这类真正无意义的逐跳头。
+2. 客户端在 101 之前已经发出的字节（Node 解析器放在 upgrade 回调的 `head` 里）
+   紧跟在 `OPEN` 之后作为**首块 `DATA`** 发出。
+3. agent 收到 `OPEN.upgrade` 后向本地主监听发起同样的 upgrade 请求（注入本机 owner
+   cookie）。`OPEN_OK { status: 101, headers, upgrade: true }` 表示握手成功；
+   随后双向原始字节都走 `DATA`。
+4. hub 收到 `101` 后，把 `HTTP/1.1 101 Switching Protocols` 加 agent 返回的握手头
+   （`upgrade`、`connection`、`sec-websocket-accept`、`sec-websocket-protocol`、
+   `sec-websocket-extensions` 等）**原样**写回浏览器 socket，之后与 `DATA` 互转。
+5. 任一侧关闭：发 `CLOSE` 并销毁对端 socket。`END`（agent→hub）表示上游关闭，
+   hub 对浏览器 socket 做 `end()`。
+6. `OPEN_OK` 不是 `101`（例如上游 `403`）：hub 把该状态行与响应头写回浏览器并
+   关闭连接，同时向 agent 发 `CLOSE { reason: 'upstream_not_101' }`；不会留下半开连接。
+
+> 该流只保证**字节级透明**。WebSocket 的掩码、分片、`ping/pong`、关闭帧语义
+> 全由两端端点自己处理；隧道不感知。子协议与扩展由 `sec-websocket-*` 头原样协商。
+
 ## 4. 认证（MVP）
 
 - 单账号：hub 的环境变量 `HUB_PASSWORD`（默认 `dsh-dev`），登录后发 `hub_session` cookie（HMAC 签名，密钥 `HUB_SECRET`，未配置则启动时随机生成）。
@@ -48,6 +76,7 @@
 
 ## 5. 明确不做（MVP）
 
-- 流控窗口（`WINDOW`）、背压计数：先靠 TCP 背压。
-- WebSocket 透传帧（`0x10–0x14`）：第一版只转发 HTTP；dsh web 的 `/api` WS 需要它，列为紧随其后的第二步。
+- 流控窗口（`WINDOW`）、背压计数：先用 TCP 背压（`DATA` 写不动时暂停 agent socket）。
+- WebSocket **帧级**能力：不做掩码、分片重组、`ping/pong` 应答、close code 解释；
+  这些由浏览器与 dsh web 自己完成，隧道只搬字节（见 §3.1）。
 - 多主机、账号体系、TLS：本机 HTTP 验证；公网部署由 Caddy + systemd 承担。
