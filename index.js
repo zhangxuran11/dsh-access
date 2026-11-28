@@ -6,6 +6,7 @@
  * 本进程内使用，不落到设备侧（见 docs/实施计划.md M1「认证分层」与 D12）。
  */
 import { createAccess } from './lib/access.js'
+import { createAgentLink } from './lib/agent-link.js'
 
 /** 依赖：没有主监听或 Connection 时，接入入口没有意义。 */
 export const inject = ['webServer', 'connection']
@@ -51,6 +52,7 @@ export function apply(ctx) {
 
   const log = ctx.get?.('logger') ?? console
   const access = createAccess(ctx, { log })
+  const hubLink = createAgentLink(ctx, { log })
   const disposers = []
 
   /** 包一层：鉴权 → 处理 → 统一错误。 */
@@ -75,7 +77,26 @@ export function apply(ctx) {
   }
 
   ownerRoute('/dsh-access/status', (req, res) => {
-    sendJson(res, 200, { ok: true, value: access.status() })
+    sendJson(res, 200, { ok: true, value: { ...access.status(), hub: hubLink.status() } })
+  })
+
+  ownerRoute('/dsh-access/hub/connect', async (req, res) => {
+    const body = await readJson(req)
+    if (typeof body.host !== 'string' || !Number.isInteger(body.port)) {
+      sendJson(res, 400, { ok: false, error: '缺少 host 或 port' })
+      return
+    }
+    const value = await hubLink.connect({
+      host: body.host,
+      port: body.port,
+      token: typeof body.token === 'string' ? body.token : '',
+      name: typeof body.name === 'string' ? body.name : undefined,
+    })
+    sendJson(res, 200, { ok: true, value })
+  })
+
+  ownerRoute('/dsh-access/hub/disconnect', (req, res) => {
+    sendJson(res, 200, { ok: true, value: hubLink.disconnect() })
   })
 
   ownerRoute('/dsh-access/enable', async (req, res) => {
@@ -110,6 +131,7 @@ export function apply(ctx) {
     for (const dispose of disposers.splice(0)) {
       try { dispose() } catch (error) { log.warn?.('[dsh-access] 路由释放失败:', error) }
     }
+    hubLink.disconnect()
     void access.dispose()
   })
 
