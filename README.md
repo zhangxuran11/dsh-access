@@ -113,10 +113,11 @@ contracts/v1/
 
 - **文档**：方案 v0.7、契约 v1 草案、Ubuntu 部署计划、四仓库结构已齐。
 - **决策**：D0–D12 已落记录；D11 定「Windows 先行、鸿蒙后置」，D12 定「v1 设备=全权，两档权限延后」。
-- **骨架**：`connector/` 可安装、可卸载，设置页出现「DSH Access」分区（显示未启用）；Host 半是空实现，不监听端口。
-- **验证**：S1 完成——代理路径通过（页面 200、`/api` 200、WS 101），共享通道部分通过（无 upgrade、exact route 对非 owner 恒 403）；S3 完成——两档权限可表达、撤销 4–5 ms，但审批应答与流式端点对非 owner 不可达。见 [spikes/s1/RESULT.md](spikes/s1/RESULT.md)、[spikes/s3/RESULT.md](spikes/s3/RESULT.md)。S2 随 M4 启动时验证。
-- **进行中**：M1 垂直切片已跑通——自签证书、独立 HTTPS 监听、一次性码配对、代理（含 WS upgrade）、撤销即时生效；隔离环境冒烟 10/10。面板接线、设备记录持久化、非 loopback 的 `trustedHosts` 待补。
-- **未开始**：M0-2 契约定稿与互认、M7 Windows 客户端工程；远程仓库与 submodule 接入待托管侧。
+- **骨架**：`connector/` 可安装、可卸载；M1 已落地自签证书、独立 HTTPS 监听、一次性码配对、代理（含 WS upgrade）与即时撤销，隔离冒烟 10/10。
+- **链路（M6 最小版）**：`PC 客户端 → hub:8787 → 隧道:8788 → connector → 本地 dsh web` 已打通。HTTP 全链 8/8（页面 41KB、`/api` 200、1MB 静态资源）；WebSocket `/api/remote.mux` 经隧道返回 **101** 并保持连接（`Sec-WebSocket-Accept` 校验通过）。hub 21 条测试、connector 25 条测试全绿。
+- **PC 客户端**：`clients/windows/` 提供 Edge WebView2 应用窗口启动器（本机无 Rust/.NET，Tauri 后置）；窗口本体因当前环境无桌面会话未验证。
+- **未验证**：审批弹窗的端到端闭环（需真实模型会话触发工具审批）；非 loopback 的 `trustedHosts`；设备记录持久化。
+- **未开始**：M0-2 契约定稿与互认、M7 Windows 客户端工程化；远程仓库与 submodule 接入待托管侧。
 
 ## 参考
 
