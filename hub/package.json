@@ -1,0 +1,15 @@
+{
+  "name": "dsh-access-hub",
+  "version": "0.0.0-mvp",
+  "private": true,
+  "description": "DSH Access hub（MVP）：登录、主机登记、按 hostId 转发 HTTP 到 connector。",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test --experimental-test-isolation=none \"test/**/*.test.mjs\"",
+    "demo:agent": "node scripts/demo-agent.mjs"
+  }
+}

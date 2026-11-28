@@ -78,6 +78,36 @@ const login = await call(`${hub}/login`, {
 })
 record('hub 登录', login.status === 303, `status=${login.status}`)
 
+// 1.5 如给了 dsh token，就先把 connector 连到 hub（一条命令跑完整链路）。
+if (args.dsh) {
+  const dshJar = jar()
+  const dshTarget = new URL(args.dsh)
+  const dshOrigin = `${dshTarget.protocol}//${dshTarget.host}`
+  await call(args.dsh, { cookies: dshJar })
+  await call(`${dshOrigin}/`, { cookies: dshJar })
+  const connect = await call(`${dshOrigin}/dsh-access/hub/connect`, {
+    method: 'POST',
+    cookies: dshJar,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      host: '127.0.0.1',
+      port: Number(args['tunnel-port'] ?? 8788),
+      token: args['agent-token'] ?? 'dev-agent-token',
+      name: 'e2e-host',
+    }),
+  })
+  record('connector 连接 hub', connect.status === 200, `status=${connect.status} ${connect.body.slice(0, 90)}`)
+
+  let connected = false
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const status = await call(`${dshOrigin}/dsh-access/status`, { cookies: dshJar })
+    try { connected = JSON.parse(status.body).value.hub.connected === true } catch { connected = false }
+    if (connected) break
+    await new Promise(resolve => setTimeout(resolve, 300))
+  }
+  record('隧道握手完成', connected, connected ? 'HELLO_OK' : '5s 内未连上')
+}
+
 // 2. 主机列表里应有已连接的 host
 const hosts = await call(`${hub}/hosts`, { cookies: session })
 const hostMatch = hosts.body.match(/h_[0-9a-f]{8,}/)
@@ -93,7 +123,7 @@ const base = `${hub}/h/${hostId}`
 
 // 3. 页面：应返回 dsh 的 index（含 base href 与 assets）
 const page = await call(`${base}/`, { cookies: session })
-record('打开主机页面', page.status === 200 && page.body.includes('<div id="root"'),
+record('打开主机页面', page.status === 200 && page.body.includes('assets/index-'),
   `status=${page.status} bytes=${page.body.length}`)
 
 // 4. /api：应返回 server-response
