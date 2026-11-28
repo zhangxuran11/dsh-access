@@ -8,3 +8,8 @@
 *.ico binary
 *.woff binary
 *.woff2 binary
+
+# Windows 批处理/脚本必须保持 CRLF，否则 cmd.exe 会解析错乱
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
