@@ -8,10 +8,13 @@
 | 项 | 状态 |
 |---|---|
 | 可安装 / 可卸载 | ✅ 已按 DSH bundle 规范搭好清单 |
-| 设置面板 | ✅ `settings.section` 注册，显示「未启用」骨架态 |
-| 独立客户端监听 | ⬜ M1 |
-| 配对与设备凭证 | ⬜ M1 |
-| 设备 Peer / 受限模式 | ⬜ M2 |
+| 设置面板 | ⚠️ 仍是 M0 骨架面板（只显示「未启用」），尚未接开关与配对 |
+| 独立 HTTPS 监听 | ✅ 自签证书、默认关闭、可启停（`/dsh-access/{enable,disable}`） |
+| 一次性码配对 | ✅ 8 位码、120s、3 次；配对即签发设备 cookie |
+| 代理复用页面 / `/api` / WS | ✅ 保留 Host，注入 owner 会话（设备拿不到 owner 凭证） |
+| 设备撤销 | ✅ 即时生效（删记录即 401），不依赖 Connection 重启 |
+| 设备记录持久化 | ⬜ 当前在内存，重启需重新配对 |
+| 两档权限 / 受限模式 | ⬜ M2（路径 B，见 D12） |
 | 审批桥 / 推送 / 审计 | ⬜ M2–M4 |
 
 ## 文件
@@ -20,10 +23,15 @@
 connector/
 ├─ package.json        # dsh.bundle.patch + dsh.client + exports + files + engines.dsh
 ├─ cordis.patch.yml    # 只 insert 一行插件，无 config
-├─ index.js            # Host 半：M0 为空实现，M1 接监听/配对/设备
+├─ index.js            # Host 半：owner 面路由（状态/开关/配对/撤销）
+├─ lib/access.js       # 监听、配对、设备 cookie、代理与 WS upgrade
+├─ lib/selfsigned.js   # 零依赖自签 X.509（node:crypto 手工 DER）
 ├─ client.js           # 浏览器半：settings.section 面板（手写 __ModuleLoader__）
 ├─ locale/{en,zh}.json # meta.title / meta.description / meta.detail
 ├─ docs/DETAIL.md      # 插件详情页
+├─ docs/HOST-CHECK.md  # 宿主自检说明
+├─ scripts/host-check.ps1  # 多网卡/防火墙/IPv6 自检
+├─ scripts/m1-smoke.mjs    # M1 端到端冒烟（10 项）
 └─ icon.svg
 ```
 
@@ -54,7 +62,17 @@ DSH bundle（Host 插件），把一台 DSH 安全地暴露给客户端：
 $env:DSH_HOME = "E:\projects\dsh-access\.tmp\dsh-home-lead"
 dsh access-dev --from-default-profile web --dump-config   # 建隔离 profile
 dsh plugin --profile access-dev add E:\projects\dsh-access\connector
-dsh --profile access-dev web --port 57401
+dsh --profile access-dev --port 57401 --no-open
 ```
 
-打开 `http://127.0.0.1:57401` → 设置 → **DSH Access**，应看到「未启用」骨架面板。
+## M1 冒烟测试
+
+宿主起来后（终端会打印 `?token=…`）：
+
+```powershell
+node connector/scripts/m1-smoke.mjs "http://127.0.0.1:57401/?token=…"
+```
+
+覆盖 10 项：owner 登录、开监听、生成配对码、设备配对、设备打开页面、设备调 `/api`、设备建 WS（101）、未配对被拒（401）、撤销即时生效、关监听。当前实测 **10/10 通过**。
+
+已知限制：设备记录只在内存（重启失效）；远程 authority（非 loopback）还没合并进 `connection.trustedHosts`，所以现在只在 127.0.0.1 上验证过。
