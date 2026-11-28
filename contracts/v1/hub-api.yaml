@@ -1,0 +1,612 @@
+openapi: 3.1.0
+info:
+  title: dsh-access hub control-plane API
+  version: 1.0.0-draft
+  description: |
+    账号、主机目录、设备注册、票据、推送与审计的控制面 API。
+    数据面（客户端流量 → Host）由 edge 按 hostId 路由，见 mux.md。
+    所有响应为 JSON；错误统一为 `{ "error": { "code", "message", "details"? } }`。
+servers:
+  - url: https://app.dsh-access.example
+    description: 控制面（账号/主机/设备/审计）
+security:
+  - cookieAuth: []
+  - sessionBearer: []
+tags:
+  - name: auth
+  - name: hosts
+  - name: devices
+  - name: events
+  - name: push
+  - name: audit
+  - name: agent
+
+paths:
+  /fleet/health:
+    get:
+      tags: [auth]
+      summary: 健康检查
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, version]
+                properties:
+                  status: { type: string, const: ok }
+                  version: { type: string }
+
+  /fleet/auth/login/start:
+    post:
+      tags: [auth]
+      summary: 开始登录（passkey 或 OTP）
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: { type: string, enum: [passkey, otp] }
+                identifier:
+                  type: string
+                  description: OTP 时的邮箱/手机号；passkey 时可省略
+      responses:
+        '200':
+          description: 挑战
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challengeId, method]
+                properties:
+                  challengeId: { type: string }
+                  method: { type: string, enum: [passkey, otp] }
+                  publicKey:
+                    type: object
+                    additionalProperties: true
+                    description: passkey 的 WebAuthn 选项
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /fleet/auth/login/finish:
+    post:
+      tags: [auth]
+      summary: 完成登录并种会话 cookie
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeId]
+              properties:
+                challengeId: { type: string }
+                credential:
+                  type: object
+                  additionalProperties: true
+                  description: passkey 断言，或 OTP 的 `{ code }`
+      responses:
+        '200':
+          description: 登录成功
+          headers:
+            Set-Cookie:
+              description: 设置 `dsh_access_hub_session`（HttpOnly; Secure; SameSite=Strict）
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accountId]
+                properties:
+                  accountId: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /fleet/auth/logout:
+    post:
+      tags: [auth]
+      summary: 退出并清 cookie
+      responses:
+        '204': { description: 已退出 }
+
+  /fleet/auth/device/start:
+    post:
+      tags: [auth]
+      summary: 原生客户端设备码登录：开始
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientId, clientKind]
+              properties:
+                clientId: { type: string, examples: [dsh-access-windows] }
+                clientKind: { type: string, enum: [harmony, web, desktop] }
+      responses:
+        '200':
+          description: 设备码
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deviceCode, userCode, verificationUri, expiresIn, interval]
+                properties:
+                  deviceCode: { type: string }
+                  userCode: { type: string, examples: [ABCD-EFGH] }
+                  verificationUri: { type: string, format: uri }
+                  expiresIn: { type: integer, description: 秒 }
+                  interval: { type: integer, description: 轮询间隔秒 }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /fleet/auth/device/token:
+    post:
+      tags: [auth]
+      summary: 原生客户端设备码登录：轮询换 Bearer 会话
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceCode]
+              properties:
+                deviceCode: { type: string }
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessToken, tokenType, expiresAt]
+                properties:
+                  accessToken: { type: string }
+                  tokenType: { type: string, const: Bearer }
+                  expiresAt: { type: string, format: date-time }
+        '410':
+          description: 设备码过期
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '428':
+          description: 用户尚未确认（继续轮询）
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /fleet/me:
+    get:
+      tags: [auth]
+      summary: 当前账号
+      responses:
+        '200':
+          description: 账号
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accountId, name, createdAt]
+                properties:
+                  accountId: { type: string }
+                  name: { type: string }
+                  createdAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /fleet/hosts:
+    get:
+      tags: [hosts]
+      summary: 名下主机列表
+      responses:
+        '200':
+          description: 主机列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Host' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /fleet/hosts/enroll:
+    post:
+      tags: [hosts]
+      summary: 生成一次性主机注册码
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 80 }
+                clientKinds:
+                  type: array
+                  items: { type: string, enum: [harmony, web, desktop] }
+                  default: [harmony, desktop]
+      responses:
+        '201':
+          description: 注册码
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, expiresAt]
+                properties:
+                  code: { type: string, description: 一次性，形如 AX7K-2M9Q }
+                  expiresAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /fleet/hosts/{hostId}:
+    parameters:
+      - $ref: '#/components/parameters/HostId'
+    delete:
+      tags: [hosts]
+      summary: 移除主机（断连接、吊销 token）
+      responses:
+        '204': { description: 已移除 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /fleet/events:
+    get:
+      tags: [events]
+      summary: 客户端事件流（SSE；也允许 WebSocket 升级）
+      description: |
+        账号会话的实时事件，用于客户端托盘通知与主机在线状态。
+        `event` 取值：host.online、host.offline、approval.requested、turn.finished、error、device.revoked。
+        载荷只含 id 与元数据，不含工具参数/命令/文件内容。
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: text/event-stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /fleet/hosts/{hostId}/ticket:
+    parameters:
+      - $ref: '#/components/parameters/HostId'
+    get:
+      tags: [hosts]
+      summary: 为已注册设备签发短期接入票据
+      parameters:
+        - name: deviceId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 票据与入口 URL
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ticket, expiresAt, url, hostId, publicHost]
+                properties:
+                  ticket: { type: string, description: Ed25519 签名，绑定设备公钥 }
+                  expiresAt: { type: string, format: date-time }
+                  url: { type: string, format: uri, description: 形如 https://h_01J.dsh-access.example/?__dshat=… }
+                  hostId: { type: string }
+                  publicHost: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: 主机离线
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /fleet/hosts/{hostId}/events:
+    parameters:
+      - $ref: '#/components/parameters/HostId'
+    post:
+      tags: [hosts, agent]
+      summary: Host 上报事件元数据（审批/完成/错误），由 hub 转推送
+      security:
+        - agentBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, hostId, at]
+              properties:
+                type: { type: string, enum: [approval.requested, turn.finished, error] }
+                hostId: { type: string }
+                sessionId: { type: string }
+                approvalId: { type: string }
+                turnStatus: { type: string, enum: [done, error, cancelled] }
+                errorCode: { type: string }
+                at: { type: string, format: date-time }
+              additionalProperties: false
+      responses:
+        '202': { description: 已接收 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /fleet/agent/register:
+    post:
+      tags: [agent]
+      summary: Host agent 用一次性注册码换 hostId 与 agent token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, version]
+              properties:
+                code: { type: string }
+                name: { type: string, maxLength: 80 }
+                version: { type: string }
+                clientKinds:
+                  type: array
+                  items: { type: string, enum: [harmony, web, desktop] }
+      responses:
+        '201':
+          description: 注册成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [hostId, agentToken, publicHost, edgeAgentUrl]
+                properties:
+                  hostId: { type: string }
+                  agentToken: { type: string, description: 只返回一次，agent 存本地凭据 }
+                  publicHost: { type: string, description: 形如 h_01J.dsh-access.example }
+                  edgeAgentUrl: { type: string, description: wss://edge.example.com/agent }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '410':
+          description: 注册码过期或已用
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /fleet/agent/token/rotate:
+    post:
+      tags: [agent]
+      summary: 轮换 agent token（旧 token 立即失效）
+      security:
+        - agentBearer: []
+      responses:
+        '200':
+          description: 新 token
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [agentToken]
+                properties:
+                  agentToken: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /fleet/devices:
+    get:
+      tags: [devices]
+      summary: 已注册客户端设备
+      responses:
+        '200':
+          description: 设备列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Device' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [devices]
+      summary: 注册设备公钥（手机/Windows/Web 首次登录时）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientKind, platform, publicKey]
+              properties:
+                clientKind: { type: string, enum: [harmony, web, desktop] }
+                platform: { type: string, examples: [harmonyos, windows, macos, browser] }
+                publicKey: { type: string, description: Ed25519 公钥（base64url） }
+                name: { type: string, maxLength: 80 }
+                pushToken: { type: string, nullable: true }
+      responses:
+        '201':
+          description: 已注册
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deviceId]
+                properties:
+                  deviceId: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /fleet/devices/{deviceId}:
+    parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [devices]
+      summary: 撤销设备（拒发票据 + 通知 Host 断流）
+      responses:
+        '204': { description: 已撤销 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /fleet/push/test:
+    post:
+      tags: [push]
+      summary: 给指定设备发测试推送
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId]
+              properties:
+                deviceId: { type: string }
+      responses:
+        '204': { description: 已发送 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /fleet/audit:
+    get:
+      tags: [audit]
+      summary: 审计事件
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+        - name: before
+          in: query
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: 审计列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AuditEntry' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: dsh_access_hub_session
+    agentBearer:
+      type: http
+      scheme: bearer
+      description: Host agent token（Bearer）
+    sessionBearer:
+      type: http
+      scheme: bearer
+      description: 原生客户端会话 token（设备码/PKCE 换取）
+
+  parameters:
+    HostId:
+      name: hostId
+      in: path
+      required: true
+      schema: { type: string }
+      description: hub 分配的不可猜测 ID
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, examples: [UNAUTHORIZED, HOST_OFFLINE] }
+            message: { type: string }
+            details:
+              type: object
+              additionalProperties: true
+
+    Host:
+      type: object
+      required: [hostId, name, publicHost, online, createdAt]
+      properties:
+        hostId: { type: string }
+        name: { type: string }
+        publicHost: { type: string }
+        online: { type: boolean }
+        lastSeenAt: { type: string, format: date-time, nullable: true }
+        version: { type: string, nullable: true }
+        clientKinds:
+          type: array
+          items: { type: string, enum: [harmony, web, desktop] }
+        createdAt: { type: string, format: date-time }
+
+    Device:
+      type: object
+      required: [deviceId, name, clientKind, platform, createdAt]
+      properties:
+        deviceId: { type: string }
+        name: { type: string }
+        clientKind: { type: string, enum: [harmony, web, desktop] }
+        platform: { type: string }
+        publicKey: { type: string }
+        lastSeenAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    AuditEntry:
+      type: object
+      required: [at, type]
+      properties:
+        at: { type: string, format: date-time }
+        type:
+          type: string
+          enum: [account.login, host.enrolled, host.removed, host.online, host.offline, device.registered, device.revoked, ticket.issued]
+        hostId: { type: string }
+        deviceId: { type: string }
+        ip: { type: string }
+        details:
+          type: object
+          additionalProperties: true
+
+  responses:
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 无权限
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 不存在
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: 限流
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unavailable:
+      description: 依赖不可用
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

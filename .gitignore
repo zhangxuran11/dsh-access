@@ -1,0 +1,23 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+target/
+*.tsbuildinfo
+
+# 运行时与本地配置
+.env
+.env.*
+!.env.example
+*.log
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 文档导出与临时文件
+*.tmp
+~$*

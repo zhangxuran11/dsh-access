@@ -1,0 +1,10 @@
+# 统一 LF：文档在 Windows/Linux（hub 部署机）之间共享，避免整文件 diff
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
