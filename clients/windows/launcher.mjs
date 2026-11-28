@@ -66,8 +66,15 @@ const hub = String(args.hub ?? process.env.DSH_ACCESS_HUB ?? 'http://127.0.0.1:8
 const edge = findEdge(typeof args.edge === 'string' ? args.edge : undefined)
 const windowSize = String(args.window ?? '1440,900').replace('x', ',')
 
-const profileDir = join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'), 'dsh-access-client')
-mkdirSync(profileDir, { recursive: true })
+const profileDir = typeof args.profile === 'string'
+  ? args.profile
+  : join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'), 'dsh-access-client')
+try {
+  mkdirSync(profileDir, { recursive: true })
+} catch (error) {
+  console.error(`无法创建窗口配置目录 ${profileDir}: ${error.message}`)
+  process.exit(1)
+}
 
 if (!(await waitForHub(hub))) {
   console.error(`hub 不可达：${hub}（先启动 hub，或用 --hub 指定地址）`)
