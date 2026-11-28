@@ -4,7 +4,7 @@
 
 - 状态：**M0 进行中**——方案文档 v0.7、契约 v1 草案、部署计划已落；connector 骨架已可装可卸（默认关闭、无业务逻辑）
 - 决策：D0–D10 已于 2026-11-28 落记录（见 [实施计划 §6](docs/实施计划.md)）
-- 客户端：**鸿蒙（HarmonyOS NEXT）+ Windows 先行**；hub 与协议不绑定客户端，后续可接 Web
+- 客户端：**Windows（Tauri 2 + WebView2）先行**；鸿蒙后置，复用 PC 端验证过的契约与页面逻辑；hub 与协议不绑定客户端，后续可接 Web
 - 宿主基线：DeepSeek Harness `0.2.2-rc.5`（文档核对于 2026-11-28）
 - 公网服务：**Ubuntu 24.04 LTS**（部署计划见 [deploy/ubuntu.md](deploy/ubuntu.md)）
 
@@ -112,10 +112,11 @@ contracts/v1/
 ## 当前落点
 
 - **文档**：方案 v0.7、契约 v1 草案、Ubuntu 部署计划、四仓库结构已齐。
-- **决策**：D0–D10 已落记录，D0/D3/D8 满足 M0 出口；其余带触发条件。
+- **决策**：D0–D12 已落记录；D11 定「Windows 先行、鸿蒙后置」，D12 定「v1 设备=全权，两档权限延后」。
 - **骨架**：`connector/` 可安装、可卸载，设置页出现「DSH Access」分区（显示未启用）；Host 半是空实现，不监听端口。
-- **验证**：S1 完成——代理路径通过（页面 200、`/api` 200、WS 101），共享通道部分通过（无 upgrade、exact route 对非 owner 恒 403）；S3 完成——两档权限可表达、撤销 4–5 ms，但审批应答与流式端点对非 owner 不可达。见 [spikes/s1/RESULT.md](spikes/s1/RESULT.md)、[spikes/s3/RESULT.md](spikes/s3/RESULT.md)。S2 需鸿蒙真机，本机无法验。
-- **未开始**：M0-2 契约定稿与互认、M0-5 Windows 宿主清单、M1 业务代码；远程仓库与 submodule 接入待托管侧。
+- **验证**：S1 完成——代理路径通过（页面 200、`/api` 200、WS 101），共享通道部分通过（无 upgrade、exact route 对非 owner 恒 403）；S3 完成——两档权限可表达、撤销 4–5 ms，但审批应答与流式端点对非 owner 不可达。见 [spikes/s1/RESULT.md](spikes/s1/RESULT.md)、[spikes/s3/RESULT.md](spikes/s3/RESULT.md)。S2 随 M4 启动时验证。
+- **进行中**：M1 —— 自签证书模块、独立监听、配对与代理；先做 PC 端可用，鸿蒙端复用。
+- **未开始**：M0-2 契约定稿与互认、M7 Windows 客户端工程；远程仓库与 submodule 接入待托管侧。
 
 ## 参考
 
