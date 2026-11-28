@@ -1,0 +1,15 @@
+- insert:
+    - id: s1-spike
+      name: 'dsh-s1-spike'
+      config:
+        statePath: 'E:\projects\dsh-access\spikes\s1\runtime.json'
+        # Set to [] for the no-policy baseline; the array grants `global` actions
+        # to the `device` principal kind (path B non-owner Peer).
+        deviceGlobalActions:
+          - session/list
+        distIndex: !!js >-
+          (() => { try {
+            const m = process.getBuiltinModule('node:module');
+            const p = process.getBuiltinModule('node:path');
+            return p.join(p.dirname(m.createRequire(baseUrl).resolve('@deepseek-ai/dsh-web-frontend/package.json')), 'dist', 'index.html');
+          } catch { return ''; } })()

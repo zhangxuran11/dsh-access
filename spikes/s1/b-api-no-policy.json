@@ -1,0 +1,1 @@
+{"type":"server-response","rpcId":"s1-list-1","result":{"ok":false,"error":{"code":"remote-access/denied","message":"remote access: session/list: access denied (no-allow)","details":{"action":"session/list","reason":"no-allow"}}}}

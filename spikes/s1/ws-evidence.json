@@ -1,0 +1,29 @@
+[
+    {
+        "port":  57410,
+        "path":  "/api/remote.mux",
+        "tokenExchangeStatus":  303,
+        "cookieMinted":  true,
+        "statusLine":  "HTTP/1.1 101 Switching Protocols",
+        "head":  "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: T7308elsnFnd9tKPW7x5YTVVo9I=\r\n\r\n",
+        "error":  null
+    },
+    {
+        "port":  57410,
+        "path":  "/api/remote.mux",
+        "tokenExchangeStatus":  303,
+        "cookieMinted":  true,
+        "statusLine":  "HTTP/1.1 101 Switching Protocols",
+        "head":  "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: 8IsD6GqGFSB93rb013m3VnTARR4=\r\n\r\n",
+        "error":  null
+    },
+    {
+        "port":  57411,
+        "path":  "/api/remote.mux",
+        "tokenExchangeStatus":  200,
+        "cookieMinted":  false,
+        "statusLine":  "HTTP/1.1 426 Upgrade Required",
+        "head":  "HTTP/1.1 426 Upgrade Required\r\nConnection: close\r\nContent-Length: 0\r\n\r\n",
+        "error":  null
+    }
+]

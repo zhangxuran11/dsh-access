@@ -1,0 +1,9 @@
+# 运行态凭证与派生产物：可重跑，不入库
+**/runtime.json
+**/*cookie*
+**/*token*
+**/dump-config.yml
+**/*-index.html
+
+# 依赖与临时
+**/node_modules/
