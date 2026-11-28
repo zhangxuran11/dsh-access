@@ -1,4 +1,4 @@
-/**
+﻿/**
  * dsh-access PC 客户端（MVP）：用 Edge 的 WebView2 应用窗口打开 hub。
  *
  * 为什么不是 Tauri：本机没有 Rust 工具链，也没有 .NET；而 Edge 的 `--app=` 窗口
@@ -11,7 +11,8 @@
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
 import { setTimeout as delay } from 'node:timers/promises'
 
@@ -102,7 +103,25 @@ async function checkShell(hubUrl, password) {
 const args = parseArgs(process.argv.slice(2))
 const hub = String(args.hub ?? process.env.DSH_ACCESS_HUB ?? 'http://127.0.0.1:8787')
 
+/** 确保 hub 可用；带 --hub-start 时由启动器拉起仓库内的 hub。 */
+async function ensureHub() {
+  if (await waitForHub(hub)) return true
+  if (!args['hub-start']) {
+    console.error(`hub 不可达：${hub}（先启动 hub，或用 --hub-start 让启动器拉起）`)
+    return false
+  }
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+  const hubEntry = join(root, 'hub', 'index.js')
+  if (!existsSync(hubEntry)) {
+    console.error(`--hub-start 找不到 hub 入口：${hubEntry}`)
+    return false
+  }
+  spawn(process.execPath, [hubEntry], { detached: true, stdio: 'ignore', cwd: root }).unref()
+  console.log(`已启动 hub（${hubEntry}），等待就绪…`)
+  return waitForHub(hub, 20_000)
+}
 if (args.check) {
+  if (!(await ensureHub())) process.exit(1)
   const ok = await checkShell(hub, String(args.password ?? process.env.HUB_PASSWORD ?? 'dsh-dev'))
   process.exit(ok ? 0 : 1)
 }
@@ -120,10 +139,7 @@ try {
   process.exit(1)
 }
 
-if (!(await waitForHub(hub))) {
-  console.error(`hub 不可达：${hub}（先启动 hub，或用 --hub 指定地址）`)
-  process.exit(1)
-}
+if (!(await ensureHub())) process.exit(1)
 
 const child = spawn(edge, [
   `--app=${hub}`,
