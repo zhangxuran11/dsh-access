@@ -1,0 +1,2213 @@
+{
+ "base": "http://127.0.0.1:57425",
+ "recordedAt": "2026-11-28T14:09:21.655Z",
+ "sessions": {
+  "sessionA": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8",
+  "sessionB": "session-8081d9ff-67dc-4285-ab05-0a1b4a179b40",
+  "all": [
+   "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8",
+   "session-8081d9ff-67dc-4285-ab05-0a1b4a179b40"
+  ]
+ },
+ "peers": {
+  "ro": {
+   "id": "c3081a99-0d54-4e10-b366-08980e5d8a18",
+   "principal": {
+    "kind": "device-ro",
+    "deviceId": "s3-device-ro"
+   },
+   "interactions": "none"
+  },
+  "rw": {
+   "id": "7f192647-9a26-41f4-ad85-ada3ae7fa693",
+   "principal": {
+    "kind": "device-rw",
+    "deviceId": "s3-device-rw"
+   },
+   "interactions": "none"
+  },
+  "guest": {
+   "id": "4bfacfd6-dc31-4ce3-ad18-90f96f3e70d9",
+   "principal": {
+    "kind": "device-guest",
+    "deviceId": "s3-device-guest"
+   },
+   "interactions": "none"
+  },
+  "answer": {
+   "id": "09b9ce1c-32e9-4fea-a339-5546ca1656de",
+   "principal": {
+    "kind": "device-ro",
+    "deviceId": "s3-device-ro-answer"
+   },
+   "interactions": "answer"
+  },
+  "owner": {
+   "id": "fe62f323-8ee9-4a4a-91e7-d4cabbf3285f",
+   "principal": {
+    "kind": "owner"
+   },
+   "interactions": "answer"
+  }
+ },
+ "results": [
+  {
+   "name": "peers",
+   "group": "boot",
+   "capability": "Peer 身份",
+   "expectation": "info",
+   "request": {},
+   "response": {
+    "status": 200,
+    "ms": 0,
+    "body": "{\"at\":1795874961105,\"peers\":{\"ro\":{\"id\":\"c3081a99-0d54-4e10-b366-08980e5d8a18\",\"principal\":{\"kind\":\"device-ro\",\"deviceId\":\"s3-device-ro\"},\"interactions\":\"none\"},\"rw\":{\"id\":\"7f192647-9a26-41f4-ad85-ada3ae7fa693\",\"principal\":{\"kind\":\"device-rw\",\"deviceId\":\"s3-device-rw\"},\"interactions\":\"none\"},\"guest\":{\"id\":\"4bfacfd6-dc31-4ce3-ad18-90f96f3e70d9\",\"principal\":{\"kind\":\"device-guest\",\"deviceId\":\"s3-device-guest\"},\"interactions\":\"none\"},\"answer\":{\"id\":\"09b9ce1c-32e9-4fea-a339-5546ca1656de\",\"principal\":{\"kind\":\"device-ro\",\"deviceId\":\"s3-device-ro-answer\"},\"interactions\":\"answer\"},\"owner\":{\"id\":\"fe62f323-8ee9-4a4a-91e7-d4cabbf3285f\",\"principal\":{\"kind\":\"owner\"},\"interactions\":\"answer\"}},\"modes\":{\"device-ro\":\"readonly\",\"device-rw\":\"readwrite\",\"device-guest\":\"revoked\"},\"sessionIds\":[\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\",\"session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056\"],\"sessionRoleKeepsList\":true}",
+    "verdict": {
+     "status": 200,
+     "peers": {
+      "ro": {
+       "id": "c3081a99-0d54-4e10-b366-08980e5d8a18",
+       "principal": {
+        "kind": "device-ro",
+        "deviceId": "s3-device-ro"
+       },
+       "interactions": "none"
+      },
+      "rw": {
+       "id": "7f192647-9a26-41f4-ad85-ada3ae7fa693",
+       "principal": {
+        "kind": "device-rw",
+        "deviceId": "s3-device-rw"
+       },
+       "interactions": "none"
+      },
+      "guest": {
+       "id": "4bfacfd6-dc31-4ce3-ad18-90f96f3e70d9",
+       "principal": {
+        "kind": "device-guest",
+        "deviceId": "s3-device-guest"
+       },
+       "interactions": "none"
+      },
+      "answer": {
+       "id": "09b9ce1c-32e9-4fea-a339-5546ca1656de",
+       "principal": {
+        "kind": "device-ro",
+        "deviceId": "s3-device-ro-answer"
+       },
+       "interactions": "answer"
+      },
+      "owner": {
+       "id": "fe62f323-8ee9-4a4a-91e7-d4cabbf3285f",
+       "principal": {
+        "kind": "owner"
+       },
+       "interactions": "answer"
+      }
+     },
+     "modes": {
+      "device-ro": "readonly",
+      "device-rw": "readwrite",
+      "device-guest": "revoked"
+     }
+    }
+   }
+  },
+  {
+   "name": "snapshot(ro) 初始",
+   "group": "ui",
+   "capability": "index 注入 / snapshotFor",
+   "expectation": "shape probe",
+   "request": {
+    "op": "snapshot",
+    "as": "ro"
+   },
+   "response": {
+    "status": 200,
+    "ms": 0,
+    "body": "{\"at\":1795874961112,\"as\":\"ro\",\"peerId\":\"c3081a99-0d54-4e10-b366-08980e5d8a18\",\"principal\":{\"kind\":\"device-ro\",\"deviceId\":\"s3-device-ro\"},\"snapshot\":{\"type\":\"baseline\",\"owner\":false,\"grants\":[{\"resource\":{\"kind\":\"global\"},\"actions\":[\"session/canOpenWorkspacePath\",\"session/control\",\"session/list\",\"session/modelCatalog\",\"session/search\",\"settings/describe\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]}]},\"clientAt\":1795874961112,\"clientDone\":1795874961115}",
+    "verdict": {
+     "status": 200,
+     "snapshot": {
+      "type": "baseline",
+      "owner": false,
+      "grants": [
+       {
+        "resource": {
+         "kind": "global"
+        },
+        "actions": [
+         "session/canOpenWorkspacePath",
+         "session/control",
+         "session/list",
+         "session/modelCatalog",
+         "session/search",
+         "settings/describe"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-c5a793b7-94f1-464e-84fd-0295f2220fd4"
+        },
+        "actions": [
+         "session/attachment",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/search",
+         "session/state",
+         "session/wait"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056"
+        },
+        "actions": [
+         "session/attachment",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/search",
+         "session/state",
+         "session/wait"
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "snapshot(rw) 初始",
+   "group": "ui",
+   "capability": "index 注入 / snapshotFor",
+   "expectation": "shape probe",
+   "request": {
+    "op": "snapshot",
+    "as": "rw"
+   },
+   "response": {
+    "status": 200,
+    "ms": 0,
+    "body": "{\"at\":1795874961115,\"as\":\"rw\",\"peerId\":\"7f192647-9a26-41f4-ad85-ada3ae7fa693\",\"principal\":{\"kind\":\"device-rw\",\"deviceId\":\"s3-device-rw\"},\"snapshot\":{\"type\":\"baseline\",\"owner\":false,\"grants\":[{\"resource\":{\"kind\":\"global\"},\"actions\":[\"session/canOpenWorkspacePath\",\"session/control\",\"session/create\",\"session/list\",\"session/modelCatalog\",\"session/search\",\"settings/describe\",\"settings/mutate\",\"settings/openSettingsDocument\",\"settings/replace\",\"settings/update\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"session/events\",\"session/follow\",\"session/fork\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/prompt\",\"session/rename\",\"session/search\",\"session/selectModel\",\"session/state\",\"session/updateQueue\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"session/events\",\"session/follow\",\"session/fork\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/prompt\",\"session/rename\",\"session/search\",\"session/selectModel\",\"session/state\",\"session/updateQueue\",\"session/wait\"]}]},\"clientAt\":1795874961115,\"clientDone\":1795874961117}",
+    "verdict": {
+     "status": 200,
+     "snapshot": {
+      "type": "baseline",
+      "owner": false,
+      "grants": [
+       {
+        "resource": {
+         "kind": "global"
+        },
+        "actions": [
+         "session/canOpenWorkspacePath",
+         "session/control",
+         "session/create",
+         "session/list",
+         "session/modelCatalog",
+         "session/search",
+         "settings/describe",
+         "settings/mutate",
+         "settings/openSettingsDocument",
+         "settings/replace",
+         "settings/update"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-c5a793b7-94f1-464e-84fd-0295f2220fd4"
+        },
+        "actions": [
+         "session/attachment",
+         "session/cancel",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/fork",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/prompt",
+         "session/rename",
+         "session/search",
+         "session/selectModel",
+         "session/state",
+         "session/updateQueue",
+         "session/wait"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056"
+        },
+        "actions": [
+         "session/attachment",
+         "session/cancel",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/fork",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/prompt",
+         "session/rename",
+         "session/search",
+         "session/selectModel",
+         "session/state",
+         "session/updateQueue",
+         "session/wait"
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "snapshot(guest) 初始",
+   "group": "ui",
+   "capability": "index 注入 / snapshotFor",
+   "expectation": "shape probe",
+   "request": {
+    "op": "snapshot",
+    "as": "guest"
+   },
+   "response": {
+    "status": 200,
+    "ms": 0,
+    "body": "{\"at\":1795874961116,\"as\":\"guest\",\"peerId\":\"4bfacfd6-dc31-4ce3-ad18-90f96f3e70d9\",\"principal\":{\"kind\":\"device-guest\",\"deviceId\":\"s3-device-guest\"},\"snapshot\":{\"type\":\"baseline\",\"owner\":false,\"grants\":[]},\"clientAt\":1795874961117,\"clientDone\":1795874961118}",
+    "verdict": {
+     "status": 200,
+     "snapshot": {
+      "type": "baseline",
+      "owner": false,
+      "grants": []
+     }
+    }
+   }
+  },
+  {
+   "name": "snapshot(owner) 初始",
+   "group": "ui",
+   "capability": "index 注入 / snapshotFor",
+   "expectation": "shape probe",
+   "request": {
+    "op": "snapshot",
+    "as": "owner"
+   },
+   "response": {
+    "status": 200,
+    "ms": 0,
+    "body": "{\"at\":1795874961118,\"as\":\"owner\",\"peerId\":\"fe62f323-8ee9-4a4a-91e7-d4cabbf3285f\",\"principal\":{\"kind\":\"owner\"},\"snapshot\":{\"type\":\"baseline\",\"owner\":true},\"clientAt\":1795874961118,\"clientDone\":1795874961120}",
+    "verdict": {
+     "status": 200,
+     "snapshot": {
+      "type": "baseline",
+      "owner": true
+     }
+    }
+   }
+  },
+  {
+   "name": "owner 创建会话 a",
+   "group": "setup",
+   "capability": "会话创建（owner 旁路）",
+   "expectation": "info",
+   "request": {
+    "request": {}
+   },
+   "response": {
+    "status": 200,
+    "ms": 11,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-create-1795874961120\",\"result\":{\"ok\":true,\"value\":{\"sessionId\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\",\"agentPreset\":\"standard\"}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8",
+      "agentPreset": "standard"
+     }
+    }
+   }
+  },
+  {
+   "name": "owner 创建会话 b",
+   "group": "setup",
+   "capability": "会话创建（owner 旁路）",
+   "expectation": "info",
+   "request": {
+    "request": {}
+   },
+   "response": {
+    "status": 200,
+    "ms": 10,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-create-1795874961131\",\"result\":{\"ok\":true,\"value\":{\"sessionId\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\",\"agentPreset\":\"standard\"}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "sessionId": "session-8081d9ff-67dc-4285-ab05-0a1b4a179b40",
+      "agentPreset": "standard"
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × 会话列表 session/list",
+   "group": "matrix",
+   "capability": "会话列表 session/list",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/list",
+    "args": {
+     "_request": {}
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 24,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-list-1795874961150\",\"result\":{\"ok\":true,\"value\":{\"items\":[{\"sessionId\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\",\"updatedAt\":1795874961133,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\",\"updatedAt\":1795874961121,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\",\"updatedAt\":1795874942969,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874942877\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":{\"provider\":\"deepseek-official\",\"model\":\"deep…(truncated)",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "__truncatedChars": 3815,
+      "excerpt": "{\"items\":[{\"sessionId\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\",\"updatedAt\":1795874961133,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\",\"updatedAt\":1795874961121,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\",\"updatedAt\":1795874942969,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874942877\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"next\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"}},\"workingDirecto"
+     }
+    }
+   }
+  },
+  {
+   "name": "rw × 会话列表 session/list",
+   "group": "matrix",
+   "capability": "会话列表 session/list",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/list",
+    "args": {
+     "_request": {}
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 36,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-list-1795874961174\",\"result\":{\"ok\":true,\"value\":{\"items\":[{\"sessionId\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\",\"updatedAt\":1795874961133,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\",\"updatedAt\":1795874961121,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\",\"updatedAt\":1795874942969,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874942877\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":{\"provider\":\"deepseek-official\",\"model\":\"deep…(truncated)",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "__truncatedChars": 3815,
+      "excerpt": "{\"items\":[{\"sessionId\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\",\"updatedAt\":1795874961133,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\",\"updatedAt\":1795874961121,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\",\"updatedAt\":1795874942969,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874942877\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"next\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"}},\"workingDirecto"
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × 读会话 session/events",
+   "group": "matrix",
+   "capability": "读会话 session/events",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/events",
+    "args": {
+     "request": {
+      "address": {
+       "kind": "session",
+       "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8"
+      },
+      "maxMessages": 10
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 4,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-events-1795874961211\",\"result\":{\"ok\":true,\"value\":{\"cursor\":2,\"records\":[{\"type\":\"event\",\"event\":{\"type\":\"permission/preset\",\"seq\":0,\"time\":1795874961124,\"data\":{\"preset\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"sandbox/mode\",\"seq\":1,\"time\":1795874961124,\"data\":{\"mode\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"approval/policy\",\"seq\":2,\"time\":1795874961125,\"data\":{\"policy\":\"ask\"}}}],\"hasMore\":false}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "cursor": 2,
+      "records": [
+       {
+        "type": "event",
+        "event": {
+         "type": "permission/preset",
+         "seq": 0,
+         "time": 1795874961124,
+         "data": {
+          "preset": "workspace-write"
+         }
+        }
+       },
+       {
+        "type": "event",
+        "event": {
+         "type": "sandbox/mode",
+         "seq": 1,
+         "time": 1795874961124,
+         "data": {
+          "mode": "workspace-write"
+         }
+        }
+       },
+       {
+        "type": "event",
+        "event": {
+         "type": "approval/policy",
+         "seq": 2,
+         "time": 1795874961125,
+         "data": {
+          "policy": "ask"
+         }
+        }
+       }
+      ],
+      "hasMore": false
+     }
+    }
+   }
+  },
+  {
+   "name": "rw × 读会话 session/events",
+   "group": "matrix",
+   "capability": "读会话 session/events",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/events",
+    "args": {
+     "request": {
+      "address": {
+       "kind": "session",
+       "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8"
+      },
+      "maxMessages": 10
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 3,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-events-1795874961215\",\"result\":{\"ok\":true,\"value\":{\"cursor\":2,\"records\":[{\"type\":\"event\",\"event\":{\"type\":\"permission/preset\",\"seq\":0,\"time\":1795874961124,\"data\":{\"preset\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"sandbox/mode\",\"seq\":1,\"time\":1795874961124,\"data\":{\"mode\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"approval/policy\",\"seq\":2,\"time\":1795874961125,\"data\":{\"policy\":\"ask\"}}}],\"hasMore\":false}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "cursor": 2,
+      "records": [
+       {
+        "type": "event",
+        "event": {
+         "type": "permission/preset",
+         "seq": 0,
+         "time": 1795874961124,
+         "data": {
+          "preset": "workspace-write"
+         }
+        }
+       },
+       {
+        "type": "event",
+        "event": {
+         "type": "sandbox/mode",
+         "seq": 1,
+         "time": 1795874961124,
+         "data": {
+          "mode": "workspace-write"
+         }
+        }
+       },
+       {
+        "type": "event",
+        "event": {
+         "type": "approval/policy",
+         "seq": 2,
+         "time": 1795874961125,
+         "data": {
+          "policy": "ask"
+         }
+        }
+       }
+      ],
+      "hasMore": false
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × 读会话状态 session/state",
+   "group": "matrix",
+   "capability": "读会话状态 session/state",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/state",
+    "args": {
+     "request": {
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 3,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-state-1795874961218\",\"result\":{\"ok\":true,\"value\":{\"cursor\":2,\"active\":true,\"running\":false,\"queue\":[],\"pendingInput\":[]}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "cursor": 2,
+      "active": true,
+      "running": false,
+      "queue": [],
+      "pendingInput": []
+     }
+    }
+   }
+  },
+  {
+   "name": "rw × 读会话状态 session/state",
+   "group": "matrix",
+   "capability": "读会话状态 session/state",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/state",
+    "args": {
+     "request": {
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 3,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-state-1795874961221\",\"result\":{\"ok\":true,\"value\":{\"cursor\":2,\"active\":true,\"running\":false,\"queue\":[],\"pendingInput\":[]}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "cursor": 2,
+      "active": true,
+      "running": false,
+      "queue": [],
+      "pendingInput": []
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × 读会话投影 session/projections",
+   "group": "matrix",
+   "capability": "读会话投影 session/projections",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/projections",
+    "args": {
+     "request": {
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 5,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-projections-1795874961224\",\"result\":{\"ok\":true,\"value\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"sessionStats\":{\"turns\":0,\"steps\":0,\"llmMs\":0,\"toolMs\":0,\"ttftMs\":0,\"ttftSteps\":0,\"decodeMs\":0,\"decodeTokens\":0},\"turnOutline\":[],\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"contextPressure\":{},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"contextBreakdown\":{\"systemTokens\":0,\"toolsTokens\":0,\"messageTokens\":0},\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"todos\":null,\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null},\"imageLimits\":{\"maxImageBytes\":52428800,\"maxImagesPerMessage\":20,\"maxMessageImageBytes\":209715200,\"maxImagePixels\":64000000,\"maxImageDimension\":65535,\"mediaTypes\":[\"image/png\",\"image/jpeg\",\"image/webp\",\"image/gif\"]}}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "kind": "sequenced",
+      "asOfSeq": 2,
+      "values": {
+       "sessionStats": {
+        "turns": 0,
+        "steps": 0,
+        "llmMs": 0,
+        "toolMs": 0,
+        "ttftMs": 0,
+        "ttftSteps": 0,
+        "decodeMs": 0,
+        "decodeTokens": 0
+       },
+       "turnOutline": [],
+       "userQuestions": {
+        "active": [],
+        "settled": []
+       },
+       "tokenUsage": {
+        "uncachedInputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+       },
+       "contextPressure": {},
+       "title": null,
+       "goal": null,
+       "agentPreset": "standard",
+       "modelSelection": {
+        "lastUsed": null,
+        "next": null
+       },
+       "workingDirectory": "E:\\projects\\dsh-access\\.tmp\\dsh-home-s3\\work",
+       "contextBreakdown": {
+        "systemTokens": 0,
+        "toolsTokens": 0,
+        "messageTokens": 0
+       },
+       "inbox": {
+        "next-turn": [],
+        "next-step": []
+       },
+       "permissions": {
+        "currentValue": "workspace-write"
+       },
+       "subagentCatalog": [],
+       "subagentTiming": {
+        "settledMs": 0
+       },
+       "subagent": null,
+       "agentTeam": {
+        "enabled": false,
+        "tasks": []
+       },
+       "todos": null,
+       "plan": {
+        "active": false,
+        "pending": false
+       },
+       "conversationContinuation": null,
+       "sessionListMetadata": {
+        "blank": true,
+        "lastPromptAt": null
+       },
+       "imageLimits": {
+        "maxImageBytes": 52428800,
+        "maxImagesPerMessage": 20,
+        "maxMessageImageBytes": 209715200,
+        "maxImagePixels": 64000000,
+        "maxImageDimension": 65535,
+        "mediaTypes": [
+         "image/png",
+         "image/jpeg",
+         "image/webp",
+         "image/gif"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "rw × 读会话投影 session/projections",
+   "group": "matrix",
+   "capability": "读会话投影 session/projections",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/projections",
+    "args": {
+     "request": {
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 4,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-projections-1795874961229\",\"result\":{\"ok\":true,\"value\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"sessionStats\":{\"turns\":0,\"steps\":0,\"llmMs\":0,\"toolMs\":0,\"ttftMs\":0,\"ttftSteps\":0,\"decodeMs\":0,\"decodeTokens\":0},\"turnOutline\":[],\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"contextPressure\":{},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"contextBreakdown\":{\"systemTokens\":0,\"toolsTokens\":0,\"messageTokens\":0},\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"todos\":null,\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null},\"imageLimits\":{\"maxImageBytes\":52428800,\"maxImagesPerMessage\":20,\"maxMessageImageBytes\":209715200,\"maxImagePixels\":64000000,\"maxImageDimension\":65535,\"mediaTypes\":[\"image/png\",\"image/jpeg\",\"image/webp\",\"image/gif\"]}}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "kind": "sequenced",
+      "asOfSeq": 2,
+      "values": {
+       "sessionStats": {
+        "turns": 0,
+        "steps": 0,
+        "llmMs": 0,
+        "toolMs": 0,
+        "ttftMs": 0,
+        "ttftSteps": 0,
+        "decodeMs": 0,
+        "decodeTokens": 0
+       },
+       "turnOutline": [],
+       "userQuestions": {
+        "active": [],
+        "settled": []
+       },
+       "tokenUsage": {
+        "uncachedInputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+       },
+       "contextPressure": {},
+       "title": null,
+       "goal": null,
+       "agentPreset": "standard",
+       "modelSelection": {
+        "lastUsed": null,
+        "next": null
+       },
+       "workingDirectory": "E:\\projects\\dsh-access\\.tmp\\dsh-home-s3\\work",
+       "contextBreakdown": {
+        "systemTokens": 0,
+        "toolsTokens": 0,
+        "messageTokens": 0
+       },
+       "inbox": {
+        "next-turn": [],
+        "next-step": []
+       },
+       "permissions": {
+        "currentValue": "workspace-write"
+       },
+       "subagentCatalog": [],
+       "subagentTiming": {
+        "settledMs": 0
+       },
+       "subagent": null,
+       "agentTeam": {
+        "enabled": false,
+        "tasks": []
+       },
+       "todos": null,
+       "plan": {
+        "active": false,
+        "pending": false
+       },
+       "conversationContinuation": null,
+       "sessionListMetadata": {
+        "blank": true,
+        "lastPromptAt": null
+       },
+       "imageLimits": {
+        "maxImageBytes": 52428800,
+        "maxImagesPerMessage": 20,
+        "maxMessageImageBytes": 209715200,
+        "maxImagePixels": 64000000,
+        "maxImageDimension": 65535,
+        "mediaTypes": [
+         "image/png",
+         "image/jpeg",
+         "image/webp",
+         "image/gif"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × 发消息 session/prompt",
+   "group": "matrix",
+   "capability": "发消息 session/prompt",
+   "expectation": "deny",
+   "request": {
+    "endpoint": "session/prompt",
+    "args": {
+     "request": {
+      "requestId": "s3-probe-1795874961233",
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8",
+      "mode": "queue",
+      "content": [
+       {
+        "type": "text",
+        "text": "s3 probe: this write must be refused for a read-only device"
+       }
+      ]
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 3,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-prompt-1795874961233\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: session/prompt: access denied (s3-spike: device-ro (readonly) may not call session/prompt)\",\"details\":{\"action\":\"session/prompt\",\"reason\":\"s3-spike: device-ro (readonly) may not call session/prompt\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "s3-spike: device-ro (readonly) may not call session/prompt",
+     "message": "remote access: session/prompt: access denied (s3-spike: device-ro (readonly) may not call session/prompt)",
+     "details": {
+      "action": "session/prompt",
+      "reason": "s3-spike: device-ro (readonly) may not call session/prompt"
+     }
+    }
+   }
+  },
+  {
+   "name": "rw × 发消息 session/prompt",
+   "group": "matrix",
+   "capability": "发消息 session/prompt",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/prompt",
+    "args": {
+     "request": {
+      "requestId": "s3-probe-1795874961237",
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8",
+      "mode": "queue",
+      "content": [
+       {
+        "type": "text",
+        "text": "s3 probe: this write must be refused for a read-only device"
+       }
+      ]
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 6,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-prompt-1795874961237\",\"result\":{\"ok\":true,\"value\":{\"accepted\":true}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "accepted": true
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × 新建会话 session/create",
+   "group": "matrix",
+   "capability": "新建会话 session/create",
+   "expectation": "deny",
+   "request": {
+    "endpoint": "session/create",
+    "args": {
+     "request": {}
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 4,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-create-1795874961243\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: session/create: access denied (s3-spike: device-ro (readonly) may not call session/create)\",\"details\":{\"action\":\"session/create\",\"reason\":\"s3-spike: device-ro (readonly) may not call session/create\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "s3-spike: device-ro (readonly) may not call session/create",
+     "message": "remote access: session/create: access denied (s3-spike: device-ro (readonly) may not call session/create)",
+     "details": {
+      "action": "session/create",
+      "reason": "s3-spike: device-ro (readonly) may not call session/create"
+     }
+    }
+   }
+  },
+  {
+   "name": "rw × 新建会话 session/create",
+   "group": "matrix",
+   "capability": "新建会话 session/create",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/create",
+    "args": {
+     "request": {}
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 14,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-create-1795874961247\",\"result\":{\"ok\":true,\"value\":{\"sessionId\":\"session-af5a1d1a-eef5-49b6-9c40-26a0364c0fd2\",\"agentPreset\":\"standard\"}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "sessionId": "session-af5a1d1a-eef5-49b6-9c40-26a0364c0fd2",
+      "agentPreset": "standard"
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × 改标题 session/rename",
+   "group": "matrix",
+   "capability": "改标题 session/rename",
+   "expectation": "deny",
+   "request": {
+    "endpoint": "session/rename",
+    "args": {
+     "request": {
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8",
+      "title": "s3 renamed 1795874961261"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 4,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-rename-1795874961261\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: session/rename: access denied (s3-spike: device-ro (readonly) may not call session/rename)\",\"details\":{\"action\":\"session/rename\",\"reason\":\"s3-spike: device-ro (readonly) may not call session/rename\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "s3-spike: device-ro (readonly) may not call session/rename",
+     "message": "remote access: session/rename: access denied (s3-spike: device-ro (readonly) may not call session/rename)",
+     "details": {
+      "action": "session/rename",
+      "reason": "s3-spike: device-ro (readonly) may not call session/rename"
+     }
+    }
+   }
+  },
+  {
+   "name": "rw × 改标题 session/rename",
+   "group": "matrix",
+   "capability": "改标题 session/rename",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/rename",
+    "args": {
+     "request": {
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8",
+      "title": "s3 renamed 1795874961265"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 5,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-rename-1795874961265\",\"result\":{\"ok\":true,\"value\":{\"title\":\"s3 renamed 1795874961265\",\"seq\":6}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "title": "s3 renamed 1795874961265",
+      "seq": 6
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × 设置读 settings/describe",
+   "group": "matrix",
+   "capability": "设置读 settings/describe",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "settings/describe",
+    "args": {}
+   },
+   "response": {
+    "status": 200,
+    "ms": 22,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-settings-describe-1795874961270\",\"result\":{\"ok\":true,\"value\":{\"writable\":true,\"hasDocument\":true,\"namespaces\":[{\"ns\":\"session-log-deepseek\",\"autoGenerate\":true,\"schema\":{\"uid\":5871,\"refs\":{\"5870\":{\"type\":\"boolean\",\"meta\":{\"default\":true}},\"5871\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"enabled\":5870}}}},\"value\":{\"enabled\":true},\"base\":{\"enabled\":true},\"user\":{},\"applies\":\"live\",\"secrets\":[],\"revision\":0},{\"ns\":\"agent-default-model\",\"autoGenerate\":false,\"schema\":{\"uid\":5876,\"refs\":{\"5873\":{\"type\":\"string\",\"meta\":{\"required\":true}},\"5874\":{\"type\":\"string\",\"meta\":{\"required\":true}},\"5875\":{\"type\":\"string\",\"meta\":{}},\"5876\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"provider\":5873,\"model\":5874,\"reasoningEffort\":5875}}}},\"value\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"base\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"user\":{},\"applies\":\"live\",\"secrets\":[],\"revision\":0},{\"ns\":\"llm-pi-ai\",\"autoGenerate\":false,\"schema\":{\"uid\":6035,\"refs\":{\"5880\":{\"type\":\"number\",\"meta\":{\"min\":5e-324,\"max\":2147483647,\"default\":500}},\"5881\":{\"type\":\"number\",\"meta\":{\"min\":5e-324,\"max\":2147483647,\"default\":10000}},\"5882\":{\"type\":\"number\",\"meta\":{\"min\":0,\"max\":1,\"default\":0.1}},\"5883\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"initialDelayMs\":5880,\"maxDelayMs\":5881,\"jitterRatio\":5882}},\"5884\":{\"type\":\"const\",\"meta\":{\"required\":true},\"value\":\"normal\"},\"5885\":{\"type\":\"number\",\"meta\":{\"step\":1,\"min\":0,\"max\":9007199254740991,\"default\":5}},\"5886\":{\"type\":\"const\",\"meta\":{},\"value\":\"EMPTY_RESPONSE\"},\"5887\":{\"type\":\"const\",\"meta\":{},\"value\":\"MALFORMED_RESPONSE\"},\"5888\":{\"type\":\"const\",\"meta\":{},\"value\":\"QUOTA\"},\"5889\":{\"type\":\"const\",\"meta\":{},\"value\":\"RATE_LIMIT\"},\"5890\":{\"type\":\"const\",\"meta\":{},\"value\":\"SERVER\"},\"5891\":{\"type\":\"const\",\"meta\":{},\"value\":\"STREAM_CLOSED\"},\"5892\":{\"type\":\"const\",\"meta\":{},\"value\":\"TIMEOUT\"},\"5893\":{\"type\":\"const\",\"meta\":{},\"value\":\"TRANSPORT\"},\"5894\":{\"type\":\"string\",\"meta\":{\"min\":1}},\"5895\":{\"type\":\"union\",\"meta\":{},\"list\":[5886,5887,5888,5889,5890,5891,5892,5893,5894]},\"5896\":{\"type\":\"array\",\"meta\":{\"default\":[\"EMPTY_RESPONSE\",\"RATE_LIMIT\",\"SERVER\",\"TIMEOUT\",\"TRANSPORT\"],\"min\":1},\"inner\":5895},\"5897\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"mode\":5884,\"maxRetries\":5885,\"retryableCodes\":5896,\"backoff\":5883}},\"5898\":{\"type\":\"const\",\"meta\":{\"required\":true},\"value\":\"always\"},\"5899\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"mode\":5898,\"backoff\":5883}},\"5900\":{\"ty…(truncated)",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "__truncatedChars": 39670,
+      "excerpt": "{\"writable\":true,\"hasDocument\":true,\"namespaces\":[{\"ns\":\"session-log-deepseek\",\"autoGenerate\":true,\"schema\":{\"uid\":5871,\"refs\":{\"5870\":{\"type\":\"boolean\",\"meta\":{\"default\":true}},\"5871\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"enabled\":5870}}}},\"value\":{\"enabled\":true},\"base\":{\"enabled\":true},\"user\":{},\"applies\":\"live\",\"secrets\":[],\"revision\":0},{\"ns\":\"agent-default-model\",\"autoGenerate\":false,\"schema\":{\"uid\":5876,\"refs\":{\"5873\":{\"type\":\"string\",\"meta\":{\"required\":true}},\"5874\":{\"type\":\"string\",\"meta\":{\"required\":true}},\"5875\":{\"type\":\"string\",\"meta\":{}},\"5876\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"provider\":5873,\"model\":5874,\"reasoningEffort\":5875}}}},\"value\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"base\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"user\":{},\"applies\":\"live\",\"secrets\":[],\"revision\":0},{\"ns\":\"llm-pi-ai\",\"autoGenerate\":false,\"schema\":{\"uid\":6035,\"refs\":{\"5880\":{\"type\":\"number\",\"meta\":{\"min\":5e-324,\"max\":2147483647,\"default\":500}},\"5881\":{\"type\":\"number\",\"meta\":{\"min\":5e-324,\"max\":2147483647,\"default\":10000}},\"5882\":{\"type\":\"number\",\"meta\":{\"min\":0,\"max\":1,\"default\":0.1}},\"5883\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"initialDelayMs\":5880,\"maxDelayMs\":5881,\"jitterRatio\":5882}},\"5884\":{\"type\":\"const\",\"meta\":{\"required\":true},\"value\":\"normal\"},\"5885\":{\"type\":\"number\",\"meta\":{\"step\":1,\"min\":0,\"max\":9007199254740991,\"default\":5}},\"5886\":{\"type\":\"const\",\"meta\":{},\"value\":\"EMPTY_RESPONSE\"},\"5887\":{\"type\":\"const\",\"meta\":{},\"value\":\"MALFORMED_RESPONSE\"},\"5888\":{\"type\":\"const\",\"meta\":{},\"value\":\"QUOTA\"},\"5889\":{\"type\":\"const\",\"meta\":{},\"value\":\"RATE_LIMIT\"},\"5890\":{\"type\":\"const\",\"meta\":{},\"value\":\"SERVER\"},\"5891\":{\"type\":\"const\",\"meta\":{},\"value\":\"STREAM_CLOSED\"},\"5892\":{\"type\":\"const\",\"meta\":{},\"value\":\"TIMEOUT\"},\"5893\":{\"type\":\"const\",\"meta\":{},\"value\":\"TRANSPORT\"},\"5894\":{\"type\":\"string\",\"meta\":{\"min\":1}},\"5895\":{\"type\":\"union\",\"meta\":{},\"list\":[5886,5887,5888,5889,5890,5891,5892,5893,5894]},\"5896\":{\"type\":\"array\",\"meta\":{\"default\":[\"EMPTY_RESPONSE\",\"RATE_LIMIT\",\"SERVER\",\"TIMEOUT\",\"TRANSPORT\"],\"min\":1},\"inner\":5895},\"5897\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"mode\":5884,\"maxRetries\":5885,\"retryableCodes\":5896,\"backoff\":5883}},\"5898\":{\"type\":\"const\",\"meta\":{\"required\":true},\"value\":\"always\"},\"5899\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"mode\":5898,\"backoff\":5883}},\"5900\":{\"type\":\"union\",\"meta\":{},\"list\":[5897,5899]},\"5901\":{\"type\":\"number\",\"meta\":{}},\"5902\":{\"type\":\"number"
+     }
+    }
+   }
+  },
+  {
+   "name": "rw × 设置读 settings/describe",
+   "group": "matrix",
+   "capability": "设置读 settings/describe",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "settings/describe",
+    "args": {}
+   },
+   "response": {
+    "status": 200,
+    "ms": 19,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-settings-describe-1795874961293\",\"result\":{\"ok\":true,\"value\":{\"writable\":true,\"hasDocument\":true,\"namespaces\":[{\"ns\":\"session-log-deepseek\",\"autoGenerate\":true,\"schema\":{\"uid\":6411,\"refs\":{\"6410\":{\"type\":\"boolean\",\"meta\":{\"default\":true}},\"6411\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"enabled\":6410}}}},\"value\":{\"enabled\":true},\"base\":{\"enabled\":true},\"user\":{},\"applies\":\"live\",\"secrets\":[],\"revision\":0},{\"ns\":\"agent-default-model\",\"autoGenerate\":false,\"schema\":{\"uid\":6416,\"refs\":{\"6413\":{\"type\":\"string\",\"meta\":{\"required\":true}},\"6414\":{\"type\":\"string\",\"meta\":{\"required\":true}},\"6415\":{\"type\":\"string\",\"meta\":{}},\"6416\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"provider\":6413,\"model\":6414,\"reasoningEffort\":6415}}}},\"value\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"base\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"user\":{},\"applies\":\"live\",\"secrets\":[],\"revision\":0},{\"ns\":\"llm-pi-ai\",\"autoGenerate\":false,\"schema\":{\"uid\":6575,\"refs\":{\"6420\":{\"type\":\"number\",\"meta\":{\"min\":5e-324,\"max\":2147483647,\"default\":500}},\"6421\":{\"type\":\"number\",\"meta\":{\"min\":5e-324,\"max\":2147483647,\"default\":10000}},\"6422\":{\"type\":\"number\",\"meta\":{\"min\":0,\"max\":1,\"default\":0.1}},\"6423\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"initialDelayMs\":6420,\"maxDelayMs\":6421,\"jitterRatio\":6422}},\"6424\":{\"type\":\"const\",\"meta\":{\"required\":true},\"value\":\"normal\"},\"6425\":{\"type\":\"number\",\"meta\":{\"step\":1,\"min\":0,\"max\":9007199254740991,\"default\":5}},\"6426\":{\"type\":\"const\",\"meta\":{},\"value\":\"EMPTY_RESPONSE\"},\"6427\":{\"type\":\"const\",\"meta\":{},\"value\":\"MALFORMED_RESPONSE\"},\"6428\":{\"type\":\"const\",\"meta\":{},\"value\":\"QUOTA\"},\"6429\":{\"type\":\"const\",\"meta\":{},\"value\":\"RATE_LIMIT\"},\"6430\":{\"type\":\"const\",\"meta\":{},\"value\":\"SERVER\"},\"6431\":{\"type\":\"const\",\"meta\":{},\"value\":\"STREAM_CLOSED\"},\"6432\":{\"type\":\"const\",\"meta\":{},\"value\":\"TIMEOUT\"},\"6433\":{\"type\":\"const\",\"meta\":{},\"value\":\"TRANSPORT\"},\"6434\":{\"type\":\"string\",\"meta\":{\"min\":1}},\"6435\":{\"type\":\"union\",\"meta\":{},\"list\":[6426,6427,6428,6429,6430,6431,6432,6433,6434]},\"6436\":{\"type\":\"array\",\"meta\":{\"default\":[\"EMPTY_RESPONSE\",\"RATE_LIMIT\",\"SERVER\",\"TIMEOUT\",\"TRANSPORT\"],\"min\":1},\"inner\":6435},\"6437\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"mode\":6424,\"maxRetries\":6425,\"retryableCodes\":6436,\"backoff\":6423}},\"6438\":{\"type\":\"const\",\"meta\":{\"required\":true},\"value\":\"always\"},\"6439\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"mode\":6438,\"backoff\":6423}},\"6440\":{\"ty…(truncated)",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "__truncatedChars": 39670,
+      "excerpt": "{\"writable\":true,\"hasDocument\":true,\"namespaces\":[{\"ns\":\"session-log-deepseek\",\"autoGenerate\":true,\"schema\":{\"uid\":6411,\"refs\":{\"6410\":{\"type\":\"boolean\",\"meta\":{\"default\":true}},\"6411\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"enabled\":6410}}}},\"value\":{\"enabled\":true},\"base\":{\"enabled\":true},\"user\":{},\"applies\":\"live\",\"secrets\":[],\"revision\":0},{\"ns\":\"agent-default-model\",\"autoGenerate\":false,\"schema\":{\"uid\":6416,\"refs\":{\"6413\":{\"type\":\"string\",\"meta\":{\"required\":true}},\"6414\":{\"type\":\"string\",\"meta\":{\"required\":true}},\"6415\":{\"type\":\"string\",\"meta\":{}},\"6416\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"provider\":6413,\"model\":6414,\"reasoningEffort\":6415}}}},\"value\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"base\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"user\":{},\"applies\":\"live\",\"secrets\":[],\"revision\":0},{\"ns\":\"llm-pi-ai\",\"autoGenerate\":false,\"schema\":{\"uid\":6575,\"refs\":{\"6420\":{\"type\":\"number\",\"meta\":{\"min\":5e-324,\"max\":2147483647,\"default\":500}},\"6421\":{\"type\":\"number\",\"meta\":{\"min\":5e-324,\"max\":2147483647,\"default\":10000}},\"6422\":{\"type\":\"number\",\"meta\":{\"min\":0,\"max\":1,\"default\":0.1}},\"6423\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"initialDelayMs\":6420,\"maxDelayMs\":6421,\"jitterRatio\":6422}},\"6424\":{\"type\":\"const\",\"meta\":{\"required\":true},\"value\":\"normal\"},\"6425\":{\"type\":\"number\",\"meta\":{\"step\":1,\"min\":0,\"max\":9007199254740991,\"default\":5}},\"6426\":{\"type\":\"const\",\"meta\":{},\"value\":\"EMPTY_RESPONSE\"},\"6427\":{\"type\":\"const\",\"meta\":{},\"value\":\"MALFORMED_RESPONSE\"},\"6428\":{\"type\":\"const\",\"meta\":{},\"value\":\"QUOTA\"},\"6429\":{\"type\":\"const\",\"meta\":{},\"value\":\"RATE_LIMIT\"},\"6430\":{\"type\":\"const\",\"meta\":{},\"value\":\"SERVER\"},\"6431\":{\"type\":\"const\",\"meta\":{},\"value\":\"STREAM_CLOSED\"},\"6432\":{\"type\":\"const\",\"meta\":{},\"value\":\"TIMEOUT\"},\"6433\":{\"type\":\"const\",\"meta\":{},\"value\":\"TRANSPORT\"},\"6434\":{\"type\":\"string\",\"meta\":{\"min\":1}},\"6435\":{\"type\":\"union\",\"meta\":{},\"list\":[6426,6427,6428,6429,6430,6431,6432,6433,6434]},\"6436\":{\"type\":\"array\",\"meta\":{\"default\":[\"EMPTY_RESPONSE\",\"RATE_LIMIT\",\"SERVER\",\"TIMEOUT\",\"TRANSPORT\"],\"min\":1},\"inner\":6435},\"6437\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"mode\":6424,\"maxRetries\":6425,\"retryableCodes\":6436,\"backoff\":6423}},\"6438\":{\"type\":\"const\",\"meta\":{\"required\":true},\"value\":\"always\"},\"6439\":{\"type\":\"object\",\"meta\":{\"default\":{}},\"dict\":{\"mode\":6438,\"backoff\":6423}},\"6440\":{\"type\":\"union\",\"meta\":{},\"list\":[6437,6439]},\"6441\":{\"type\":\"number\",\"meta\":{}},\"6442\":{\"type\":\"number"
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × 设置写 settings/update",
+   "group": "matrix",
+   "capability": "设置写 settings/update",
+   "expectation": "deny",
+   "request": {
+    "endpoint": "settings/update",
+    "args": {
+     "ns": "s3-spike-not-a-namespace",
+     "patch": {
+      "probe": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 3,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-settings-update-1795874961313\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: settings/update: access denied (s3-spike: device-ro (readonly) may not call settings/update)\",\"details\":{\"action\":\"settings/update\",\"reason\":\"s3-spike: device-ro (readonly) may not call settings/update\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "s3-spike: device-ro (readonly) may not call settings/update",
+     "message": "remote access: settings/update: access denied (s3-spike: device-ro (readonly) may not call settings/update)",
+     "details": {
+      "action": "settings/update",
+      "reason": "s3-spike: device-ro (readonly) may not call settings/update"
+     }
+    }
+   }
+  },
+  {
+   "name": "rw × 设置写 settings/update",
+   "group": "matrix",
+   "capability": "设置写 settings/update",
+   "expectation": "handler",
+   "request": {
+    "endpoint": "settings/update",
+    "args": {
+     "ns": "s3-spike-not-a-namespace",
+     "patch": {
+      "probe": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 3,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-settings-update-1795874961316\",\"result\":{\"ok\":false,\"error\":{\"code\":\"settings/rejected\",\"message\":\"No configurable plugin entry \\\"s3-spike-not-a-namespace\\\"\",\"details\":{\"ns\":\"s3-spike-not-a-namespace\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "settings/rejected",
+     "message": "No configurable plugin entry \"s3-spike-not-a-namespace\"",
+     "details": {
+      "ns": "s3-spike-not-a-namespace"
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × 审批通道 $events",
+   "group": "matrix",
+   "capability": "审批通道 $events",
+   "expectation": "unclaimed",
+   "request": {
+    "endpoint": "$events",
+    "args": {}
+   },
+   "response": {
+    "status": 404,
+    "ms": 3,
+    "body": "not found",
+    "verdict": {
+     "raw": "not found",
+     "status": 404
+    }
+   }
+  },
+  {
+   "name": "answer × 审批通道 $events",
+   "group": "matrix",
+   "capability": "审批通道 $events",
+   "expectation": "unclaimed",
+   "request": {
+    "endpoint": "$events",
+    "args": {}
+   },
+   "response": {
+    "status": 404,
+    "ms": 4,
+    "body": "not found",
+    "verdict": {
+     "raw": "not found",
+     "status": 404
+    }
+   },
+   "note": "非 owner 但 interactions=answer"
+  },
+  {
+   "name": "ro × 等待会话 session/wait",
+   "group": "matrix",
+   "capability": "等待会话 session/wait",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/wait",
+    "args": {
+     "request": {
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8",
+      "timeoutMs": 200
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 70,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-wait-1795874961326\",\"result\":{\"ok\":true,\"value\":{\"reason\":\"idle\",\"state\":{\"cursor\":17,\"active\":true,\"running\":false,\"queue\":[],\"pendingInput\":[]},\"output\":{\"records\":[],\"truncated\":false}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "reason": "idle",
+      "state": {
+       "cursor": 17,
+       "active": true,
+       "running": false,
+       "queue": [],
+       "pendingInput": []
+      },
+      "output": {
+       "records": [],
+       "truncated": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "rw × 等待会话 session/wait",
+   "group": "matrix",
+   "capability": "等待会话 session/wait",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/wait",
+    "args": {
+     "request": {
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8",
+      "timeoutMs": 200
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 4,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-wait-1795874961396\",\"result\":{\"ok\":true,\"value\":{\"reason\":\"idle\",\"state\":{\"cursor\":17,\"active\":true,\"running\":false,\"queue\":[],\"pendingInput\":[]},\"output\":{\"records\":[],\"truncated\":false}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "reason": "idle",
+      "state": {
+       "cursor": 17,
+       "active": true,
+       "running": false,
+       "queue": [],
+       "pendingInput": []
+      },
+      "output": {
+       "records": [],
+       "truncated": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × 未授权会话 session/events",
+   "group": "matrix",
+   "capability": "资源级隔离",
+   "expectation": "deny",
+   "request": {
+    "endpoint": "session/events",
+    "args": {
+     "address": {
+      "kind": "session",
+      "sessionId": "s3-never-granted"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 3,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-events-1795874961400\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: session/events: access denied (s3-spike: device-ro (readonly) may not call session/events)\",\"details\":{\"action\":\"session/events\",\"reason\":\"s3-spike: device-ro (readonly) may not call session/events\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "s3-spike: device-ro (readonly) may not call session/events",
+     "message": "remote access: session/events: access denied (s3-spike: device-ro (readonly) may not call session/events)",
+     "details": {
+      "action": "session/events",
+      "reason": "s3-spike: device-ro (readonly) may not call session/events"
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × session/list（含 session 角色 action）",
+   "group": "matrix",
+   "capability": "列表过滤",
+   "expectation": "allow",
+   "request": {
+    "_request": {}
+   },
+   "response": {
+    "status": 200,
+    "ms": 15,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-list-1795874961403\",\"result\":{\"ok\":true,\"value\":{\"items\":[{\"sessionId\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\",\"updatedAt\":1795874961338,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874961265\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"next\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"}},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":false,\"lastPromptAt\":1795874961338}}}},{\"sessionId\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\",\"updatedAt\":1795874961133,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\",\"updatedAt\":1795874942969,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title…(truncated)",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "__truncatedChars": 3955,
+      "excerpt": "{\"items\":[{\"sessionId\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\",\"updatedAt\":1795874961338,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874961265\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"next\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"}},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":false,\"lastPromptAt\":1795874961338}}}},{\"sessionId\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\",\"updatedAt\":1795874961133,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\",\"updatedAt\":1795874942969,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874942877\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\""
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × session/list（session 角色去掉 session/list）",
+   "group": "matrix",
+   "capability": "列表过滤耦合",
+   "expectation": "allow-but-empty",
+   "request": {
+    "_request": {}
+   },
+   "response": {
+    "status": 200,
+    "ms": 19,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-list-1795874961421\",\"result\":{\"ok\":true,\"value\":{\"items\":[]}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "items": []
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × session/events（session/list 被移除后仍可读）",
+   "group": "matrix",
+   "capability": "列表过滤耦合",
+   "expectation": "allow",
+   "request": {
+    "endpoint": "session/events"
+   },
+   "response": {
+    "status": 200,
+    "ms": 6,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-events-1795874961440\",\"result\":{\"ok\":true,\"value\":{\"cursor\":17,\"records\":[{\"type\":\"event\",\"event\":{\"type\":\"permission/preset\",\"seq\":0,\"time\":1795874961124,\"data\":{\"preset\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"sandbox/mode\",\"seq\":1,\"time\":1795874961124,\"data\":{\"mode\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"approval/policy\",\"seq\":2,\"time\":1795874961125,\"data\":{\"policy\":\"ask\"}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":3,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"inserted\":[{\"content\":[{\"type\":\"text\",\"text\":\"s3 probe: this write must be refused for a read-only device\"}],\"source\":{\"kind\":\"user\",\"rpcId\":\"s3-probe-1795874961237\",\"principal\":{\"kind\":\"device-rw\",\"deviceId\":\"s3-device-rw\"}},\"role\":\"user\",\"id\":\"57dd2259-5ee5-43b1-b7ce-b3075aa1df6a\"}]}}},{\"type\":\"event\",\"event\":{\"type\":\"turn/start\",\"seq\":4,\"time\":1795874961238,\"data\":{\"turn\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":5,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"removedCount\":1,\"inserted\":[]}}},{\"type\":\"event\",\"event\":{\"type\":\"session/title\",\"seq\":6,\"time\":1795874961267,\"data\":{\"title\":\"s3 renamed 1795874961265\",\"messageSeqs\":[],\"source\":{\"kind\":\"user\"}}}},{\"type\":\"event\",\"event\":{\"type\":\"step/start\",\"seq\":7,\"time\":1795874961336,\"data\":{\"turn\":1,\"step\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"system/message\",\"seq\":8,\"time\":1795874961338,\"data\":{\"turn\":1,\"step\":1,\"message\":{\"role\":\"system\",\"content\":[{\"type\":\"text\",\"text\":\"You are an AI agent powered by DeepSeek Harness.\\n\\nYou are a coding agent powered by the deepseek-flash model.\\n\\nTokens prefixed with @ are paths the user explicitly referenced. Relative paths resolve from the workspace root; absolute paths identify files or directories on the host. A trailing slash marks a directory: list it when its contents matter. Anything else is a file: use the read tool when its contents are needed, and do not claim to have inspected it before reading. @\\\"...\\\" quotes a path containing spaces.\\n\\nNon-zero exits are reported as `[exit code: N]` markers; investigate failures before moving on. On Windows a killed process settles as `[exit code: 1]` without a signal marker; treat a bare exit 1 after an interruption as a termination, not a command failure.\\n\\nUse the read tool — not shell commands like cat, sed, head, or tail — to inspect text files. Use offset and limit to read a line range or continue a large fil…(truncated)",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "__truncatedChars": 48471,
+      "excerpt": "{\"cursor\":17,\"records\":[{\"type\":\"event\",\"event\":{\"type\":\"permission/preset\",\"seq\":0,\"time\":1795874961124,\"data\":{\"preset\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"sandbox/mode\",\"seq\":1,\"time\":1795874961124,\"data\":{\"mode\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"approval/policy\",\"seq\":2,\"time\":1795874961125,\"data\":{\"policy\":\"ask\"}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":3,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"inserted\":[{\"content\":[{\"type\":\"text\",\"text\":\"s3 probe: this write must be refused for a read-only device\"}],\"source\":{\"kind\":\"user\",\"rpcId\":\"s3-probe-1795874961237\",\"principal\":{\"kind\":\"device-rw\",\"deviceId\":\"s3-device-rw\"}},\"role\":\"user\",\"id\":\"57dd2259-5ee5-43b1-b7ce-b3075aa1df6a\"}]}}},{\"type\":\"event\",\"event\":{\"type\":\"turn/start\",\"seq\":4,\"time\":1795874961238,\"data\":{\"turn\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":5,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"removedCount\":1,\"inserted\":[]}}},{\"type\":\"event\",\"event\":{\"type\":\"session/title\",\"seq\":6,\"time\":1795874961267,\"data\":{\"title\":\"s3 renamed 1795874961265\",\"messageSeqs\":[],\"source\":{\"kind\":\"user\"}}}},{\"type\":\"event\",\"event\":{\"type\":\"step/start\",\"seq\":7,\"time\":1795874961336,\"data\":{\"turn\":1,\"step\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"system/message\",\"seq\":8,\"time\":1795874961338,\"data\":{\"turn\":1,\"step\":1,\"message\":{\"role\":\"system\",\"content\":[{\"type\":\"text\",\"text\":\"You are an AI agent powered by DeepSeek Harness.\\n\\nYou are a coding agent powered by the deepseek-flash model.\\n\\nTokens prefixed with @ are paths the user explicitly referenced. Relative paths resolve from the workspace root; absolute paths identify files or directories on the host. A trailing slash marks a directory: list it when its contents matter. Anything else is a file: use the read tool when its contents are needed, and do not claim to have inspected it before reading. @\\\"...\\\" quotes a path containing spaces.\\n\\nNon-zero exits are reported as `[exit code: N]` markers; investigate failures before moving on. On Windows a killed process settles as `[exit code: 1]` without a signal marker; treat a bare exit 1 after an interruption as a termination, not a command failure.\\n\\nUse the read tool — not shell commands like cat, sed, head, or tail — to inspect text files. Use offset and limit to read a line range or continue a large file.\\n\\nRead an existing file before overwriting it with write and prefer edit for targeted change"
+     }
+    }
+   }
+  },
+  {
+   "name": "ro/owner × session/list 行数对比",
+   "group": "matrix",
+   "capability": "列表过滤",
+   "expectation": "ro 只含已授权会话",
+   "request": {
+    "endpoint": "session/list"
+   },
+   "response": {
+    "status": 200,
+    "ms": 25,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-list-1795874961450\",\"result\":{\"ok\":true,\"value\":{\"items\":[{\"sessionId\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\",\"updatedAt\":1795874961338,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874961265\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"next\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"}},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":false,\"lastPromptAt\":1795874961338}}}},{\"sessionId\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\",\"updatedAt\":1795874961133,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\",\"updatedAt\":1795874942969,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title…(truncated)",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "__truncatedChars": 3955,
+      "excerpt": "{\"items\":[{\"sessionId\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\",\"updatedAt\":1795874961338,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874961265\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"next\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"}},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":false,\"lastPromptAt\":1795874961338}}}},{\"sessionId\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\",\"updatedAt\":1795874961133,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\",\"updatedAt\":1795874942969,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874942877\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\""
+     }
+    }
+   },
+   "note": "owner 行数=18，ro 行数=4；ro 未见到的行=[\"session-af5a1d1a-eef5-49b6-9c40-26a0364c0fd2\",\"session-dd0d0166-3451-4e8e-8b21-cd6a151f5f19\",\"session-05b3765c-08fb-44da-bccf-7f416135696c\",\"session-6dfa2b76-98d2-4eb4-b630-068b09b3b859\",\"session-7c3aae35-8082-4588-8146-aab2775f3a1c\",\"session-d07f946b-5f7b-451a-b1dd-edf76848949d\",\"session-75067fd8-16c9-443f-8041-177ea1f9a563\",\"session-4af79759-967f-482f-bed7-b37d6b56368f\",\"session-0f9005b6-cd17-4a5b-8f48-be40c8fcb5f2\",\"session-f9f2b781-008b-4fd2-a6a3-8cf23b5b2771\",\"session-4f6d690d-a03e-4839-9b63-b6d3fa2c3998\",\"session-6dfd5aa8-61a8-47c7-8401-9d7ab7b62255\",\"session-ed9bfb6b-68b4-4470-8764-302c46f2e2df\",\"session-924a8846-1d3c-4a0a-9410-d5579b812142\"]"
+  },
+  {
+   "name": "rw × session/create(显式新 id)",
+   "group": "matrix",
+   "capability": "资源解析：create 带 id",
+   "expectation": "deny",
+   "request": {
+    "endpoint": "session/create",
+    "args": {
+     "request": {
+      "sessionId": "session-s3-fresh-1795874961488"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 3,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-create-1795874961488\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: session/create: access denied (s3-spike: device-rw (readwrite) may not call session/create)\",\"details\":{\"action\":\"session/create\",\"reason\":\"s3-spike: device-rw (readwrite) may not call session/create\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "s3-spike: device-rw (readwrite) may not call session/create",
+     "message": "remote access: session/create: access denied (s3-spike: device-rw (readwrite) may not call session/create)",
+     "details": {
+      "action": "session/create",
+      "reason": "s3-spike: device-rw (readwrite) may not call session/create"
+     }
+    }
+   },
+   "note": "session 资源 = 客户端挑的新 id，没有 binding 可指它"
+  },
+  {
+   "name": "rw × session/create(已授权 id)",
+   "group": "matrix",
+   "capability": "资源解析：create 带 id",
+   "expectation": "deny",
+   "request": {
+    "endpoint": "session/create",
+    "args": {
+     "request": {
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 4,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-create-1795874961491\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: session/create: access denied (s3-spike: device-rw (readwrite) may not call session/create)\",\"details\":{\"action\":\"session/create\",\"reason\":\"s3-spike: device-rw (readwrite) may not call session/create\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "s3-spike: device-rw (readwrite) may not call session/create",
+     "message": "remote access: session/create: access denied (s3-spike: device-rw (readwrite) may not call session/create)",
+     "details": {
+      "action": "session/create",
+      "reason": "s3-spike: device-rw (readwrite) may not call session/create"
+     }
+    }
+   },
+   "note": "session 角色没有列 session/create，因此即便资源已授权也拒绝"
+  },
+  {
+   "name": "rw × session/create(已授权 id + session 角色加 create)",
+   "group": "matrix",
+   "capability": "资源解析：create 带 id",
+   "expectation": "handler",
+   "request": {
+    "endpoint": "session/create",
+    "args": {
+     "request": {
+      "sessionId": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 10,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-create-1795874961498\",\"result\":{\"ok\":true,\"value\":{\"sessionId\":\"session-7c501dc9-f73e-4735-8d0d-0cdb2d402d41\",\"agentPreset\":\"standard\"}}}",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "sessionId": "session-7c501dc9-f73e-4735-8d0d-0cdb2d402d41",
+      "agentPreset": "standard"
+     }
+    }
+   },
+   "note": "若到达 handler 则证明前一次拒绝来自 session 资源的 action 列表"
+  },
+  {
+   "name": "rw × 读自己刚创建的会话",
+   "group": "matrix",
+   "capability": "创建后的授权缺口",
+   "expectation": "deny",
+   "request": {
+    "endpoint": "session/events",
+    "args": {
+     "address": {
+      "kind": "session",
+      "sessionId": "session-7c501dc9-f73e-4735-8d0d-0cdb2d402d41"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 3,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-events-1795874961512\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: session/events: access denied (s3-spike: device-rw (readwrite) may not call session/events)\",\"details\":{\"action\":\"session/events\",\"reason\":\"s3-spike: device-rw (readwrite) may not call session/events\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "s3-spike: device-rw (readwrite) may not call session/events",
+     "message": "remote access: session/events: access denied (s3-spike: device-rw (readwrite) may not call session/events)",
+     "details": {
+      "action": "session/events",
+      "reason": "s3-spike: device-rw (readwrite) may not call session/events"
+     }
+    }
+   },
+   "note": "设备创建的会话 session-7c501dc9-f73e-4735-8d0d-0cdb2d402d41 不在 bindings 里"
+  },
+  {
+   "name": "rw × session/list 是否含刚创建的会话",
+   "group": "matrix",
+   "capability": "创建后的授权缺口",
+   "expectation": "allow-but-without-new-row",
+   "request": {
+    "endpoint": "session/list"
+   },
+   "response": {
+    "status": 200,
+    "ms": 15,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-list-1795874961515\",\"result\":{\"ok\":true,\"value\":{\"items\":[{\"sessionId\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\",\"updatedAt\":1795874961338,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874961265\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"next\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"}},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":false,\"lastPromptAt\":1795874961338}}}},{\"sessionId\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\",\"updatedAt\":1795874961133,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\",\"updatedAt\":1795874942969,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title…(truncated)",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "__truncatedChars": 3955,
+      "excerpt": "{\"items\":[{\"sessionId\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\",\"updatedAt\":1795874961338,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874961265\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"},\"next\":{\"provider\":\"deepseek-official\",\"model\":\"deepseek-flash\"}},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":false,\"lastPromptAt\":1795874961338}}}},{\"sessionId\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\",\"updatedAt\":1795874961133,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":true,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":2,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":null,\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\":null,\"next\":null},\"workingDirectory\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"inbox\":{\"next-turn\":[],\"next-step\":[]},\"permissions\":{\"currentValue\":\"workspace-write\"},\"subagentCatalog\":[],\"subagentTiming\":{\"settledMs\":0},\"subagent\":null,\"agentTeam\":{\"enabled\":false,\"tasks\":[]},\"plan\":{\"active\":false,\"pending\":false},\"conversationContinuation\":null,\"sessionListMetadata\":{\"blank\":true,\"lastPromptAt\":null}}}},{\"sessionId\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\",\"updatedAt\":1795874942969,\"agentAvailable\":true,\"formatStatus\":\"current\",\"running\":false,\"blank\":false,\"cwd\":\"E:\\\\projects\\\\dsh-access\\\\.tmp\\\\dsh-home-s3\\\\work\",\"projections\":{\"kind\":\"sequenced\",\"asOfSeq\":17,\"values\":{\"userQuestions\":{\"active\":[],\"settled\":[]},\"tokenUsage\":{\"uncachedInputTokens\":0,\"outputTokens\":0,\"cacheReadTokens\":0,\"cacheWriteTokens\":0},\"title\":\"s3 renamed 1795874942877\",\"goal\":null,\"agentPreset\":\"standard\",\"modelSelection\":{\"lastUsed\""
+     }
+    }
+   },
+   "note": "包含刚创建的会话=false"
+  },
+  {
+   "name": "guest × session/list（无 policy）",
+   "group": "matrix",
+   "capability": "无 policy 基线",
+   "expectation": "deny",
+   "request": {
+    "_request": {}
+   },
+   "response": {
+    "status": 200,
+    "ms": 2,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-list-1795874961531\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: session/list: access denied (no-allow)\",\"details\":{\"action\":\"session/list\",\"reason\":\"no-allow\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "no-allow",
+     "message": "remote access: session/list: access denied (no-allow)",
+     "details": {
+      "action": "session/list",
+      "reason": "no-allow"
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × exact route GET /api/session.export",
+   "group": "exact",
+   "capability": "文件类 exact Fetch route",
+   "expectation": "ro=403",
+   "request": {
+    "path": "/api/session.export"
+   },
+   "response": {
+    "status": 403,
+    "ms": 3,
+    "body": "forbidden",
+    "verdict": {
+     "raw": "forbidden",
+     "status": 403
+    }
+   }
+  },
+  {
+   "name": "owner × exact route GET /api/session.export",
+   "group": "exact",
+   "capability": "文件类 exact Fetch route",
+   "expectation": "ro=403",
+   "request": {
+    "path": "/api/session.export"
+   },
+   "response": {
+    "status": 200,
+    "ms": 13,
+    "body": "PK\u0003\u0004\u0014\u0000\b\u0000\b\u0000*�|]\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0010\u0000\u0000\u0000session.v4.jsonl�}�r\u001b׵���\u0014=<�\n�\u0010���P�'�D�ʑD\u001d���1]d\u0003h�m�h\u0018\u0017Q��U�5\u000f03���$�}�Z{�n\u0000\u0014A����NR\u0011\bt����~�?�L�\u000f����q1\u001e��`em�m1ҧ��k+e����+���ݾ�����V��N{��oݹ׺�޺��Yt������Ψ�'Ew���u����������/�\u001c�`��x8��+:���qw|��;\u001dLq|�>�\u0018�7��E�\u001a�\u001c\u001f_V�7\u0018�\u001c�*�n��{y\\��t�~q�O����pr�������\u0015�ɋQ1.0��x�\u000f�������M\u000e��E��l\f��5��{�=)/�H�b쿛O�\u001fV��\u0015�g<�;E�rTN��\u001f��ǘ�]�۸��E\u0018\u0018����z����C@�m��\u0018V���>���h��d��4�\u001f�i�G0m�\u0003.u<�C\u0000���3?��νz�I>:\u0013\u0018\u0006ŻIk2\u001d\u0011_\u0000�\u0011�\u0003\b���\u0018��W���a�S\r&�H�}�\t��\u000b�\u0007��ɰ�v��M��q��g\u0017��$k\u0017٨�M�E7�U�,�_y�U\r��n�\u0016\u000b^��[�[MG��e�)\u0007D,�0��a��v���[�f���\u001ct�a�O޵q[�K�n��\u0018�/?����>w�S�<v�v��ۻ�[�E�K��j��������<�����Xpz\u0004�܆��!\u000f��0�\t뽭%�\u0011h�S�qT\\To��j��\u0003\n'\u0007�؇s��I9\u0001X|�;\u000b&�s7�\\\u000f��G� ��)�O�b�\u000b����*�\u001fsʫ����Z&Ű\tS�9���\u001d�n\u0006��y1�\u0001��=������\u0011\u0001��\u0011�O)�\u0018w�\u001f\u001duld���\b��j��\"�\u0007���Lǝ\r��b\u0004���g��b\b��&�2\u001f\r0����x\u0010��:U�\u001c�Ϳ69/@E�p�W[�~>>�Ȅ�z��zS\fƠˢW�����<��F\u001c���&��\u001dQ\u000eG�����\u0007����e�\u0007W~\u001b\u001e\u0007۬���7�.�ndt٨�&\u000f���\u0007� |{��b�e�}�+��8\u0003�w�\u0011\u0004E5*��@c�W��z��MFy��\u001eǶ�\u001cCc���{Y�\u00047)'��y1��c\u0000E0\u001f��ɤ\u0018a��{p\u001f�Q@�d`C����&5\u0019YO6����A\b����\u001a\u000e��u�lPM�N?/��*;ϱu��\u0010�\u00010��v\u0001�f�b���\u000f�+����+���j�\u001d悃f�ˁ�F`��>�\f�K1�\u0000{.����aE���qv�\r��c�Ͽ=\u0015@ �\u001f`\to�񤄼�I\u0000fS\u001cKX\n(��T���p�}\u0005�.��7e��q�A)�3H?P-~��g\u000b�\u0010I��\u0004/�˳A���\u001f���\t��6������\u0007�\u0013�K\u0000q4�\u000e)�9l���r ��&@\u0012�/.\bY_���z�d��������E�\u001f�\u0019���\u0014Y'��a�8�s<�F�\u0002h�\u001d\u001c��\u000e�~71�[�8A��a�:�~y���YM���\u0001&�\u0007gxj��*\u0007SR\\�\\U�h�/���\u001b\u0007�\u0001c�\u0012�\u000e�:����DPҙI@NI�#�u�\u0013%��k\u001cG��\u001a:���Q���8\u001d`/��=��w����q�|�б$A\u0001靏7�{֯ڋ��\u0003�\u0004�u�q�;qr\u0005w\u0011���p�3�\u0001U\u0017\r�ﱨ�Y\u0018t\\�ι�+��\u001d�\u000e��B��S=�C\"Ln������\u0011\u0004���^71�6�;o�\u0002�}\u000f��9�S�w�e���\u0012\u001e�Y`�Xc�+\t�A�\u0001dS�z\tp(�����ߞ�߷�x���q\u001f\\�˭\u0006Ń�\r� �3jà�bX����)-@\u00005\u0007�N�\\I��}�\u00031\u0002��[hI\u0018a={h�}V�v�\u0003$�|0\u0006�_îA��i�+p��o��/��1\u0017�.lÇ\u0013P�\u0010��JT���\tT�\u0011PY�V�*a\u0001!2\u0005���v��!\u001e�\u0017�2�ǡ�/��\"\u0002D?�T�!\u001e3>K^�3�,�'�\u0002G����\u001c�8�)y\r\b��\u0001\t`?dV8��D���\u0011��`\r�\u0018�\u0004��\u000e\u0019\u00060�\u0011������Sc(�C`g\u0003��zCd�\t\u001f�ʌ<N�*���\u0018�\u0004�?ɨ\u00008�� ]��)x\fv��\u0014��t�\u000fރ\u0001\fΦX<Ċ�\\�\u001a��酸\u0005��\ra��X5��M����|\u0004Mh/`��\u000f�\u001d�j&CB��|J��0\u001d?��\u0001Jlp:\u0004�|C��^�q��\u0005`��=\u0003��1�}���\tǪM\u001b�ˤ\\�L�y\u001f?��\u0012\u0007\u0000Y�wk|�o�6�\u001dC��ߜ\u000eə�\u0006X`c�ñ)���_��\u000e�\u0018\u0017�i\r\u0014Q���ˤ�!\u0016\u001e�Ya���\u0000���\u0004\u001b\u001bW�\u0007�g�Wv���{\"V\u0007�+�)����No�\t�\u000b\u0017��)nQ\u0014l\u0003\t'\u000e�%C\f�\u0007-��ɘ�gJ�8��`MA)\u0002}\u0006�(��\u0003��<7|/�)�Bb�ʿH�\u0019��@sJo��\u000b\u001dg0\u0001K[X�\\x�_]\u001a_=|�����f�4�լ���!�˭\u000b@�l��X�\u0001c�#�oOD��)�c�6�\u0019�Cи���鴂na_qSݪ\u0003d��ğ�w�\u001fN\u0006~p�\u000e�\u0007ve����\u0019U\u0010W@z@x��2�3\u0019��<\u0007!\t\u0011�ܡ\b\u0010'�X0��s�\u0000\u001cV��\u0012\"):\u0006�<.G�P�\u0006qX�\u0004����W��\rV��n����N9C�넔|�mC.�c\n��E� x:\u001e&�+�Zv$_G=���\u000b/C��B���'g\u0004\bN,}��4��f\u0003*�eX-O\u0005����\u000fJ4�L�8C� �G�P�\u0000-=\u001f�\u0004\u001d\u0019�\u0000�`\u00040O�\u0019��\u0000�z��`{Զj^�S'~����(�^S*\t�\u000f���9\u0016�Q`\u001fT\")\\\n�Z�/t�B\"�gp��'��;\u0010�\\\u0017\u0015\u0018;\u001e�\u000e~�\u0001�yv\u0013�+��\u0012_$�\u001a\u0004]qJ(b=;�Rm�d�g�v߀\u000eH��\u0011�\u0002\t_�v�Y�)M�Q]�Bw\u0007.r��?\u0011����e\u0018\r\u001c\u0000��v���\u000b\u0007���lP�2$\u0003��~58\u001b�\n��\f���\u0005�\u0014�\u0012�߾y\\�ٷ��R�ژT\u001b�\u0003�g88��\u000b\u0011 \u0006��y\u000e�?IB�p��^\f�Q\t�i�/;�6I�N��\u0013��$�.��`��W\u0018��B�X\n\u001b�\u0004\u001er*�…(truncated)",
+    "verdict": {
+     "raw": "PK\u0003\u0004\u0014\u0000\b\u0000\b\u0000*�|]\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0010\u0000\u0000\u0000session.v4.jsonl�}�r\u001b׵���\u0014=<�\n�\u0010���P�'�D�ʑD\u001d���1]d\u0003h�m�h\u0018\u0017Q��U�5\u000f03���$�}�Z{�n\u0000\u0014A����NR\u0011\bt����~�?�L�\u000f����q1\u001e��`em�m1ҧ��k+e����+���ݾ�����V��N{��oݹ׺�޺��Yt������Ψ�'Ew���u����������/�\u001c�`��x8��+:���qw|��;\u001dLq|�>�\u0018�7��E�\u001a�\u001c\u001f_V�7\u0018�\u001c�*�n��{y\\��t�~q�O����pr�������\u0015�ɋQ1.0��x�\u000f",
+     "status": 200
+    }
+   }
+  },
+  {
+   "name": "ro × exact route GET /api/file",
+   "group": "exact",
+   "capability": "文件类 exact Fetch route",
+   "expectation": "ro=403",
+   "request": {
+    "path": "/api/file"
+   },
+   "response": {
+    "status": 403,
+    "ms": 4,
+    "body": "forbidden",
+    "verdict": {
+     "raw": "forbidden",
+     "status": 403
+    }
+   }
+  },
+  {
+   "name": "owner × exact route GET /api/file",
+   "group": "exact",
+   "capability": "文件类 exact Fetch route",
+   "expectation": "ro=403",
+   "request": {
+    "path": "/api/file"
+   },
+   "response": {
+    "status": 200,
+    "ms": 9,
+    "body": "; for 16-bit app support\r\n[fonts]\r\n[extensions]\r\n[mci extensions]\r\n[files]\r\n[Mail]\r\nMAPI=1\r\n",
+    "verdict": {
+     "raw": "; for 16-bit app support\r\n[fonts]\r\n[extensions]\r\n[mci extensions]\r\n[files]\r\n[Mail]\r\nMAPI=1\r\n",
+     "status": 200
+    }
+   }
+  },
+  {
+   "name": "ro × 未认领 endpoint",
+   "group": "exact",
+   "capability": "路由对照",
+   "expectation": "404",
+   "request": {
+    "endpoint": "does.not.exist"
+   },
+   "response": {
+    "status": 404,
+    "ms": 3,
+    "body": "not found",
+    "verdict": {
+     "raw": "not found",
+     "status": 404
+    }
+   }
+  },
+  {
+   "name": "index(ro) __DSH_REMOTE_ACCESS__",
+   "group": "ui",
+   "capability": "index 注入",
+   "expectation": "shape",
+   "request": {
+    "path": "/"
+   },
+   "response": {
+    "status": 200,
+    "ms": 2,
+    "body": "0}}</script><script>globalThis[\"__DSH_MODELS_ONBOARDING__\"] = {\"credentialOnboarding\":true}</script><script>globalThis[\"__DSH_REMOTE_ACCESS__\"] = {\"type\":\"baseline\",\"owner\":false,\"grants\":[{\"resource\":{\"kind\":\"global\"},\"actions\":[\"session/canOpenWorkspacePath\",\"session/control\",\"session/list\",\"session/modelCatalog\",\"session/search\",\"settings/describe\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\"},\"actions\":[\"session/attachment\",\"session/control\"",
+    "verdict": {
+     "status": 200,
+     "line": "0}}</script><script>globalThis[\"__DSH_MODELS_ONBOARDING__\"] = {\"credentialOnboarding\":true}</script><script>globalThis[\"__DSH_REMOTE_ACCESS__\"] = {\"type\":\"baseline\",\"owner\":false,\"grants\":[{\"resource\":{\"kind\":\"global\"},\"actions\":[\"session/canOpenWorkspacePath\",\"session/control\",\"session/list\",\"session/modelCatalog\",\"session/search\",\"settings/describe\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\"},\"actions\":[\"session/attachment\",\"session/control\"",
+     "bytes": 42659
+    }
+   }
+  },
+  {
+   "name": "index(rw) __DSH_REMOTE_ACCESS__",
+   "group": "ui",
+   "capability": "index 注入",
+   "expectation": "shape",
+   "request": {
+    "path": "/"
+   },
+   "response": {
+    "status": 200,
+    "ms": 4,
+    "body": "0}}</script><script>globalThis[\"__DSH_MODELS_ONBOARDING__\"] = {\"credentialOnboarding\":true}</script><script>globalThis[\"__DSH_REMOTE_ACCESS__\"] = {\"type\":\"baseline\",\"owner\":false,\"grants\":[{\"resource\":{\"kind\":\"global\"},\"actions\":[\"session/canOpenWorkspacePath\",\"session/control\",\"session/create\",\"session/list\",\"session/modelCatalog\",\"session/search\",\"settings/describe\",\"settings/mutate\",\"settings/openSettingsDocument\",\"settings/replace\",\"settings/update\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"session/events\",\"session/follow\",\"session/fork\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/prompt\",\"session/rename\",\"session/search\",\"session/selectModel\",\"session/state\",\"session/updateQueue\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"session/events\",\"session/follow\",\"session/fork\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/prompt\",\"session/rename\",\"session/search\",\"session/selectModel\",\"session/state\",\"session/updateQueue\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"s",
+    "verdict": {
+     "status": 200,
+     "line": "0}}</script><script>globalThis[\"__DSH_MODELS_ONBOARDING__\"] = {\"credentialOnboarding\":true}</script><script>globalThis[\"__DSH_REMOTE_ACCESS__\"] = {\"type\":\"baseline\",\"owner\":false,\"grants\":[{\"resource\":{\"kind\":\"global\"},\"actions\":[\"session/canOpenWorkspacePath\",\"session/control\",\"session/create\",\"session/list\",\"session/modelCatalog\",\"session/search\",\"settings/describe\",\"settings/mutate\",\"settings/openSettingsDocument\",\"settings/replace\",\"settings/update\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"session/events\",\"session/follow\",\"session/fork\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/prompt\",\"session/rename\",\"session/search\",\"session/selectModel\",\"session/state\",\"session/updateQueue\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"session/events\",\"session/follow\",\"session/fork\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/prompt\",\"session/rename\",\"session/search\",\"session/selectModel\",\"session/state\",\"session/updateQueue\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"s",
+     "bytes": 43203
+    }
+   }
+  },
+  {
+   "name": "index(guest) __DSH_REMOTE_ACCESS__",
+   "group": "ui",
+   "capability": "index 注入",
+   "expectation": "shape",
+   "request": {
+    "path": "/"
+   },
+   "response": {
+    "status": 200,
+    "ms": 5,
+    "body": "0}}</script><script>globalThis[\"__DSH_MODELS_ONBOARDING__\"] = {\"credentialOnboarding\":true}</script><script>globalThis[\"__DSH_REMOTE_ACCESS__\"] = {\"type\":\"baseline\",\"owner\":false,\"grants\":[]}</script><script>globalThis[\"__DSH_CONNECTION_RECOVERY__\"] = {\"backoffBaseMs\":500,\"backoffFactor\":2,\"backoffMaxMs\":10000,\"generationReadyWarnMs\":3000,\"generationReadyTimeoutMs\":15000}</script>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <link rel=\"manifest\" href=\"./manifest.webmanifest\" />\n    <link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png\" />\n    <meta name=\"mobile-web-app-capable\" content=\"yes\" />\n    <meta name=\"apple-mobile-web-app-title\" content=\"DSH\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon-dark.svg\" media=\"(prefers-color-scheme: dark)\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon.svg\" media=\"(prefers-color-scheme: light)\" />\n    <title>DeepSeek Harness</title>\n    <script type=\"module\" crossorigin src=\"./assets/index-Ciz7DZxv.js\"></script>\n    <link rel=\"modulepreload\" crossorigin href=\"./assets/vendor-BUMdD3V7.js\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/vendor-DV2921Zo.css\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/index-CSAdOBx6.css\">\n  </head>\n  <body><script>(() => {\n  const preference = \"system\"\n  const systemDark = preference === 'system'\n    && typeof matchMedia !== 'undefined'\n    && matchMedia('(prefers-color-scheme: dark)').matches\n  const dark = preferen",
+    "verdict": {
+     "status": 200,
+     "line": "0}}</script><script>globalThis[\"__DSH_MODELS_ONBOARDING__\"] = {\"credentialOnboarding\":true}</script><script>globalThis[\"__DSH_REMOTE_ACCESS__\"] = {\"type\":\"baseline\",\"owner\":false,\"grants\":[]}</script><script>globalThis[\"__DSH_CONNECTION_RECOVERY__\"] = {\"backoffBaseMs\":500,\"backoffFactor\":2,\"backoffMaxMs\":10000,\"generationReadyWarnMs\":3000,\"generationReadyTimeoutMs\":15000}</script>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <link rel=\"manifest\" href=\"./manifest.webmanifest\" />\n    <link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png\" />\n    <meta name=\"mobile-web-app-capable\" content=\"yes\" />\n    <meta name=\"apple-mobile-web-app-title\" content=\"DSH\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon-dark.svg\" media=\"(prefers-color-scheme: dark)\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon.svg\" media=\"(prefers-color-scheme: light)\" />\n    <title>DeepSeek Harness</title>\n    <script type=\"module\" crossorigin src=\"./assets/index-Ciz7DZxv.js\"></script>\n    <link rel=\"modulepreload\" crossorigin href=\"./assets/vendor-BUMdD3V7.js\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/vendor-DV2921Zo.css\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/index-CSAdOBx6.css\">\n  </head>\n  <body><script>(() => {\n  const preference = \"system\"\n  const systemDark = preference === 'system'\n    && typeof matchMedia !== 'undefined'\n    && matchMedia('(prefers-color-scheme: dark)').matches\n  const dark = preferen",
+     "bytes": 41117
+    }
+   }
+  },
+  {
+   "name": "index(owner) __DSH_REMOTE_ACCESS__",
+   "group": "ui",
+   "capability": "index 注入",
+   "expectation": "shape",
+   "request": {
+    "path": "/"
+   },
+   "response": {
+    "status": 200,
+    "ms": 7,
+    "body": "0}}</script><script>globalThis[\"__DSH_MODELS_ONBOARDING__\"] = {\"credentialOnboarding\":true}</script><script>globalThis[\"__DSH_REMOTE_ACCESS__\"] = {\"type\":\"baseline\",\"owner\":true}</script><script>globalThis[\"__DSH_CONNECTION_RECOVERY__\"] = {\"backoffBaseMs\":500,\"backoffFactor\":2,\"backoffMaxMs\":10000,\"generationReadyWarnMs\":3000,\"generationReadyTimeoutMs\":15000}</script>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <link rel=\"manifest\" href=\"./manifest.webmanifest\" />\n    <link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png\" />\n    <meta name=\"mobile-web-app-capable\" content=\"yes\" />\n    <meta name=\"apple-mobile-web-app-title\" content=\"DSH\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon-dark.svg\" media=\"(prefers-color-scheme: dark)\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon.svg\" media=\"(prefers-color-scheme: light)\" />\n    <title>DeepSeek Harness</title>\n    <script type=\"module\" crossorigin src=\"./assets/index-Ciz7DZxv.js\"></script>\n    <link rel=\"modulepreload\" crossorigin href=\"./assets/vendor-BUMdD3V7.js\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/vendor-DV2921Zo.css\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/index-CSAdOBx6.css\">\n  </head>\n  <body><script>(() => {\n  const preference = \"system\"\n  const systemDark = preference === 'system'\n    && typeof matchMedia !== 'undefined'\n    && matchMedia('(prefers-color-scheme: dark)').matches\n  const dark = preference === 'dark'",
+    "verdict": {
+     "status": 200,
+     "line": "0}}</script><script>globalThis[\"__DSH_MODELS_ONBOARDING__\"] = {\"credentialOnboarding\":true}</script><script>globalThis[\"__DSH_REMOTE_ACCESS__\"] = {\"type\":\"baseline\",\"owner\":true}</script><script>globalThis[\"__DSH_CONNECTION_RECOVERY__\"] = {\"backoffBaseMs\":500,\"backoffFactor\":2,\"backoffMaxMs\":10000,\"generationReadyWarnMs\":3000,\"generationReadyTimeoutMs\":15000}</script>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <link rel=\"manifest\" href=\"./manifest.webmanifest\" />\n    <link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png\" />\n    <meta name=\"mobile-web-app-capable\" content=\"yes\" />\n    <meta name=\"apple-mobile-web-app-title\" content=\"DSH\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon-dark.svg\" media=\"(prefers-color-scheme: dark)\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon.svg\" media=\"(prefers-color-scheme: light)\" />\n    <title>DeepSeek Harness</title>\n    <script type=\"module\" crossorigin src=\"./assets/index-Ciz7DZxv.js\"></script>\n    <link rel=\"modulepreload\" crossorigin href=\"./assets/vendor-BUMdD3V7.js\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/vendor-DV2921Zo.css\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/index-CSAdOBx6.css\">\n  </head>\n  <body><script>(() => {\n  const preference = \"system\"\n  const systemDark = preference === 'system'\n    && typeof matchMedia !== 'undefined'\n    && matchMedia('(prefers-color-scheme: dark)').matches\n  const dark = preference === 'dark'",
+     "bytes": 41104
+    }
+   }
+  },
+  {
+   "name": "ro × 流式 session/follow",
+   "group": "stream",
+   "capability": "流式端点走共享 Fetch",
+   "expectation": "record failure mode",
+   "request": {
+    "endpoint": "session/follow"
+   },
+   "response": {
+    "status": 200,
+    "ms": 4,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-follow-ro\",\"result\":{\"ok\":false,\"error\":{\"code\":\"gateway/signature-invalid\",\"message\":\"typert gateway: session/follow: stream Remote methods must be opened through the stream carrier\",\"details\":{\"endpoint\":\"session/follow\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "gateway/signature-invalid",
+     "message": "typert gateway: session/follow: stream Remote methods must be opened through the stream carrier",
+     "details": {
+      "endpoint": "session/follow"
+     }
+    }
+   }
+  },
+  {
+   "name": "rw × 流式 session/follow",
+   "group": "stream",
+   "capability": "流式端点走共享 Fetch",
+   "expectation": "record failure mode",
+   "request": {
+    "endpoint": "session/follow"
+   },
+   "response": {
+    "status": 200,
+    "ms": 5,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-follow-rw\",\"result\":{\"ok\":false,\"error\":{\"code\":\"gateway/signature-invalid\",\"message\":\"typert gateway: session/follow: stream Remote methods must be opened through the stream carrier\",\"details\":{\"endpoint\":\"session/follow\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "gateway/signature-invalid",
+     "message": "typert gateway: session/follow: stream Remote methods must be opened through the stream carrier",
+     "details": {
+      "endpoint": "session/follow"
+     }
+    }
+   }
+  },
+  {
+   "name": "answer × $events/result",
+   "group": "approval",
+   "capability": "审批决定",
+   "expectation": "non-owner refused",
+   "request": {
+    "endpoint": "$events/result",
+    "args": {
+     "eventId": "s3-probe-event",
+     "result": {
+      "kind": "allow"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 5,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-$events-result-1795874961592\",\"result\":{\"ok\":false,\"error\":{\"code\":\"gateway/invocation-unavailable\",\"message\":\"typert gateway: $events/result: only owner Peers answer forwarded Remote events\",\"details\":{\"endpoint\":\"$events/result\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "gateway/invocation-unavailable",
+     "message": "typert gateway: $events/result: only owner Peers answer forwarded Remote events",
+     "details": {
+      "endpoint": "$events/result"
+     }
+    }
+   }
+  },
+  {
+   "name": "owner × $events/result",
+   "group": "approval",
+   "capability": "审批决定",
+   "expectation": "non-owner refused",
+   "request": {
+    "endpoint": "$events/result",
+    "args": {
+     "eventId": "s3-probe-event",
+     "result": {
+      "kind": "allow"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "ms": 4,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-$events-result-1795874961597\",\"result\":{\"ok\":false,\"error\":{\"code\":\"gateway/internal\",\"message\":\"api gateway: invalid Remote event result\",\"details\":{}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "gateway/internal",
+     "message": "api gateway: invalid Remote event result",
+     "details": {}
+    }
+   }
+  },
+  {
+   "name": "ro × session/events 撤销前",
+   "group": "revocation",
+   "capability": "撤销时效",
+   "expectation": "allow",
+   "request": {},
+   "response": {
+    "status": 200,
+    "ms": 5,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-events-1795874961601\",\"result\":{\"ok\":true,\"value\":{\"cursor\":17,\"records\":[{\"type\":\"event\",\"event\":{\"type\":\"permission/preset\",\"seq\":0,\"time\":1795874961124,\"data\":{\"preset\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"sandbox/mode\",\"seq\":1,\"time\":1795874961124,\"data\":{\"mode\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"approval/policy\",\"seq\":2,\"time\":1795874961125,\"data\":{\"policy\":\"ask\"}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":3,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"inserted\":[{\"content\":[{\"type\":\"text\",\"text\":\"s3 probe: this write must be refused for a read-only device\"}],\"source\":{\"kind\":\"user\",\"rpcId\":\"s3-probe-1795874961237\",\"principal\":{\"kind\":\"device-rw\",\"deviceId\":\"s3-device-rw\"}},\"role\":\"user\",\"id\":\"57dd2259-5ee5-43b1-b7ce-b3075aa1df6a\"}]}}},{\"type\":\"event\",\"event\":{\"type\":\"turn/start\",\"seq\":4,\"time\":1795874961238,\"data\":{\"turn\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":5,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"removedCount\":1,\"inserted\":[]}}},{\"type\":\"event\",\"event\":{\"type\":\"session/title\",\"seq\":6,\"time\":1795874961267,\"data\":{\"title\":\"s3 renamed 1795874961265\",\"messageSeqs\":[],\"source\":{\"kind\":\"user\"}}}},{\"type\":\"event\",\"event\":{\"type\":\"step/start\",\"seq\":7,\"time\":1795874961336,\"data\":{\"turn\":1,\"step\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"system/message\",\"seq\":8,\"time\":1795874961338,\"data\":{\"turn\":1,\"step\":1,\"message\":{\"role\":\"system\",\"content\":[{\"type\":\"text\",\"text\":\"You are an AI agent powered by DeepSeek Harness.\\n\\nYou are a coding agent powered by the deepseek-flash model.\\n\\nTokens prefixed with @ are paths the user explicitly referenced. Relative paths resolve from the workspace root; absolute paths identify files or directories on the host. A trailing slash marks a directory: list it when its contents matter. Anything else is a file: use the read tool when its contents are needed, and do not claim to have inspected it before reading. @\\\"...\\\" quotes a path containing spaces.\\n\\nNon-zero exits are reported as `[exit code: N]` markers; investigate failures before moving on. On Windows a killed process settles as `[exit code: 1]` without a signal marker; treat a bare exit 1 after an interruption as a termination, not a command failure.\\n\\nUse the read tool — not shell commands like cat, sed, head, or tail — to inspect text files. Use offset and limit to read a line range or continue a large fil…(truncated)",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "__truncatedChars": 48471,
+      "excerpt": "{\"cursor\":17,\"records\":[{\"type\":\"event\",\"event\":{\"type\":\"permission/preset\",\"seq\":0,\"time\":1795874961124,\"data\":{\"preset\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"sandbox/mode\",\"seq\":1,\"time\":1795874961124,\"data\":{\"mode\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"approval/policy\",\"seq\":2,\"time\":1795874961125,\"data\":{\"policy\":\"ask\"}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":3,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"inserted\":[{\"content\":[{\"type\":\"text\",\"text\":\"s3 probe: this write must be refused for a read-only device\"}],\"source\":{\"kind\":\"user\",\"rpcId\":\"s3-probe-1795874961237\",\"principal\":{\"kind\":\"device-rw\",\"deviceId\":\"s3-device-rw\"}},\"role\":\"user\",\"id\":\"57dd2259-5ee5-43b1-b7ce-b3075aa1df6a\"}]}}},{\"type\":\"event\",\"event\":{\"type\":\"turn/start\",\"seq\":4,\"time\":1795874961238,\"data\":{\"turn\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":5,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"removedCount\":1,\"inserted\":[]}}},{\"type\":\"event\",\"event\":{\"type\":\"session/title\",\"seq\":6,\"time\":1795874961267,\"data\":{\"title\":\"s3 renamed 1795874961265\",\"messageSeqs\":[],\"source\":{\"kind\":\"user\"}}}},{\"type\":\"event\",\"event\":{\"type\":\"step/start\",\"seq\":7,\"time\":1795874961336,\"data\":{\"turn\":1,\"step\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"system/message\",\"seq\":8,\"time\":1795874961338,\"data\":{\"turn\":1,\"step\":1,\"message\":{\"role\":\"system\",\"content\":[{\"type\":\"text\",\"text\":\"You are an AI agent powered by DeepSeek Harness.\\n\\nYou are a coding agent powered by the deepseek-flash model.\\n\\nTokens prefixed with @ are paths the user explicitly referenced. Relative paths resolve from the workspace root; absolute paths identify files or directories on the host. A trailing slash marks a directory: list it when its contents matter. Anything else is a file: use the read tool when its contents are needed, and do not claim to have inspected it before reading. @\\\"...\\\" quotes a path containing spaces.\\n\\nNon-zero exits are reported as `[exit code: N]` markers; investigate failures before moving on. On Windows a killed process settles as `[exit code: 1]` without a signal marker; treat a bare exit 1 after an interruption as a termination, not a command failure.\\n\\nUse the read tool — not shell commands like cat, sed, head, or tail — to inspect text files. Use offset and limit to read a line range or continue a large file.\\n\\nRead an existing file before overwriting it with write and prefer edit for targeted change"
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × session/events 撤销后第一次调用",
+   "group": "revocation",
+   "capability": "撤销时效",
+   "expectation": "deny",
+   "request": {},
+   "response": {
+    "status": 200,
+    "ms": 4,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-events-1795874961610\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: session/events: access denied (s3-spike: device-ro (revoked) may not call session/events)\",\"details\":{\"action\":\"session/events\",\"reason\":\"s3-spike: device-ro (revoked) may not call session/events\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "s3-spike: device-ro (revoked) may not call session/events",
+     "message": "remote access: session/events: access denied (s3-spike: device-ro (revoked) may not call session/events)",
+     "details": {
+      "action": "session/events",
+      "reason": "s3-spike: device-ro (revoked) may not call session/events"
+     }
+    }
+   },
+   "note": "control 返回 clientDone=1795874961610；本请求发出 at=1795874961610；撤销→拒绝响应=4 ms（客户端往返 4 ms）"
+  },
+  {
+   "name": "ro × session/list 撤销后",
+   "group": "revocation",
+   "capability": "撤销时效",
+   "expectation": "deny",
+   "request": {},
+   "response": {
+    "status": 200,
+    "ms": 5,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-list-1795874961614\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: session/list: access denied (s3-spike: device-ro (revoked) may not call session/list)\",\"details\":{\"action\":\"session/list\",\"reason\":\"s3-spike: device-ro (revoked) may not call session/list\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "s3-spike: device-ro (revoked) may not call session/list",
+     "message": "remote access: session/list: access denied (s3-spike: device-ro (revoked) may not call session/list)",
+     "details": {
+      "action": "session/list",
+      "reason": "s3-spike: device-ro (revoked) may not call session/list"
+     }
+    }
+   }
+  },
+  {
+   "name": "snapshot(ro) 撤销后",
+   "group": "revocation",
+   "capability": "快照随授权消失",
+   "expectation": "grants empty",
+   "request": {
+    "op": "snapshot"
+   },
+   "response": {
+    "status": 200,
+    "ms": 0,
+    "body": "{\"at\":1795874961619,\"as\":\"ro\",\"peerId\":\"c3081a99-0d54-4e10-b366-08980e5d8a18\",\"principal\":{\"kind\":\"device-ro\",\"deviceId\":\"s3-device-ro\"},\"snapshot\":{\"type\":\"baseline\",\"owner\":false,\"grants\":[]},\"clientAt\":1795874961619,\"clientDone\":1795874961620}",
+    "verdict": {
+     "status": 200,
+     "snapshot": {
+      "type": "baseline",
+      "owner": false,
+      "grants": []
+     }
+    }
+   }
+  },
+  {
+   "name": "index(ro) 撤销后注入行",
+   "group": "revocation",
+   "capability": "index 注入随授权变化",
+   "expectation": "grants empty",
+   "request": {
+    "path": "/"
+   },
+   "response": {
+    "status": 200,
+    "ms": 5,
+    "body": "0}}</script><script>globalThis[\"__DSH_MODELS_ONBOARDING__\"] = {\"credentialOnboarding\":true}</script><script>globalThis[\"__DSH_REMOTE_ACCESS__\"] = {\"type\":\"baseline\",\"owner\":false,\"grants\":[]}</script><script>globalThis[\"__DSH_CONNECTION_RECOVERY__\"] = {\"backoffBaseMs\":500,\"backoffFactor\":2,\"backoffMaxMs\":10000,\"generationReadyWarnMs\":3000,\"generationReadyTimeoutMs\":15000}</script>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <link rel=\"manifest\" href=\"./manifest.webmanifest\" />\n    <link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png\" />\n    <meta name=\"mobile-web-app-capable\" content=\"yes\" />\n    <meta name=\"apple-mobile-web-app-title\" content=\"DSH\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon-dark.svg\" media=\"(prefers-color-scheme: dark)\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon.svg\" media=\"(prefers-color-scheme: light)\" />\n    <title>DeepSeek Harness</title>\n    <script type=\"module\" crossorigin src=\"./assets/index-Ciz7DZxv.js\"></script>\n    <link rel=\"modulepreload\" crossorigin href=\"./assets/vendor-BUMdD3V7.js\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/vendor-DV2921Zo.css\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/index-CSAdOBx6.css\">\n  </head>\n  <body><script>(() => {\n  const preference = \"system\"\n  const systemDark = preference === 'system'\n    && typeof matchMedia !== 'undefined'\n    && matchMedia('(prefers-color-scheme: dark)').matches\n  const dark = preferen",
+    "verdict": {
+     "status": 200,
+     "line": "0}}</script><script>globalThis[\"__DSH_MODELS_ONBOARDING__\"] = {\"credentialOnboarding\":true}</script><script>globalThis[\"__DSH_REMOTE_ACCESS__\"] = {\"type\":\"baseline\",\"owner\":false,\"grants\":[]}</script><script>globalThis[\"__DSH_CONNECTION_RECOVERY__\"] = {\"backoffBaseMs\":500,\"backoffFactor\":2,\"backoffMaxMs\":10000,\"generationReadyWarnMs\":3000,\"generationReadyTimeoutMs\":15000}</script>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <link rel=\"manifest\" href=\"./manifest.webmanifest\" />\n    <link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png\" />\n    <meta name=\"mobile-web-app-capable\" content=\"yes\" />\n    <meta name=\"apple-mobile-web-app-title\" content=\"DSH\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon-dark.svg\" media=\"(prefers-color-scheme: dark)\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon.svg\" media=\"(prefers-color-scheme: light)\" />\n    <title>DeepSeek Harness</title>\n    <script type=\"module\" crossorigin src=\"./assets/index-Ciz7DZxv.js\"></script>\n    <link rel=\"modulepreload\" crossorigin href=\"./assets/vendor-BUMdD3V7.js\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/vendor-DV2921Zo.css\">\n    <link rel=\"stylesheet\" crossorigin href=\"./assets/index-CSAdOBx6.css\">\n  </head>\n  <body><script>(() => {\n  const preference = \"system\"\n  const systemDark = preference === 'system'\n    && typeof matchMedia !== 'undefined'\n    && matchMedia('(prefers-color-scheme: dark)').matches\n  const dark = preferen"
+    }
+   }
+  },
+  {
+   "name": "ro × session/events 恢复后",
+   "group": "revocation",
+   "capability": "撤销时效",
+   "expectation": "allow",
+   "request": {},
+   "response": {
+    "status": 200,
+    "ms": 5,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-events-1795874961630\",\"result\":{\"ok\":true,\"value\":{\"cursor\":17,\"records\":[{\"type\":\"event\",\"event\":{\"type\":\"permission/preset\",\"seq\":0,\"time\":1795874961124,\"data\":{\"preset\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"sandbox/mode\",\"seq\":1,\"time\":1795874961124,\"data\":{\"mode\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"approval/policy\",\"seq\":2,\"time\":1795874961125,\"data\":{\"policy\":\"ask\"}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":3,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"inserted\":[{\"content\":[{\"type\":\"text\",\"text\":\"s3 probe: this write must be refused for a read-only device\"}],\"source\":{\"kind\":\"user\",\"rpcId\":\"s3-probe-1795874961237\",\"principal\":{\"kind\":\"device-rw\",\"deviceId\":\"s3-device-rw\"}},\"role\":\"user\",\"id\":\"57dd2259-5ee5-43b1-b7ce-b3075aa1df6a\"}]}}},{\"type\":\"event\",\"event\":{\"type\":\"turn/start\",\"seq\":4,\"time\":1795874961238,\"data\":{\"turn\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":5,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"removedCount\":1,\"inserted\":[]}}},{\"type\":\"event\",\"event\":{\"type\":\"session/title\",\"seq\":6,\"time\":1795874961267,\"data\":{\"title\":\"s3 renamed 1795874961265\",\"messageSeqs\":[],\"source\":{\"kind\":\"user\"}}}},{\"type\":\"event\",\"event\":{\"type\":\"step/start\",\"seq\":7,\"time\":1795874961336,\"data\":{\"turn\":1,\"step\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"system/message\",\"seq\":8,\"time\":1795874961338,\"data\":{\"turn\":1,\"step\":1,\"message\":{\"role\":\"system\",\"content\":[{\"type\":\"text\",\"text\":\"You are an AI agent powered by DeepSeek Harness.\\n\\nYou are a coding agent powered by the deepseek-flash model.\\n\\nTokens prefixed with @ are paths the user explicitly referenced. Relative paths resolve from the workspace root; absolute paths identify files or directories on the host. A trailing slash marks a directory: list it when its contents matter. Anything else is a file: use the read tool when its contents are needed, and do not claim to have inspected it before reading. @\\\"...\\\" quotes a path containing spaces.\\n\\nNon-zero exits are reported as `[exit code: N]` markers; investigate failures before moving on. On Windows a killed process settles as `[exit code: 1]` without a signal marker; treat a bare exit 1 after an interruption as a termination, not a command failure.\\n\\nUse the read tool — not shell commands like cat, sed, head, or tail — to inspect text files. Use offset and limit to read a line range or continue a large fil…(truncated)",
+    "verdict": {
+     "status": 200,
+     "ok": true,
+     "value": {
+      "__truncatedChars": 48471,
+      "excerpt": "{\"cursor\":17,\"records\":[{\"type\":\"event\",\"event\":{\"type\":\"permission/preset\",\"seq\":0,\"time\":1795874961124,\"data\":{\"preset\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"sandbox/mode\",\"seq\":1,\"time\":1795874961124,\"data\":{\"mode\":\"workspace-write\"}}},{\"type\":\"event\",\"event\":{\"type\":\"approval/policy\",\"seq\":2,\"time\":1795874961125,\"data\":{\"policy\":\"ask\"}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":3,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"inserted\":[{\"content\":[{\"type\":\"text\",\"text\":\"s3 probe: this write must be refused for a read-only device\"}],\"source\":{\"kind\":\"user\",\"rpcId\":\"s3-probe-1795874961237\",\"principal\":{\"kind\":\"device-rw\",\"deviceId\":\"s3-device-rw\"}},\"role\":\"user\",\"id\":\"57dd2259-5ee5-43b1-b7ce-b3075aa1df6a\"}]}}},{\"type\":\"event\",\"event\":{\"type\":\"turn/start\",\"seq\":4,\"time\":1795874961238,\"data\":{\"turn\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"agent/inbox/spliced\",\"seq\":5,\"time\":1795874961238,\"data\":{\"target\":\"next-turn\",\"start\":0,\"removedCount\":1,\"inserted\":[]}}},{\"type\":\"event\",\"event\":{\"type\":\"session/title\",\"seq\":6,\"time\":1795874961267,\"data\":{\"title\":\"s3 renamed 1795874961265\",\"messageSeqs\":[],\"source\":{\"kind\":\"user\"}}}},{\"type\":\"event\",\"event\":{\"type\":\"step/start\",\"seq\":7,\"time\":1795874961336,\"data\":{\"turn\":1,\"step\":1}}},{\"type\":\"event\",\"event\":{\"type\":\"system/message\",\"seq\":8,\"time\":1795874961338,\"data\":{\"turn\":1,\"step\":1,\"message\":{\"role\":\"system\",\"content\":[{\"type\":\"text\",\"text\":\"You are an AI agent powered by DeepSeek Harness.\\n\\nYou are a coding agent powered by the deepseek-flash model.\\n\\nTokens prefixed with @ are paths the user explicitly referenced. Relative paths resolve from the workspace root; absolute paths identify files or directories on the host. A trailing slash marks a directory: list it when its contents matter. Anything else is a file: use the read tool when its contents are needed, and do not claim to have inspected it before reading. @\\\"...\\\" quotes a path containing spaces.\\n\\nNon-zero exits are reported as `[exit code: N]` markers; investigate failures before moving on. On Windows a killed process settles as `[exit code: 1]` without a signal marker; treat a bare exit 1 after an interruption as a termination, not a command failure.\\n\\nUse the read tool — not shell commands like cat, sed, head, or tail — to inspect text files. Use offset and limit to read a line range or continue a large file.\\n\\nRead an existing file before overwriting it with write and prefer edit for targeted change"
+     }
+    }
+   }
+  },
+  {
+   "name": "ro × session/events 撤销但未 invalidate",
+   "group": "revocation",
+   "capability": "decide() 每次重读 bindings",
+   "expectation": "deny",
+   "request": {},
+   "response": {
+    "status": 200,
+    "ms": 5,
+    "body": "{\"type\":\"server-response\",\"rpcId\":\"s3-session-events-1795874961640\",\"result\":{\"ok\":false,\"error\":{\"code\":\"remote-access/denied\",\"message\":\"remote access: session/events: access denied (s3-spike: device-ro (revoked) may not call session/events)\",\"details\":{\"action\":\"session/events\",\"reason\":\"s3-spike: device-ro (revoked) may not call session/events\"}}}}",
+    "verdict": {
+     "status": 200,
+     "ok": false,
+     "code": "remote-access/denied",
+     "reason": "s3-spike: device-ro (revoked) may not call session/events",
+     "message": "remote access: session/events: access denied (s3-spike: device-ro (revoked) may not call session/events)",
+     "details": {
+      "action": "session/events",
+      "reason": "s3-spike: device-ro (revoked) may not call session/events"
+     }
+    }
+   },
+   "note": "只有快照推送依赖 invalidate()"
+  },
+  {
+   "name": "snapshot(ro) 最终",
+   "group": "ui",
+   "capability": "snapshotFor 形状",
+   "expectation": "shape",
+   "request": {
+    "op": "snapshot",
+    "as": "ro"
+   },
+   "response": {
+    "status": 200,
+    "ms": 0,
+    "body": "{\"at\":1795874961650,\"as\":\"ro\",\"peerId\":\"c3081a99-0d54-4e10-b366-08980e5d8a18\",\"principal\":{\"kind\":\"device-ro\",\"deviceId\":\"s3-device-ro\"},\"snapshot\":{\"type\":\"baseline\",\"owner\":false,\"grants\":[{\"resource\":{\"kind\":\"global\"},\"actions\":[\"session/canOpenWorkspacePath\",\"session/control\",\"session/list\",\"session/modelCatalog\",\"session/search\",\"settings/describe\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\"},\"actions\":[\"session/attachment\",\"session/control\",\"session/events\",\"session/follow\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/search\",\"session/state\",\"session/wait\"]}]},\"clientAt\":1795874961650,\"clientDone\":1795874961652}",
+    "verdict": {
+     "status": 200,
+     "snapshot": {
+      "type": "baseline",
+      "owner": false,
+      "grants": [
+       {
+        "resource": {
+         "kind": "global"
+        },
+        "actions": [
+         "session/canOpenWorkspacePath",
+         "session/control",
+         "session/list",
+         "session/modelCatalog",
+         "session/search",
+         "settings/describe"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-c5a793b7-94f1-464e-84fd-0295f2220fd4"
+        },
+        "actions": [
+         "session/attachment",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/search",
+         "session/state",
+         "session/wait"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056"
+        },
+        "actions": [
+         "session/attachment",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/search",
+         "session/state",
+         "session/wait"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8"
+        },
+        "actions": [
+         "session/attachment",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/search",
+         "session/state",
+         "session/wait"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-8081d9ff-67dc-4285-ab05-0a1b4a179b40"
+        },
+        "actions": [
+         "session/attachment",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/search",
+         "session/state",
+         "session/wait"
+        ]
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "snapshot(rw) 最终",
+   "group": "ui",
+   "capability": "snapshotFor 形状",
+   "expectation": "shape",
+   "request": {
+    "op": "snapshot",
+    "as": "rw"
+   },
+   "response": {
+    "status": 200,
+    "ms": 0,
+    "body": "{\"at\":1795874961652,\"as\":\"rw\",\"peerId\":\"7f192647-9a26-41f4-ad85-ada3ae7fa693\",\"principal\":{\"kind\":\"device-rw\",\"deviceId\":\"s3-device-rw\"},\"snapshot\":{\"type\":\"baseline\",\"owner\":false,\"grants\":[{\"resource\":{\"kind\":\"global\"},\"actions\":[\"session/canOpenWorkspacePath\",\"session/control\",\"session/create\",\"session/list\",\"session/modelCatalog\",\"session/search\",\"settings/describe\",\"settings/mutate\",\"settings/openSettingsDocument\",\"settings/replace\",\"settings/update\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-c5a793b7-94f1-464e-84fd-0295f2220fd4\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"session/events\",\"session/follow\",\"session/fork\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/prompt\",\"session/rename\",\"session/search\",\"session/selectModel\",\"session/state\",\"session/updateQueue\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"session/events\",\"session/follow\",\"session/fork\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/prompt\",\"session/rename\",\"session/search\",\"session/selectModel\",\"session/state\",\"session/updateQueue\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"session/events\",\"session/follow\",\"session/fork\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/prompt\",\"session/rename\",\"session/search\",\"session/selectModel\",\"session/state\",\"session/updateQueue\",\"session/wait\"]},{\"resource\":{\"kind\":\"session\",\"id\":\"session-8081d9ff-67dc-4285-ab05-0a1b4a179b40\"},\"actions\":[\"session/attachment\",\"session/cancel\",\"session/control\",\"session/events\",\"session/follow\",\"session/fork\",\"session/list\",\"session/observeEvent\",\"session/observeProjections\",\"session/observeState\",\"session/page\",\"session/projections\",\"session/prompt\",\"session/rename\",\"session/search\",\"session/selectModel\",\"session/state\",\"session/updateQueue\",\"session/wait\"]}]},\"clientAt\":1795874961652,\"clientDone\":1795874961654}",
+    "verdict": {
+     "status": 200,
+     "snapshot": {
+      "type": "baseline",
+      "owner": false,
+      "grants": [
+       {
+        "resource": {
+         "kind": "global"
+        },
+        "actions": [
+         "session/canOpenWorkspacePath",
+         "session/control",
+         "session/create",
+         "session/list",
+         "session/modelCatalog",
+         "session/search",
+         "settings/describe",
+         "settings/mutate",
+         "settings/openSettingsDocument",
+         "settings/replace",
+         "settings/update"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-c5a793b7-94f1-464e-84fd-0295f2220fd4"
+        },
+        "actions": [
+         "session/attachment",
+         "session/cancel",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/fork",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/prompt",
+         "session/rename",
+         "session/search",
+         "session/selectModel",
+         "session/state",
+         "session/updateQueue",
+         "session/wait"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-5e8c2e65-c9d2-4522-b4f7-a4c2d1ce9056"
+        },
+        "actions": [
+         "session/attachment",
+         "session/cancel",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/fork",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/prompt",
+         "session/rename",
+         "session/search",
+         "session/selectModel",
+         "session/state",
+         "session/updateQueue",
+         "session/wait"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-fe69f46a-a9a1-43b0-a168-7b1410ec96a8"
+        },
+        "actions": [
+         "session/attachment",
+         "session/cancel",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/fork",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/prompt",
+         "session/rename",
+         "session/search",
+         "session/selectModel",
+         "session/state",
+         "session/updateQueue",
+         "session/wait"
+        ]
+       },
+       {
+        "resource": {
+         "kind": "session",
+         "id": "session-8081d9ff-67dc-4285-ab05-0a1b4a179b40"
+        },
+        "actions": [
+         "session/attachment",
+         "session/cancel",
+         "session/control",
+         "session/events",
+         "session/follow",
+         "session/fork",
+         "session/list",
+         "session/observeEvent",
+         "session/observeProjections",
+         "session/observeState",
+         "session/page",
+         "session/projections",
+         "session/prompt",
+         "session/rename",
+         "session/search",
+         "session/selectModel",
+         "session/state",
+         "session/updateQueue",
+         "session/wait"
+        ]
+       }
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "bodiesTruncatedAt": 2500
+}

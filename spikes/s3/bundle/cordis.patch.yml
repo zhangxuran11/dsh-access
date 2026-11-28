@@ -1,0 +1,11 @@
+- insert:
+    - id: s3-spike
+      name: 'dsh-s3-spike'
+      config:
+        evidencePath: 'E:\projects\dsh-access\spikes\s3\evidence\server-evidence.json'
+        distIndex: !!js >-
+          (() => { try {
+            const m = process.getBuiltinModule('node:module');
+            const p = process.getBuiltinModule('node:path');
+            return p.join(p.dirname(m.createRequire(baseUrl).resolve('@deepseek-ai/dsh-web-frontend/package.json')), 'dist', 'index.html');
+          } catch { return ''; } })()

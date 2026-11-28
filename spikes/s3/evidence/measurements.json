@@ -1,0 +1,27 @@
+{
+  "measuredAt": "2026-11-28T14:10:34.883Z",
+  "note": "Sizes and latency measured live against 127.0.0.1:57425; bodies in the other two files are truncated for size.",
+  "responseChars": {
+    "settings/describe (ro)": 39758,
+    "settings/describe (rw)": 39758,
+    "session/list (ro, 4 granted rows)": 4043
+  },
+  "revocationLatencyMs": [
+    {
+      "run": 1,
+      "controlDoneToDenied": 4,
+      "note": "撤销 → 第一次被拒的完整 HTTP 往返"
+    },
+    {
+      "run": 2,
+      "controlDoneToDenied": 5,
+      "note": "同上，另一轮"
+    }
+  ],
+  "sessionListRows": {
+    "owner": 18,
+    "deviceRo": 4
+  },
+  "probeRecords": 62,
+  "serverApiRecords": 102
+}
