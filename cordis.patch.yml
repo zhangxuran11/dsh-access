@@ -1,0 +1,8 @@
+# dsh-access-connector bundle layer.
+#
+# M0 skeleton: the Host half is a no-op. It declares no config and opens no
+# socket, so installing this bundle changes nothing until M1 adds the client
+# listener behind an explicit switch.
+- insert:
+    - id: dsh-access-connector
+      name: 'dsh-access-connector'

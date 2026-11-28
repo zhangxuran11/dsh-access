@@ -1,7 +1,31 @@
-# dsh-access-connector（占位）
+# dsh-access-connector（骨架）
 
-> 本目录是顶层 `dsh-access` 的脚手架占位，**尚未初始化 git**；计划中的独立仓库名为 `dsh-access-connector`。
-> 接入真实仓库前，请删除本文件，或先 clone 内容再执行 `git submodule add`。
+> 本目录当前是 M0 骨架，**不是**最终形态：`docs/仓库结构.md` 规划它在远程仓库建好后作为 `connector/` 子模块接入。
+> 拆分前先在顶层开发（`git subtree split -P connector` 可带历史迁出），拆分步骤见 `docs/仓库结构.md` §3、§7。
+
+## 状态
+
+| 项 | 状态 |
+|---|---|
+| 可安装 / 可卸载 | ✅ 已按 DSH bundle 规范搭好清单 |
+| 设置面板 | ✅ `settings.section` 注册，显示「未启用」骨架态 |
+| 独立客户端监听 | ⬜ M1 |
+| 配对与设备凭证 | ⬜ M1 |
+| 设备 Peer / 受限模式 | ⬜ M2 |
+| 审批桥 / 推送 / 审计 | ⬜ M2–M4 |
+
+## 文件
+
+```
+connector/
+├─ package.json        # dsh.bundle.patch + dsh.client + exports + files + engines.dsh
+├─ cordis.patch.yml    # 只 insert 一行插件，无 config
+├─ index.js            # Host 半：M0 为空实现，M1 接监听/配对/设备
+├─ client.js           # 浏览器半：settings.section 面板（手写 __ModuleLoader__）
+├─ locale/{en,zh}.json # meta.title / meta.description / meta.detail
+├─ docs/DETAIL.md      # 插件详情页
+└─ icon.svg
+```
 
 ## 职责
 
@@ -24,9 +48,13 @@ DSH bundle（Host 插件），把一台 DSH 安全地暴露给客户端：
 - fleet 网关：[../docs/fleet网关.md](../docs/fleet网关.md)
 - 仓库结构：[../docs/仓库结构.md](../docs/仓库结构.md)
 
-## 下一步
+## 本地安装（隔离 profile，不碰桌面 GUI）
 
-1. 建远程仓库 `dsh-access-connector`；
-2. 删除本占位 README，接入为 submodule；
-3. 按 M1 落 `package.json`、`cordis.patch.yml`、`index.js`、`client.js`、locale 与 `DETAIL.md`；
-4. 先做 S1/S2（独立监听复用页面与 `/api`、鸿蒙证书校验）。
+```powershell
+$env:DSH_HOME = "E:\projects\dsh-access\.tmp\dsh-home-lead"
+dsh access-dev --from-default-profile web --dump-config   # 建隔离 profile
+dsh plugin --profile access-dev add E:\projects\dsh-access\connector
+dsh --profile access-dev web --port 57401
+```
+
+打开 `http://127.0.0.1:57401` → 设置 → **DSH Access**，应看到「未启用」骨架面板。

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH Access",
+    "description": "让已配对的设备远程接入这台 DSH：局域网监听、出站 fleet 连接。",
+    "detail": "docs/DETAIL.md"
+  }
+}

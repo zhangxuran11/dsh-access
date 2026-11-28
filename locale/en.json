@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH Access",
+    "description": "Remote access for this DSH: paired devices, LAN listener, outbound fleet link.",
+    "detail": "docs/DETAIL.md"
+  }
+}
