@@ -1,0 +1,16 @@
+{
+  "modelVersion": "6.0.0",
+  "dependencies": {},
+  "execution": {
+    // "daemon": true,        /* Enable daemon compilation. Value: [ true | false ]. Default: true */
+    // "incremental": true,   /* Enable incremental compilation. Default: true */
+    // "parallel": true,      /* Enable parallel compilation. Default: true */
+    // "typeCheck": false     /* Enable typeCheck. Default: false */
+  },
+  "logging": {
+    // "level": "info"
+  },
+  "debugging": {
+    // "stacktrace": false
+  }
+}

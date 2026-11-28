@@ -1,0 +1,7 @@
+# hvigor / DevEco build output
+.hvigor/
+oh_modules/
+build/
+entry/build/
+*.hap
+local.properties

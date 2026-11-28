@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "DSH Access entry module"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "DSH Access main ability"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "DSH Access"
+    }
+  ]
+}

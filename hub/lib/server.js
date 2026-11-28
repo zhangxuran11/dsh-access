@@ -135,6 +135,16 @@ function sendHtml(res, status, body) {
   res.end(body)
 }
 
+function sendJson(res, status, payload, extraHeaders = {}) {
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    ...extraHeaders,
+  })
+  res.end(JSON.stringify(payload))
+}
+
 function sendText(res, status, body, extraHeaders = {}) {
   res.writeHead(status, {
     'content-type': 'text/plain; charset=utf-8',
@@ -321,6 +331,15 @@ export function createHttpServer({
     return sendHtml(res, 200, hostsPage(tunnel.listHosts()))
   }
 
+  /** 原生客户端用：GET /api/hosts，返回 { hosts: [{ hostId, name, connectedAt }] }。 */
+  function handleApiHosts(req, res) {
+    if (req.method !== 'GET') {
+      return sendJson(res, 405, { error: 'method_not_allowed' }, { allow: 'GET' })
+    }
+    if (!isAuthed(req)) return sendJson(res, 401, { error: 'unauthorized' })
+    return sendJson(res, 200, { hosts: tunnel.listHosts() })
+  }
+
   function handleProxy(req, res, match, search) {
     if (!isAuthed(req)) return sendText(res, 401, '401 未登录：请先访问 /login')
 
@@ -402,6 +421,7 @@ export function createHttpServer({
       return redirect(res, isAuthed(req) ? '/hosts' : '/login')
     }
     if (pathname === '/hosts' || pathname === '/hosts/') return handleHosts(req, res)
+    if (pathname === '/api/hosts' || pathname === '/api/hosts/') return handleApiHosts(req, res)
     if (pathname === '/favicon.ico') {
       res.writeHead(204, { 'cache-control': 'no-store' })
       return res.end()
