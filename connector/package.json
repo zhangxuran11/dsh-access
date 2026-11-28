@@ -1,6 +1,6 @@
 {
   "name": "dsh-access-connector",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Remote client access for DeepSeek Harness: paired devices, LAN listener, fleet outbound link.",
   "type": "module",
@@ -13,6 +13,7 @@
   "files": [
     "index.js",
     "client.js",
+    "lib",
     "cordis.patch.yml",
     "locale/*.json",
     "docs",

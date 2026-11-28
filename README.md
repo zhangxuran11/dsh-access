@@ -115,7 +115,7 @@ contracts/v1/
 - **决策**：D0–D12 已落记录；D11 定「Windows 先行、鸿蒙后置」，D12 定「v1 设备=全权，两档权限延后」。
 - **骨架**：`connector/` 可安装、可卸载，设置页出现「DSH Access」分区（显示未启用）；Host 半是空实现，不监听端口。
 - **验证**：S1 完成——代理路径通过（页面 200、`/api` 200、WS 101），共享通道部分通过（无 upgrade、exact route 对非 owner 恒 403）；S3 完成——两档权限可表达、撤销 4–5 ms，但审批应答与流式端点对非 owner 不可达。见 [spikes/s1/RESULT.md](spikes/s1/RESULT.md)、[spikes/s3/RESULT.md](spikes/s3/RESULT.md)。S2 随 M4 启动时验证。
-- **进行中**：M1 —— 自签证书模块、独立监听、配对与代理；先做 PC 端可用，鸿蒙端复用。
+- **进行中**：M1 垂直切片已跑通——自签证书、独立 HTTPS 监听、一次性码配对、代理（含 WS upgrade）、撤销即时生效；隔离环境冒烟 10/10。面板接线、设备记录持久化、非 loopback 的 `trustedHosts` 待补。
 - **未开始**：M0-2 契约定稿与互认、M7 Windows 客户端工程；远程仓库与 submodule 接入待托管侧。
 
 ## 参考
