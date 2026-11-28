@@ -28,7 +28,7 @@ dsh-access/
 ├─ docs/                       # 方案文档
 ├─ contracts/                  # 契约单一来源（v1/）
 ├─ deploy/                     # Ubuntu 部署计划（ubuntu.md）
-├─ connector/                  # 占位 -> 将来 dsh-access-connector 子模块
+├─ connector/                  # M0 骨架；将来拆为 dsh-access-connector 子模块
 ├─ hub/                        # 占位 -> 将来 dsh-access-hub 子模块
 └─ clients/
    ├─ harmony/                 # 占位 -> 将来 dsh-access-harmony 子模块
