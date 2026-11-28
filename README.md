@@ -116,8 +116,8 @@ contracts/v1/
 - **骨架**：`connector/` 可安装、可卸载；M1 已落地自签证书、独立 HTTPS 监听、一次性码配对、代理（含 WS upgrade）与即时撤销，隔离冒烟 10/10。
 - **链路（M6 最小版）**：`PC 客户端 → hub:8787 → 隧道:8788 → connector → 本地 dsh web` 已打通。HTTP 全链 8/8（页面 41KB、`/api` 200、1MB 静态资源）；WebSocket `/api/remote.mux` 经隧道返回 **101** 并保持连接（`Sec-WebSocket-Accept` 校验通过）。hub 21 条测试、connector 25 条测试全绿。
 - **PC 客户端**：`clients/windows/` 提供 Edge WebView2 应用窗口启动器（本机无 Rust/.NET，Tauri 后置）。`--check` 自检通过；**真实窗口已验证**（用户桌面实测：登录、主机列表显示在线 host、打开主机后 dsh web 界面正常）。
-- **未验证**：审批弹窗的端到端闭环（需真实模型会话触发工具审批）；非 loopback 的 `trustedHosts`；设备记录持久化。
-- **未开始**：M0-2 契约定稿与互认、M7 Windows 客户端工程化；远程仓库与 submodule 接入待托管侧。
+- **审批闭环已验证**：真实桌面实测——客户端窗口里发起写工作区外的操作，审批卡片经 `/api/remote.mux` WS 送达并点击通过，结果回到 Host。
+- **生产化缺口**：插件自动连 hub 的配置持久化与面板、agent token 签发流程、TLS 与部署、多账号与设备分档（D12 延后项）、目录选择器的远程兜底。\n- **未开始**：M0-2 契约定稿与互认、M7 Windows 客户端工程化；远程仓库与 submodule 接入待托管侧。
 
 ## 参考
 
