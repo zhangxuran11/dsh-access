@@ -61,8 +61,52 @@ async function waitForHub(url, timeoutMs = 15_000) {
   return false
 }
 
+/**
+ * 无窗口自检：按窗口将要走的同一组 URL，验证 hub 登录与主机列表可用。
+ * 用途：无桌面会话的环境（CI、远程 shell）也能证明"客户端打开的是可用页面"。
+ */
+async function checkShell(hubUrl, password) {
+  let ok = true
+  const say = (name, pass, detail) => {
+    ok &&= pass
+    console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? `  ${detail}` : ''}`)
+  }
+
+  const loginPage = await fetch(`${hubUrl}/login`)
+  const loginHtml = await loginPage.text()
+  say('登录页可加载', loginPage.status === 200 && loginHtml.includes('password'),
+    `status=${loginPage.status} bytes=${loginHtml.length}`)
+
+  const form = new URLSearchParams({ password })
+  const login = await fetch(`${hubUrl}/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: form.toString(),
+    redirect: 'manual',
+  })
+  const cookies = login.headers.getSetCookie?.() ?? []
+  const cookie = cookies.map(line => line.split(';')[0]).join('; ')
+  say('登录成功', login.status === 303 && cookie.includes('hub_session'),
+    `status=${login.status}`)
+
+  const hosts = await fetch(`${hubUrl}/hosts`, { headers: { cookie } })
+  const hostsHtml = await hosts.text()
+  // 无主机在线时页面是空态，没有 /h/ 链接，仍算可用。
+  const hostsUsable = hosts.status === 200 && (hostsHtml.includes('/h/') || /host/i.test(hostsHtml))
+  say('主机列表可加载', hostsUsable, `status=${hosts.status} bytes=${hostsHtml.length}`)
+
+  console.log(`\n${ok ? 'CHECK PASS' : 'CHECK FAIL'}（窗口将打开 ${hubUrl}）`)
+  return ok
+}
+
 const args = parseArgs(process.argv.slice(2))
 const hub = String(args.hub ?? process.env.DSH_ACCESS_HUB ?? 'http://127.0.0.1:8787')
+
+if (args.check) {
+  const ok = await checkShell(hub, String(args.password ?? process.env.HUB_PASSWORD ?? 'dsh-dev'))
+  process.exit(ok ? 0 : 1)
+}
+
 const edge = findEdge(typeof args.edge === 'string' ? args.edge : undefined)
 const windowSize = String(args.window ?? '1440,900').replace('x', ',')
 
