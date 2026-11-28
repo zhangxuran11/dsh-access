@@ -114,7 +114,7 @@ contracts/v1/
 - **文档**：方案 v0.7、契约 v1 草案、Ubuntu 部署计划、四仓库结构已齐。
 - **决策**：D0–D10 已落记录，D0/D3/D8 满足 M0 出口；其余带触发条件。
 - **骨架**：`connector/` 可安装、可卸载，设置页出现「DSH Access」分区（显示未启用）；Host 半是空实现，不监听端口。
-- **验证**：S1（独立监听复用页面与 `/api`）进行中，结论写入 `spikes/s1/RESULT.md`。
+- **验证**：S1 完成——代理路径通过（页面 200、`/api` 200、WS 101），共享通道部分通过（无 upgrade、exact route 对非 owner 恒 403），见 [spikes/s1/RESULT.md](spikes/s1/RESULT.md)；S3 进行中。S2 需鸿蒙真机，本机无法验。
 - **未开始**：M0-2 契约定稿与互认、M0-5 Windows 宿主清单、M1 业务代码；远程仓库与 submodule 接入待托管侧。
 
 ## 参考
