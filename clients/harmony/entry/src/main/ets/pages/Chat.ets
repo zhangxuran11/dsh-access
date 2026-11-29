@@ -2,7 +2,8 @@ import { router } from '@kit.ArkUI';
 import { Session } from '../common/Session';
 import { ChatMessage, formatTime } from '../common/SessionModels';
 import { ChatNavParams } from '../common/NavParams';
-import { EVENTS_MAX_MESSAGES, SessionApi, SessionEventsPage } from '../services/SessionApi';
+import { EVENTS_MAX_MESSAGES, SessionApi, SessionEventsPage, eventToChatMessage, recordsToChatMessages } from '../services/SessionApi';
+import { MuxClient, MuxEvent } from '../services/MuxClient';
 import { ApprovalApi, ApprovalItem } from '../services/ApprovalApi';
 import { HubApiError } from '../services/HubApi';
 
@@ -57,6 +58,16 @@ struct Chat {
   private timer: number = -1;
   private polling: boolean = false;
   private approvalsPolling: boolean = false;
+  /** 当前 WS 多路复用客户端；null 表示正在走 HTTP 轮询。 */
+  private mux: MuxClient | null = null;
+  /** WS 已 open 且订阅帧已发出。 */
+  private streaming: boolean = false;
+  /** assistant-stream 增量草稿（收到 durable assistant/message 后丢弃）。 */
+  private draftKey: string = '';
+  private draftAttempt: string = '';
+  private draftText: string = '';
+  /** 已经从 WS 增量合并进来的 seq，避免与快照/HTTP 结果重复。 */
+  private streamSeqs: Set<number> = new Set<number>();
   private lastSignature: string = '';
   private pending: ChatMessage[] = [];
   private pendingCounter: number = 0;
@@ -74,20 +85,25 @@ struct Chat {
     this.refresh();
     this.refreshApprovals();
     this.startPolling();
+    // 先保证 HTTP 内容可见，再尝试 WS；WS 成功后停掉轮询。
+    this.startStreaming();
   }
 
   onPageShow(): void {
     this.startPolling();
     this.refreshApprovals();
+    this.startStreaming();
   }
 
-  /** 页面被覆盖/切走时停掉轮询。 */
+  /** 页面被覆盖/切走时停掉轮询与 WS。 */
   onPageHide(): void {
     this.stopPolling();
+    this.stopStreaming();
   }
 
   aboutToDisappear(): void {
     this.stopPolling();
+    this.stopStreaming();
   }
 
   private startPolling(): void {
@@ -107,6 +123,180 @@ struct Chat {
     }
   }
 
+  // -------------------------------------------------------------- WS 流式
+
+  /** 建一条 mux 连接并订阅 session/follow；失败由 MuxClient 发 down，页面回退轮询。 */
+  private startStreaming(): void {
+    if (this.hostId.length === 0 || this.sessionId.length === 0) {
+      return;
+    }
+    if (this.mux !== null) {
+      return;
+    }
+    const client: MuxClient = new MuxClient(this.hostId, this.sessionId, (event: MuxEvent) => {
+      this.handleMuxEvent(event);
+    });
+    this.mux = client;
+    client.start();
+  }
+
+  private stopStreaming(): void {
+    const client: MuxClient | null = this.mux;
+    this.mux = null;
+    this.streaming = false;
+    this.dropDraft();
+    if (client !== null) {
+      client.stop();
+    }
+  }
+
+  private handleMuxEvent(event: MuxEvent): void {
+    if (event.kind === 'open') {
+      this.streaming = true;
+      // WS 已连上：停掉 2s 轮询，改由增量帧驱动。
+      this.stopPolling();
+      return;
+    }
+    if (event.kind === 'down') {
+      // 任何断开/失败：保留已有消息，立刻恢复 2s 轮询，避免空白页。
+      this.streaming = false;
+      this.mux = null;
+      this.dropDraft();
+      this.startPolling();
+      if (this.messages.length === 0) {
+        // 首帧还没到就失败：立刻补一拍 HTTP，不必等 2s。
+        this.refresh();
+      }
+      return;
+    }
+    if (event.kind === 'snapshot') {
+      this.streaming = true;
+      this.stopPolling();
+      this.applySnapshot(event);
+      return;
+    }
+    if (event.kind === 'event') {
+      this.applyStreamEvent(event.event);
+      return;
+    }
+    if (event.kind === 'assistant-start') {
+      // 先记 attempt，等第一段正文再建气泡，避免闪现空消息。
+      this.draftAttempt = event.attemptId;
+      return;
+    }
+    if (event.kind === 'assistant-chunk') {
+      this.appendDraft(event.attemptId, event.text);
+      return;
+    }
+    if (event.kind === 'assistant-end') {
+      if (event.outcome === 'abandoned') {
+        this.dropDraft();
+      }
+      return;
+    }
+  }
+
+  /** 用 follow 的 opening snapshot 重画整页（与 HTTP 页同一套映射）。 */
+  private applySnapshot(event: MuxEvent): void {
+    const page: SessionEventsPage = new SessionEventsPage();
+    page.messages = recordsToChatMessages(event.records);
+    page.cursor = event.cursor;
+    page.hasMore = event.hasMore;
+    this.streamSeqs = new Set<number>();
+    for (let i = 0; i < page.messages.length; i++) {
+      const message: ChatMessage = page.messages[i];
+      if (message.seq > 0) {
+        this.streamSeqs.add(message.seq);
+      }
+    }
+    this.dropDraft();
+    this.loading = false;
+    this.errorText = '';
+    this.applyPage(page, this.messages.length === 0);
+  }
+
+  /** 单条 durable event 增量合并；assistant/message 到达时用最终文本替换草稿。 */
+  private applyStreamEvent(rawEvent: Object | null): void {
+    const message: ChatMessage | null = eventToChatMessage(rawEvent);
+    if (message === null) {
+      return;
+    }
+    if (message.seq > 0 && this.streamSeqs.has(message.seq)) {
+      return;
+    }
+    if (message.seq > 0) {
+      this.streamSeqs.add(message.seq);
+    }
+    if (message.role === 'assistant') {
+      this.dropDraft();
+    }
+    if (message.role === 'user') {
+      // 服务端已落库的 user/message 到达：清掉本地乐观 echo，避免重复气泡。
+      this.pending = this.pending.filter((item: ChatMessage) =>
+        !(item.role === 'user' && item.text === message.text));
+      this.messages = this.messages.filter((item: ChatMessage) =>
+        !(item.pending && item.role === 'user' && item.text === message.text));
+    }
+    this.messages = this.messages.concat([message]);
+    this.loading = false;
+    this.errorText = '';
+    this.scrollToBottom();
+  }
+
+  /** 追加 assistant text-delta 到草稿气泡（只更新草稿那一条）。 */
+  private appendDraft(attemptId: string, text: string): void {
+    if (text.length === 0) {
+      return;
+    }
+    if (this.draftKey.length === 0 || this.draftAttempt !== attemptId) {
+      this.dropDraft();
+      this.draftAttempt = attemptId;
+      this.draftKey = 'stream-' + attemptId;
+      this.draftText = '';
+    }
+    this.draftText = this.draftText + text;
+    const key: string = this.draftKey;
+    const next: ChatMessage[] = [];
+    let found: boolean = false;
+    for (let i = 0; i < this.messages.length; i++) {
+      const current: ChatMessage = this.messages[i];
+      if (current.key !== key) {
+        next.push(current);
+        continue;
+      }
+      const updated: ChatMessage = new ChatMessage();
+      updated.key = key;
+      updated.role = 'assistant';
+      updated.text = this.draftText;
+      updated.time = current.time;
+      updated.seq = -1;
+      next.push(updated);
+      found = true;
+    }
+    if (!found) {
+      const draft: ChatMessage = new ChatMessage();
+      draft.key = key;
+      draft.role = 'assistant';
+      draft.text = this.draftText;
+      draft.time = Date.now();
+      draft.seq = -1;
+      next.push(draft);
+    }
+    this.messages = next;
+    this.scrollToBottom();
+  }
+
+  private dropDraft(): void {
+    if (this.draftKey.length === 0) {
+      return;
+    }
+    const key: string = this.draftKey;
+    this.draftKey = '';
+    this.draftAttempt = '';
+    this.draftText = '';
+    this.messages = this.messages.filter((item: ChatMessage) => item.key !== key);
+  }
+
   private refresh(): void {
     if (this.hostId.length === 0 || this.sessionId.length === 0) {
       this.loading = false;
@@ -122,6 +312,10 @@ struct Chat {
     SessionApi.loadEvents(this.hostId, this.sessionId, EVENTS_MAX_MESSAGES)
       .then((page: SessionEventsPage) => {
         this.errorText = '';
+        // WS 已接管且已有内容时，忽略这拍 HTTP 结果，避免覆盖正在追加的流式消息。
+        if (this.streaming && this.messages.length > 0 && !first) {
+          return;
+        }
         this.applyPage(page, first);
       })
       .catch((error: HubApiError) => {
@@ -249,6 +443,14 @@ struct Chat {
     const grew: boolean = merged.length > this.messages.length;
     this.lastSignature = signature;
     this.messages = merged;
+    // HTTP 页的 seq 集合也登记下来，WS 增量到达时据此去重。
+    this.streamSeqs = new Set<number>();
+    for (let i = 0; i < merged.length; i++) {
+      const item: ChatMessage = merged[i];
+      if (item.seq > 0) {
+        this.streamSeqs.add(item.seq);
+      }
+    }
     this.headerSubtitle = (this.hostName.length > 0 ? this.hostName : this.hostId)
       + (page.hasMore ? ' · 只显示最近 ' + page.messages.length.toString() + ' 条' : '');
     if (first || grew) {
@@ -289,6 +491,7 @@ struct Chat {
     SessionApi.sendPrompt(this.hostId, this.sessionId, text)
       .then(() => {
         // 给服务端一点落库时间，再主动拉一拍（轮询本来也会在 2s 内到）。
+        // WS 实时模式下这一拍会被 refresh() 的 streaming 判断忽略。
         setTimeout(() => {
           this.refresh();
         }, 500);
@@ -363,7 +566,13 @@ struct Chat {
           .fontSize(13)
           .height(32)
           .onClick(() => {
-            this.refresh();
+            if (this.streaming) {
+              // 实时模式下重新订阅一次，服务端会重发 opening snapshot。
+              this.stopStreaming();
+              this.startStreaming();
+            } else {
+              this.refresh();
+            }
           })
       }
       .width('100%')

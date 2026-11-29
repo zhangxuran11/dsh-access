@@ -365,6 +365,48 @@ function recordToMessage(record: WireRecord): ChatMessage | null {
   return null;
 }
 
+/**
+ * 把 session/follow 的 snapshot.records（JSON 反序列化后的对象）映射成 UI 消息。
+ * 与 session/events 共用同一套映射，保证 HTTP 回退与 WS 增量的显示一致。
+ */
+export function recordsToChatMessages(records: Object[] | null): ChatMessage[] {
+  const messages: ChatMessage[] = [];
+  if (records === null || records === undefined) {
+    return messages;
+  }
+  // 同一个 seq 只保留一次（重放/替换时可能重复）。
+  const seen: Set<number> = new Set<number>();
+  for (let i = 0; i < records.length; i++) {
+    const record: WireRecord = records[i] as WireRecord;
+    const event: WireEvent | null = record.event;
+    if (event !== null && event !== undefined) {
+      if (seen.has(event.seq)) {
+        continue;
+      }
+      seen.add(event.seq);
+    }
+    const message: ChatMessage | null = recordToMessage(record);
+    if (message !== null) {
+      messages.push(message);
+    }
+  }
+  if (messages.length > MAX_RENDER_MESSAGES) {
+    messages.splice(0, messages.length - MAX_RENDER_MESSAGES);
+  }
+  return messages;
+}
+
+/** 把 session/follow 的一帧 event 映射成 UI 消息；不关心的事件返回 null。 */
+export function eventToChatMessage(event: Object | null): ChatMessage | null {
+  if (event === null || event === undefined) {
+    return null;
+  }
+  const record: WireRecord = new WireRecord();
+  record.type = 'event';
+  record.event = event as WireEvent;
+  return recordToMessage(record);
+}
+
 // ---------------------------------------------------------------- 对页面暴露的 API
 
 export class SessionApi {
@@ -417,25 +459,7 @@ export class SessionApi {
     if (records === null || records === undefined) {
       return page;
     }
-    // 同一个 seq 只保留一次（重放/替换时可能重复）。
-    const seen: Set<number> = new Set<number>();
-    for (let i = 0; i < records.length; i++) {
-      const record: WireRecord = records[i];
-      const event: WireEvent | null = record.event;
-      if (event !== null && event !== undefined) {
-        if (seen.has(event.seq)) {
-          continue;
-        }
-        seen.add(event.seq);
-      }
-      const message: ChatMessage | null = recordToMessage(record);
-      if (message !== null) {
-        page.messages.push(message);
-      }
-    }
-    if (page.messages.length > MAX_RENDER_MESSAGES) {
-      page.messages.splice(0, page.messages.length - MAX_RENDER_MESSAGES);
-    }
+    page.messages = recordsToChatMessages(records as Object[]);
     return page;
   }
 
