@@ -7,6 +7,7 @@
  */
 import { createAccess } from './lib/access.js'
 import { createAgentLink } from './lib/agent-link.js'
+import { createApprovalBridge, DEFAULT_APPROVAL_TIMEOUT_MS } from './lib/approval-bridge.js'
 import {
   credentialsAvailable,
   forgetHubConfig,
@@ -51,6 +52,18 @@ function isOwnerRequest(ctx, req) {
   return connection.requestRejection({ headers: req.headers }) === undefined
 }
 
+/**
+ * 审批等待时间：默认 120s；测试可用 `DSH_ACCESS_APPROVAL_TIMEOUT_MS` 缩短，
+ * 不改默认值。非法值忽略。
+ */
+function approvalTimeoutFromEnv(env = process.env) {
+  const raw = env.DSH_ACCESS_APPROVAL_TIMEOUT_MS
+  if (raw === undefined || raw === '') return undefined
+  const value = Number(raw)
+  if (!Number.isFinite(value) || value <= 0) return undefined
+  return Math.floor(value)
+}
+
 export function apply(ctx) {
   const webServer = ctx.get?.('webServer')
   if (!webServer?.register) {
@@ -61,10 +74,27 @@ export function apply(ctx) {
   const log = ctx.get?.('logger') ?? console
   const access = createAccess(ctx, { log })
   const hubLink = createAgentLink(ctx, { log })
+  const approvalTimeoutMs = approvalTimeoutFromEnv()
+  const approvalBridge = createApprovalBridge({ log, timeoutMs: approvalTimeoutMs })
   const disposers = []
   let disposed = false
   /** 显式 disconnect 后，启动阶段尚未完成的自动连接必须作废。 */
   let linkEpoch = 0
+
+  /**
+   * 审批应答者：`approval/request` 是 waterfall 事件，监听器签名是
+   * `(req, next) => Promise<ApprovalOutcome>`。`prepend: true` 让手机审批先于
+   * Web UI 等兄弟应答者拿到请求；本桥不调用 `next()`，由手机决定（或超时）
+   * 作为唯一结果。
+   */
+  disposers.push(ctx.on(
+    'approval/request',
+    (req, _next) => approvalBridge.handle(req),
+    { prepend: true },
+  ))
+  log.info?.(
+    `[dsh-access] 审批桥已挂载（timeout=${approvalTimeoutMs ?? DEFAULT_APPROVAL_TIMEOUT_MS}ms）`,
+  )
 
   /**
    * 按持久化配置自动连 hub。
@@ -220,6 +250,31 @@ export function apply(ctx) {
     sendJson(res, 200, { ok: true, value: { ...value, forgot: true, ...forgotten } })
   })
 
+  ownerRoute('/dsh-access/approvals', async (req, res) => {
+    if (req.method !== 'GET') {
+      sendJson(res, 405, { ok: false, error: '只支持 GET' })
+      return
+    }
+    const result = approvalBridge.httpList()
+    sendJson(res, result.status, result.body)
+  })
+
+  ownerRoute('/dsh-access/approvals/decide', async (req, res) => {
+    if (req.method !== 'POST') {
+      sendJson(res, 405, { ok: false, error: '只支持 POST' })
+      return
+    }
+    let body
+    try {
+      body = await readJson(req)
+    } catch {
+      sendJson(res, 400, { ok: false, error: '请求体不是合法 JSON' })
+      return
+    }
+    const result = approvalBridge.httpDecide(body)
+    sendJson(res, result.status, result.body)
+  })
+
   ownerRoute('/dsh-access/enable', async (req, res) => {
     const body = await readJson(req)
     const value = await access.start({
@@ -251,6 +306,8 @@ export function apply(ctx) {
   ctx.effect(() => () => {
     disposed = true
     linkEpoch += 1
+    // 先结算待决审批（fail closed），再摘监听器/路由。
+    approvalBridge.dispose()
     for (const dispose of disposers.splice(0)) {
       try { dispose() } catch (error) { log.warn?.('[dsh-access] 路由释放失败:', error) }
     }
