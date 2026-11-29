@@ -2,6 +2,16 @@ import { router } from '@kit.ArkUI';
 import { AppConfig } from '../common/AppConfig';
 import { HubApi, HubApiError } from '../services/HubApi';
 
+/** 开发版：登录页预填默认密码，并在首次进入页面时自动提交一次登录。 */
+const AUTO_LOGIN: boolean = true;
+const DEFAULT_PASSWORD: string = 'dsh-dev';
+
+/**
+ * 自动登录只在本次进程内尝试一次：
+ * 避免登录失败后循环重试，也避免从主机列表「退出」回到登录页时又被自动登回去。
+ */
+let autoLoginAttempted: boolean = false;
+
 /**
  * 登录页：密码输入 + 登录按钮。
  * 登录成功后跳转到主机列表页（pages/Hosts）。
@@ -9,9 +19,17 @@ import { HubApi, HubApiError } from '../services/HubApi';
 @Entry
 @Component
 struct Index {
-  @State password: string = '';
+  @State password: string = DEFAULT_PASSWORD;
   @State busy: boolean = false;
   @State errorText: string = '';
+
+  onPageShow(): void {
+    if (!AUTO_LOGIN || autoLoginAttempted) {
+      return;
+    }
+    autoLoginAttempted = true;
+    this.submit();
+  }
 
   private submit(): void {
     if (this.busy) {
@@ -90,7 +108,7 @@ struct Index {
 
       Blank()
 
-      Text('密码默认 dsh-dev（hub 侧 DEFAULT_PASSWORD）')
+      Text(AUTO_LOGIN ? '开发版自动登录，密码默认 dsh-dev' : '密码默认 dsh-dev（hub 侧 DEFAULT_PASSWORD）')
         .fontSize(11)
         .fontColor('#5B6B93')
         .width('100%')

@@ -187,6 +187,61 @@ test('登录：成功 303 + hub_session，错误密码 401 且重渲染登录页
   assert.match(bad.body, /密码不正确/)
 })
 
+test('JSON 登录：正确密码 200 + Set-Cookie，错误密码 401', async () => {
+  const ok = await request(ports.httpPort, {
+    method: 'POST',
+    path: '/api/login',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: PASSWORD }),
+  })
+  assert.equal(ok.status, 200)
+  assert.deepEqual(JSON.parse(ok.body), { ok: true })
+  const setCookie = [].concat(ok.headers['set-cookie'] ?? []).join('\n')
+  assert.match(setCookie, /(^|\n)hub_session=v1\.[^;]+; Path=\/; HttpOnly; SameSite=Lax/)
+  sessionCookie = cookieFrom(ok)
+
+  const bad = await request(ports.httpPort, {
+    method: 'POST',
+    path: '/api/login',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: 'wrong' }),
+  })
+  assert.equal(bad.status, 401)
+  assert.deepEqual(JSON.parse(bad.body), { ok: false, error: 'bad_password' })
+  assert.equal(bad.headers['set-cookie'], undefined, '密码错误不应下发会话 cookie')
+
+  const empty = await request(ports.httpPort, {
+    method: 'POST',
+    path: '/api/login',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({}),
+  })
+  assert.equal(empty.status, 401)
+})
+
+test('/api/hosts：非 GET 405、未登录 401、带会话 200', async () => {
+  const anonymous = await request(ports.httpPort, { path: '/api/hosts' })
+  assert.equal(anonymous.status, 401)
+  assert.deepEqual(JSON.parse(anonymous.body), { error: 'unauthorized' })
+
+  const notGet = await request(ports.httpPort, {
+    method: 'POST',
+    path: '/api/hosts',
+    headers: { cookie: sessionCookie, 'content-type': 'application/json' },
+    body: '{}',
+  })
+  assert.equal(notGet.status, 405)
+  assert.equal(notGet.headers.allow, 'GET')
+  assert.deepEqual(JSON.parse(notGet.body), { error: 'method_not_allowed' })
+
+  const ok = await request(ports.httpPort, {
+    path: '/api/hosts',
+    headers: { cookie: sessionCookie },
+  })
+  assert.equal(ok.status, 200)
+  assert.deepEqual(JSON.parse(ok.body).hosts.map(host => host.hostId), [HOST_ID])
+})
+
 test('主机列表：显示 hostId、name、connectedAt 与打开链接', async () => {
   const response = await request(ports.httpPort, {
     path: '/hosts',

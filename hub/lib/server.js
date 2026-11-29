@@ -295,6 +295,11 @@ export function createHttpServer({
 
   const isAuthed = req => verifySession(secretKey, readCookie(req, SESSION_COOKIE))
 
+  /** 唯一的会话 cookie 构造点：浏览器登录与 JSON API 登录共用。 */
+  function sessionCookieHeader() {
+    return `${SESSION_COOKIE}=${signSession(secretKey)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_SEC}`
+  }
+
   async function handleLogin(req, res) {
     if (req.method === 'GET') {
       if (isAuthed(req)) return redirect(res, '/hosts')
@@ -320,10 +325,44 @@ export function createHttpServer({
 
     res.writeHead(303, {
       location: '/hosts',
-      'set-cookie': `${SESSION_COOKIE}=${signSession(secretKey)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_SEC}`,
+      'set-cookie': sessionCookieHeader(),
       'cache-control': 'no-store',
     })
     res.end()
+  }
+
+  /**
+   * 原生客户端用：POST /api/login，JSON { password }，不产生 3xx。
+   * 成功 200 { ok:true } + Set-Cookie；密码错误 401 { ok:false, error:'bad_password' }。
+   */
+  async function handleApiLogin(req, res) {
+    if (req.method !== 'POST') {
+      return sendJson(res, 405, { ok: false, error: 'method_not_allowed' }, { allow: 'POST' })
+    }
+
+    let body
+    try {
+      body = await readBody(req, LOGIN_BODY_LIMIT)
+    } catch (error) {
+      if (error.code === 'ERR_BODY_TOO_LARGE') {
+        return sendJson(res, 413, { ok: false, error: 'body_too_large' })
+      }
+      throw error
+    }
+
+    let input
+    try {
+      input = JSON.parse(body)
+    } catch {
+      return sendJson(res, 400, { ok: false, error: 'invalid_json' })
+    }
+
+    const passwordInput = typeof input?.password === 'string' ? input.password : ''
+    if (!safeStringEqual(passwordInput, expectedPassword)) {
+      return sendJson(res, 401, { ok: false, error: 'bad_password' })
+    }
+
+    return sendJson(res, 200, { ok: true }, { 'set-cookie': sessionCookieHeader() })
   }
 
   function handleHosts(req, res) {
@@ -417,6 +456,7 @@ export function createHttpServer({
     const { pathname, search } = splitUrl(req.url)
 
     if (pathname === '/login') return handleLogin(req, res)
+    if (pathname === '/api/login' || pathname === '/api/login/') return handleApiLogin(req, res)
     if (pathname === '/' || pathname === '') {
       return redirect(res, isAuthed(req) ? '/hosts' : '/login')
     }
