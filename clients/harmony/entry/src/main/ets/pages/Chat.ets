@@ -5,6 +5,7 @@ import { ChatNavParams } from '../common/NavParams';
 import { EVENTS_MAX_MESSAGES, SessionApi, SessionEventsPage, eventToChatMessage, recordsToChatMessages } from '../services/SessionApi';
 import { MuxClient, MuxEvent } from '../services/MuxClient';
 import { ApprovalApi, ApprovalItem } from '../services/ApprovalApi';
+import { ApprovalMonitor, ApprovalWatcher } from '../services/ApprovalMonitor';
 import { HubApiError } from '../services/HubApi';
 
 /** 轮询间隔：每 2 秒重新拉一次 session/events（页面隐藏时停）。 */
@@ -57,7 +58,8 @@ struct Chat {
   private sessionId: string = '';
   private timer: number = -1;
   private polling: boolean = false;
-  private approvalsPolling: boolean = false;
+  /** 应用级审批轮询的订阅；null 表示还没订阅。 */
+  private approvalsWatcher: ApprovalWatcher | null = null;
   /** 当前 WS 多路复用客户端；null 表示正在走 HTTP 轮询。 */
   private mux: MuxClient | null = null;
   /** WS 已 open 且订阅帧已发出。 */
@@ -83,7 +85,8 @@ struct Chat {
     this.headerTitle = title.length > 0 ? title : '会话';
     this.headerSubtitle = this.hostName.length > 0 ? this.hostName : this.hostId;
     this.refresh();
-    this.refreshApprovals();
+    this.startApprovals();
+    ApprovalMonitor.setVisibleHost(this.hostId);
     this.startPolling();
     // 先保证 HTTP 内容可见，再尝试 WS；WS 成功后停掉轮询。
     this.startStreaming();
@@ -91,7 +94,8 @@ struct Chat {
 
   onPageShow(): void {
     this.startPolling();
-    this.refreshApprovals();
+    this.startApprovals();
+    ApprovalMonitor.setVisibleHost(this.hostId);
     this.startStreaming();
   }
 
@@ -99,11 +103,15 @@ struct Chat {
   onPageHide(): void {
     this.stopPolling();
     this.stopStreaming();
+    this.stopApprovals();
+    ApprovalMonitor.setVisibleHost('');
   }
 
   aboutToDisappear(): void {
     this.stopPolling();
     this.stopStreaming();
+    this.stopApprovals();
+    ApprovalMonitor.setVisibleHost('');
   }
 
   private startPolling(): void {
@@ -112,7 +120,6 @@ struct Chat {
     }
     this.timer = setInterval(() => {
       this.refresh();
-      this.refreshApprovals();
     }, POLL_INTERVAL_MS);
   }
 
@@ -333,33 +340,33 @@ struct Chat {
   }
 
   /**
-   * 和 session/events 同一拍拉待决审批；失败不打断聊天，只在 401 时清会话。
-   * 弱网错误保持上一拍的卡片，避免审批区域闪烁。
+   * 订阅应用级审批轮询（ApprovalMonitor），不再在这个页面里单独发 HTTP。
+   * 监控器每 3s 拉一次该主机全部待决审批；本页只负责渲染和提交决定。
    */
-  private refreshApprovals(): void {
+  private startApprovals(): void {
     if (this.hostId.length === 0) {
       return;
     }
-    if (this.approvalsPolling) {
-      return;
-    }
-    this.approvalsPolling = true;
-    ApprovalApi.list(this.hostId)
-      .then((items: ApprovalItem[]) => {
+    ApprovalMonitor.addHost(this.hostId, this.hostName);
+    if (this.approvalsWatcher === null) {
+      this.approvalsWatcher = new ApprovalWatcher((hostId: string, items: ApprovalItem[]) => {
+        if (hostId !== this.hostId) {
+          return;
+        }
         this.approvals = items;
-        if (this.approvals.length === 0) {
+        if (items.length === 0) {
           this.decideError = '';
         }
-      })
-      .catch((error: HubApiError) => {
-        if (error.code === 401) {
-          Session.clear();
-          this.stopPolling();
-        }
-      })
-      .finally(() => {
-        this.approvalsPolling = false;
       });
+      ApprovalMonitor.addWatcher(this.approvalsWatcher);
+    }
+    this.approvals = ApprovalMonitor.latestOf(this.hostId);
+  }
+
+  private stopApprovals(): void {
+    const watcher: ApprovalWatcher | null = this.approvalsWatcher;
+    this.approvalsWatcher = null;
+    ApprovalMonitor.removeWatcher(watcher);
   }
 
   /** 提交审批；loader 防止重复点击，409/404 都当作“已处理”刷新列表。 */
@@ -373,7 +380,7 @@ struct Chat {
     ApprovalApi.decide(this.hostId, approval.id, decision)
       .then(() => {
         this.approvals = this.approvals.filter((item: ApprovalItem) => item.id !== approval.id);
-        this.refreshApprovals();
+        ApprovalMonitor.refreshNow(this.hostId);
       })
       .catch((error: HubApiError) => {
         if (error.code === 401) {
@@ -385,7 +392,7 @@ struct Chat {
         if (error.code === 409 || error.code === 404) {
           // 另一端已经作答 / 已超时：直接刷新，不把旧卡片留在屏幕上。
           this.approvals = this.approvals.filter((item: ApprovalItem) => item.id !== approval.id);
-          this.refreshApprovals();
+          ApprovalMonitor.refreshNow(this.hostId);
         } else {
           this.decideError = '审批失败：' + error.message;
         }

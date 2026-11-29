@@ -258,14 +258,74 @@ HarmonyOS 从 **API 18** 起才会拦截明文 HTTP（错误码 `2300997 Clearte
 - **未装机验证**（无设备）；未做签名，产物 unsigned，装机需先配 signingConfig
 - `hub_session` 只存内存：杀进程后要重新登录；未用 preferences/HUKS 持久化
 - 无 TLS / 证书固定 / 指纹校验（当前是明文 HTTP，仅限内网调试）
-- 未接 `/h/<hostId>/` 代理、无 ArkWeb、无扫码配对、无 Push、无深链
+- 未接 `/h/<hostId>/` 代理、无 ArkWeb、无扫码配对；本地通知 + 通知点击跳转已做（见 §7），
+  但没有远程 Push（进程被杀后收不到审批提醒）
 - 无主机地址设置页（只有常量 + setter）
 - 无单元测试/UI 测试；没有深色模式/多语言适配（配色写死）
 - 未验证 HarmonyOS 7 真机兼容性：HAP `minAPIVersion=260000026`，若 Mate 70 的
   HarmonyOS 7 实际 API < 26，需要下调 `build-profile.json5` 的 `compatibleSdkVersion`，
   并用对应 API 的 SDK 重新编译（当前只装了 26.0.0.105）。
 
-## 7. 下一步
+## 7. 本地通知与后台保活（审批到达提醒）
+
+### 7.1 通知权限
+
+- 首启在 `EntryAbility.onWindowStageCreate` 的 `loadContent` 成功回调里调用
+  `notificationManager.requestEnableNotification(context)`；每个进程启动检查一次，
+  已被拒绝时系统不会再次弹授权框（需从设置页开启）。
+- 用户拒绝不影响登录/聊天：只在日志和「主机列表页」顶部提示，并提供「去开启」入口
+  （`notificationManager.openNotificationSettings(context)`，API 13+ 的应用通知设置半模态页）。
+- 发布通知本身**不需要**在 `module.json5` 声明权限；没有使用
+  `ohos.permission.NOTIFICATION_CONTROLLER`（system_core，仅系统通知管理类应用需要）。
+
+### 7.2 应用级审批轮询
+
+- `services/ApprovalMonitor.ets`：主机列表页把 `GET /api/hosts` 的在线主机注册进来，
+  每 3s 拉一遍 `GET /h/<hostId>/dsh-access/approvals`。
+- Chat 页不再自己发审批 HTTP 请求，改为订阅 `ApprovalMonitor`，审批卡数据源与原来一致。
+- 去重：key = `hostId + '\0' + approvalId`，同一个审批只通知一次；
+  审批消失（已决定/超时）后清记录并 `notificationManager.cancel` 掉对应通知。
+- 抑制：App 在前台且当前可见的 Chat 页属于同一台主机时，审批卡已经在屏幕上，不再发通知。
+- 一轮最多发 5 条通知，避免首登时一屏 pending 审批刷屏；被限流的记为已处理（有日志）。
+
+### 7.3 通知内容与点击跳转
+
+- 标题：`需要审批：<tool>`；正文：截断到 120 字的 reason；副标题：`主机名 · sessionId`。
+- 点击：WantAgent（START_ABILITY）拉起 `EntryAbility`，`parameters` 带
+  `hostId`/`hostName`/`sessionId`；`EntryAbility.onNewWant`（或冷启动的 `onCreate`）
+  → `common/RouteIntent.ets` → `router.pushUrl('pages/Chat')`。
+- 冷启动限制：`hub_session` 只存在内存里，进程被杀后点通知必须先到登录页；
+  `RouteIntent` 会保留 pending，登录成功后补跳（开发版默认密码自动登录，通常能直接进会话页）。
+
+### 7.4 后台保活
+
+- 任务类型：`dataTransfer`（`backgroundTaskManager.BackgroundMode.DATA_TRANSFER`）。
+- 权限：`ohos.permission.KEEP_BACKGROUND_RUNNING`（system_grant / normal），
+  并在 EntryAbility 上声明 `"backgroundModes": ["dataTransfer"]`。
+- `onWindowStageCreate` 预建 WantAgent；`onBackground` 立即发起
+  `startBackgroundRunning`；`onForeground` / `onDestroy` 调用 `stopBackgroundRunning`。
+- 申请失败或被系统取消（`continuousTaskCancel`）只降级：日志记录，回到「仅前台通知」，
+  不反复重试；下一次 `onBackground` 再尝试。
+- **系统规则限制**：dataTransfer 官方要求传输期间更新进度，超过 10 分钟不更新进度可能被系统取消
+  （本 App 没有真实传输进度，也无法发布 live view 通知），因此长时间后台不保证一直存活。
+  这是系统策略，代码无法绕过；彻底解决需要服务端 Push（未做）。
+
+### 7.5 三种 App 状态的真机预期
+
+| App 状态 | 能否收到审批通知 | 说明 |
+| --- | --- | --- |
+| 前台，且不在该主机的会话页 | 能 | JS 定时器正常运行，发布本地通知 |
+| 前台，正停在该主机的会话页 | 不发 | 审批卡已经显示在屏幕上 |
+| 后台 | 申请到 dataTransfer 长时任务时能；被系统取消或拒绝后可能只在前台收到 | 依赖系统策略与通知授权 |
+| 进程被杀 | 不能 | 没有远程 Push，进程不在就没有轮询 |
+
+### 7.6 未验证项
+
+- 无真机（`hdc list targets` 为空）：通知授权框、通知展示、点击跳转、长时任务申请结果均**未实测**；
+- 长时任务在 HarmonyOS 7 / Mate 70 上是否被系统接受（9800005/9800006 等错误码）未验证；
+- 通知点击冷启动路径依赖开发版 AutoLogin，正式版需要先持久化 `hub_session`。
+
+## 8. 下一步
 
 1. 连上 Mate 70（`hdc list targets` 能看到设备）后 `hdc install` 装机，实测登录 + 列表 + 明文 HTTP；
 2. 用 `hdc shell param get const.ohos.apiversion` 确认设备 API 级别，必要时调整 `compatibleSdkVersion`；

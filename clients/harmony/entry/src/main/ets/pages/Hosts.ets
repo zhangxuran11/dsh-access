@@ -3,6 +3,8 @@ import { AppConfig } from '../common/AppConfig';
 import { Session } from '../common/Session';
 import { HostNavParams } from '../common/NavParams';
 import { HostInfo, HubApi, HubApiError } from '../services/HubApi';
+import { ApprovalHost, ApprovalMonitor } from '../services/ApprovalMonitor';
+import { NotificationService } from '../services/NotificationService';
 
 /**
  * 主机列表页：GET /api/hosts，列出 hostId 与 name。
@@ -15,9 +17,18 @@ struct Hosts {
   @State hosts: HostInfo[] = [];
   @State loading: boolean = true;
   @State errorText: string = '';
+  /** 通知总开关（系统设置里可随时改）；只在设置入口提示，不影响主流程。 */
+  @State notifyEnabled: boolean = false;
+  @State notifyKnown: boolean = false;
 
   aboutToAppear(): void {
     this.refresh();
+    this.refreshNotify();
+  }
+
+  onPageShow(): void {
+    // 从系统通知设置返回时开关可能变了，重新读一次。
+    this.refreshNotify();
   }
 
   private refresh(): void {
@@ -26,6 +37,12 @@ struct Hosts {
     HubApi.listHosts()
       .then((hosts: HostInfo[]) => {
         this.hosts = hosts;
+        // 应用级审批轮询的数据源：当前所有在线主机。
+        const watched: ApprovalHost[] = [];
+        for (let i = 0; i < hosts.length; i++) {
+          watched.push(new ApprovalHost(hosts[i].hostId, hosts[i].name));
+        }
+        ApprovalMonitor.setHosts(watched);
       })
       .catch((error: HubApiError) => {
         this.errorText = error.message;
@@ -35,7 +52,23 @@ struct Hosts {
       });
   }
 
+  private refreshNotify(): void {
+    NotificationService.isEnabled().then((enabled: boolean) => {
+      this.notifyEnabled = enabled;
+      this.notifyKnown = true;
+    });
+  }
+
+  /** 用户主动开启通知：打开系统「应用通知」半模态设置页。 */
+  private openNotifySettings(): void {
+    NotificationService.openSettings().then((enabled: boolean) => {
+      this.notifyEnabled = enabled;
+      this.notifyKnown = true;
+    });
+  }
+
   private logout(): void {
+    ApprovalMonitor.stopAll();
     Session.clear();
     router.replaceUrl({ url: 'pages/Index' });
   }
@@ -64,6 +97,24 @@ struct Hosts {
             .fontSize(11)
             .fontColor('#5B6B93')
             .margin({ top: 2 })
+          Row() {
+            Text(!this.notifyKnown ? '通知：检查中…'
+              : (this.notifyEnabled ? '通知：已开启' : '通知：未开启（后台审批提醒不可用）'))
+              .fontSize(11)
+              .fontColor(this.notifyKnown && !this.notifyEnabled ? '#FFC46B' : '#5B6B93')
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            if (this.notifyKnown && !this.notifyEnabled) {
+              Text('去开启')
+                .fontSize(11)
+                .fontColor('#7C9CFF')
+                .margin({ left: 6 })
+                .onClick(() => {
+                  this.openNotifySettings();
+                })
+            }
+          }
+          .margin({ top: 4 })
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)

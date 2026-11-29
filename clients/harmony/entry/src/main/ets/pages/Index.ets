@@ -1,5 +1,6 @@
 import { router } from '@kit.ArkUI';
 import { AppConfig } from '../common/AppConfig';
+import { RouteIntent } from '../common/RouteIntent';
 import { HubApi, HubApiError } from '../services/HubApi';
 
 /** 开发版：登录页预填默认密码，并在首次进入页面时自动提交一次登录。 */
@@ -44,6 +45,15 @@ struct Index {
     HubApi.login(this.password)
       .then(() => {
         this.password = '';
+        // 冷启动点审批通知：登录成功后补跳到对应会话；跳不了再回主机列表。
+        if (RouteIntent.hasPending()) {
+          RouteIntent.openPending().then((opened: boolean) => {
+            if (!opened) {
+              router.pushUrl({ url: 'pages/Hosts' });
+            }
+          });
+          return;
+        }
         router.pushUrl({ url: 'pages/Hosts' });
       })
       .catch((error: HubApiError) => {
