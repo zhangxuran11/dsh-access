@@ -1,6 +1,8 @@
 {
   "src": [
     "pages/Index",
-    "pages/Hosts"
+    "pages/Hosts",
+    "pages/Sessions",
+    "pages/Chat"
   ]
 }

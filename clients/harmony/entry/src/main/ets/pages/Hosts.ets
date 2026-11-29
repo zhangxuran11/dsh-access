@@ -1,10 +1,12 @@
 import { router } from '@kit.ArkUI';
 import { AppConfig } from '../common/AppConfig';
 import { Session } from '../common/Session';
+import { HostNavParams } from '../common/NavParams';
 import { HostInfo, HubApi, HubApiError } from '../services/HubApi';
 
 /**
  * 主机列表页：GET /api/hosts，列出 hostId 与 name。
+ * 点一台主机 -> 会话列表页（pages/Sessions）。
  * 空态显示「没有在线主机」；401 时清会话并回登录页。
  */
 @Entry
@@ -36,6 +38,14 @@ struct Hosts {
   private logout(): void {
     Session.clear();
     router.replaceUrl({ url: 'pages/Index' });
+  }
+
+  /** 进入这台主机的会话列表。 */
+  private openSessions(host: HostInfo): void {
+    const params: HostNavParams = new HostNavParams();
+    params.hostId = host.hostId;
+    params.hostName = host.name;
+    router.pushUrl({ url: 'pages/Sessions', params: params });
   }
 
   build() {
@@ -138,28 +148,40 @@ struct Hosts {
         List({ space: 10 }) {
           ForEach(this.hosts, (host: HostInfo) => {
             ListItem() {
-              Column() {
-                Text(host.name)
-                  .fontSize(17)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#E8ECF7')
-                  .width('100%')
-                Text(host.hostId)
-                  .fontSize(13)
-                  .fontColor('#7C9CFF')
-                  .margin({ top: 4 })
-                  .width('100%')
-                Text('连接于 ' + host.connectedAt)
-                  .fontSize(12)
-                  .fontColor('#94A0BD')
-                  .margin({ top: 2 })
-                  .width('100%')
+              Row() {
+                Column() {
+                  Text(host.name)
+                    .fontSize(17)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#E8ECF7')
+                    .width('100%')
+                  Text(host.hostId)
+                    .fontSize(13)
+                    .fontColor('#7C9CFF')
+                    .margin({ top: 4 })
+                    .width('100%')
+                  Text('连接于 ' + host.connectedAt)
+                    .fontSize(12)
+                    .fontColor('#94A0BD')
+                    .margin({ top: 2 })
+                    .width('100%')
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+
+                Text('›')
+                  .fontSize(22)
+                  .fontColor('#5B6B93')
+                  .margin({ left: 8 })
               }
-              .alignItems(HorizontalAlign.Start)
+              .alignItems(VerticalAlign.Center)
               .width('100%')
               .padding(14)
               .borderRadius(12)
               .backgroundColor('#141B31')
+              .onClick(() => {
+                this.openSessions(host);
+              })
             }
           }, (host: HostInfo) => host.hostId)
         }
