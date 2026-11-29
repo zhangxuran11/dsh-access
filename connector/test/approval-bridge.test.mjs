@@ -184,3 +184,56 @@ test('日志只出现 id 与 tool，不出现 reason / callId', async t => {
   assert.ok(messages.every(message => !message.includes('secret-command')))
   assert.ok(messages.every(message => !message.includes('call-secret')))
 })
+
+/** 等一小段时间，让委托定时器有机会触发。 */
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+test('没有手机轮询时，把请求委托给 Web UI', async t => {
+  const bridge = createBridge({ timeoutMs: 5_000, delegateDelayMs: 20, presenceWindowMs: 5_000 })
+  t.after(() => bridge.dispose())
+
+  let called = 0
+  const next = async () => { called += 1; return 'rejected' }
+  const pending = bridge.handle(makeRequest(), next)
+
+  assert.equal(await pending, 'rejected')
+  assert.equal(called, 1)
+  assert.equal(bridge.list().length, 0, '委托后不应再出现在手机列表里')
+})
+
+test('手机在轮询时不委托，仍由本桥独占', async t => {
+  const bridge = createBridge({ timeoutMs: 5_000, delegateDelayMs: 20, presenceWindowMs: 5_000 })
+  t.after(() => bridge.dispose())
+
+  bridge.notePoll()
+  let called = 0
+  const next = async () => { called += 1; return 'rejected' }
+  const pending = bridge.handle(makeRequest(), next)
+  const entry = bridge.list()[0]
+
+  await sleep(60)
+  assert.equal(called, 0, '有手机轮询时不应调 next')
+  assert.equal(bridge.list().length, 1, '请求应仍在待决列表')
+
+  assert.equal(bridge.httpDecide({ id: entry.id, decision: 'allow' }).status, 200)
+  assert.equal(await pending, 'allowed-once')
+})
+
+test('已委托给 Web UI 后再 decide 返回 409 delegated', async t => {
+  const bridge = createBridge({ timeoutMs: 5_000, delegateDelayMs: 10, presenceWindowMs: 5_000 })
+  t.after(() => bridge.dispose())
+
+  // next 永不 resolve：模拟 Web UI 正在等待用户点击。
+  const pending = bridge.handle(makeRequest(), () => new Promise(() => {}))
+  const entry = bridge.list()[0]
+  await sleep(40)
+
+  const result = bridge.httpDecide({ id: entry.id, decision: 'allow' })
+  assert.equal(result.status, 409)
+  assert.equal(result.body.outcome, 'delegated')
+
+  bridge.dispose()
+  assert.equal(await pending, 'unavailable')
+})
