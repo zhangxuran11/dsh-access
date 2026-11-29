@@ -84,12 +84,12 @@ export function apply(ctx) {
   /**
    * 审批应答者：`approval/request` 是 waterfall 事件，监听器签名是
    * `(req, next) => Promise<ApprovalOutcome>`。`prepend: true` 让手机审批先于
-   * Web UI 等兄弟应答者拿到请求；本桥不调用 `next()`，由手机决定（或超时）
-   * 作为唯一结果。
+   * Web UI 等兄弟应答者拿到请求；**有手机在轮询时**由本桥独占，否则延迟一小段
+   * 后把 `next()` 交还给 Web UI，避免桌面端审批被永久吞掉。
    */
   disposers.push(ctx.on(
     'approval/request',
-    (req, _next) => approvalBridge.handle(req),
+    (req, next) => approvalBridge.handle(req, next),
     { prepend: true },
   ))
   log.info?.(
@@ -255,6 +255,8 @@ export function apply(ctx) {
       sendJson(res, 405, { ok: false, error: '只支持 GET' })
       return
     }
+    // 有客户端在轮询 = 手机在看着，此时审批由本桥独占。
+    approvalBridge.notePoll()
     const result = approvalBridge.httpList()
     sendJson(res, result.status, result.body)
   })
