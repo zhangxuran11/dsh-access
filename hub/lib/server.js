@@ -1,10 +1,13 @@
 /**
- * 客户端 HTTP 服务：登录、主机列表、/h/<hostId>/* 反向代理。
- * MVP 只做单账号 + HTTP，不含 TLS/多租户/票据（见 contracts/v1/mux-mvp.md）。
+ * 客户端 HTTP 服务：登录、主机列表、/h/<hostId>/* 反向代理、/agent WSS。
+ * MVP 只做单账号；TLS 由 hub 自己终止（HUB_TLS_CERT/HUB_TLS_KEY），
+ * 也可由外层反代终止后回源 HTTP（见 contracts/v1/mux-mvp.md）。
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { createServer, STATUS_CODES } from 'node:http'
+import { createServer as createHttpServerNode, STATUS_CODES } from 'node:http'
+import { createServer as createHttpsServerNode } from 'node:https'
 
+import { createAgentWsHandler } from './agent-ws.js'
 import { TunnelServer } from './tunnel.js'
 
 export const DEFAULT_PASSWORD = 'dsh-dev'
@@ -281,17 +284,23 @@ function rejectUpgrade(socket, status, message) {
   timer.unref?.()
 }
 
-/** 客户端 HTTP 服务；测试可直接 listen(0)。 */
+/** 客户端 HTTP(S) 服务；测试可直接 listen(0)。 */
 export function createHttpServer({
   password = DEFAULT_PASSWORD,
+  agentToken = DEFAULT_AGENT_TOKEN,
   secret = randomBytes(32),
   tunnel,
+  tls = null,
   log = console.log,
 } = {}) {
   if (!tunnel) throw new Error('createHttpServer 需要 tunnel')
+  if (tls && (!tls.cert || !tls.key)) {
+    throw new Error('tls 需要同时提供 cert 与 key（PEM 文本）')
+  }
   const secretKey = Buffer.isBuffer(secret) ? secret : Buffer.from(String(secret), 'utf8')
   const expectedPassword = String(password)
   const writeLog = typeof log === 'function' ? log : console.log
+  const handleAgentUpgrade = createAgentWsHandler({ tunnel, token: agentToken, log: writeLog })
 
   const isAuthed = req => verifySession(secretKey, readCookie(req, SESSION_COOKIE))
 
@@ -466,6 +475,14 @@ export function createHttpServer({
       res.writeHead(204, { 'cache-control': 'no-store' })
       return res.end()
     }
+    // /agent 只接受 WebSocket upgrade；普通 GET 明确回 426，避免被当成 404。
+    // 注意不要回 `Connection: Upgrade`：这不是真正的升级，标了会让连接池
+    // 误判复用状态，下一个请求反而收到 400。
+    if (pathname === '/agent' || pathname === '/agent/') {
+      return sendText(res, 426, '426 需要 WebSocket 升级：/agent 是 connector 的 WSS 通道', {
+        upgrade: 'websocket',
+      })
+    }
 
     const match = /^\/h\/([^/]+)(\/.*)?$/.exec(pathname)
     if (match) return handleProxy(req, res, match, search)
@@ -473,18 +490,30 @@ export function createHttpServer({
     return sendText(res, 404, '404 未找到')
   }
 
-  const server = createServer((req, res) => {
+  const requestHandler = (req, res) => {
     handleRequest(req, res).catch(error => {
       writeLog(`[http] 请求处理失败: ${error.stack ?? error.message}`)
       if (!res.headersSent) sendText(res, 500, '500 服务器内部错误')
       else if (!res.writableEnded) res.destroy()
     })
-  })
+  }
+
+  // HUB_TLS_CERT + HUB_TLS_KEY 同时存在时由 hub 直接终止 TLS；否则保持明文
+  // HTTP（交给外层反代终止，或本机开发）。两条路走同一套路由与 /agent。
+  const server = tls?.cert && tls?.key
+    ? createHttpsServerNode({ cert: tls.cert, key: tls.key }, requestHandler)
+    : createHttpServerNode(requestHandler)
 
   server.on('clientError', (error, socket) => {
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n')
   })
-  server.on('upgrade', (req, socket, head) => handleUpgrade(req, socket, head))
+  server.on('upgrade', (req, socket, head) => {
+    const { pathname } = splitUrl(req.url)
+    if (pathname === '/agent' || pathname === '/agent/') {
+      return handleAgentUpgrade(req, socket, head)
+    }
+    handleUpgrade(req, socket, head)
+  })
   server.on('error', error => writeLog(`[http] 服务错误: ${error.message}`))
   return server
 }
@@ -514,32 +543,44 @@ function closeHttpServer(server) {
   })
 }
 
-/** 组合 tunnel + HTTP；start() 返回实际端口（支持 0）。 */
+/**
+ * 组合 tunnel + HTTP(S)；start() 返回实际端口（支持 0）。
+ *
+ * `tls: { cert, key }`（PEM 文本）存在时用 node:https 建 server，否则 node:http。
+ * `start({ tunnelPort: null })` 表示不监听 TCP 隧道端口：生产只需要 443 上的
+ * `/agent` WSS，TCP 仅用于本地/兼容测试。
+ */
 export function createHub({
   password = DEFAULT_PASSWORD,
   agentToken = DEFAULT_AGENT_TOKEN,
   secret = randomBytes(32),
   log = console.log,
   openTimeoutMs,
+  tls = null,
 } = {}) {
   const tunnel = new TunnelServer({ token: agentToken, log, openTimeoutMs })
-  const httpServer = createHttpServer({ password, secret, tunnel, log })
+  const httpServer = createHttpServer({ password, agentToken, secret, tunnel, tls, log })
+  const protocol = tls?.cert && tls?.key ? 'https' : 'http'
   let started = false
 
   return {
     httpServer,
     tunnel,
+    protocol,
     listHosts: () => tunnel.listHosts(),
     async start({ httpPort = DEFAULT_HTTP_PORT, tunnelPort = DEFAULT_TUNNEL_PORT, host = '0.0.0.0' } = {}) {
       if (started) throw new Error('hub 已经启动')
-      const tunnelAddress = await tunnel.listen(tunnelPort, host)
+      // tunnelPort === null / false：不监听裸 TCP；0 交给系统分配（测试用）。
+      const listenTcp = tunnelPort !== null && tunnelPort !== false
+      const tunnelAddress = listenTcp ? await tunnel.listen(tunnelPort, host) : null
       try {
         const httpAddress = await listenServer(httpServer, httpPort, host)
         started = true
         return {
           host,
+          protocol,
           httpPort: httpAddress.port,
-          tunnelPort: tunnelAddress.port,
+          tunnelPort: tunnelAddress ? tunnelAddress.port : null,
         }
       } catch (error) {
         await tunnel.close()

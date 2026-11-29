@@ -3,6 +3,44 @@
 > 本目录是顶层 `dsh-access` 的脚手架占位，**尚未初始化 git**；计划中的独立仓库名为 `dsh-access-hub`。
 > 接入真实仓库前，请删除本文件，或先 clone 内容再执行 `git submodule add`。
 
+## 运行（当前实现）
+
+单进程同时服务客户端与 connector，生产形态只需要一个 443 端口：
+
+```
+https://<hub>/h/<hostId>/...   客户端（登录、主机列表、HTTP/upgrade 代理）
+wss://<hub>/agent              connector 的出站隧道
+```
+
+```bash
+# 明文（本机开发/外层反代终止 TLS）
+HUB_HTTP_PORT=8787 node index.js
+
+# hub 自己终止 TLS：公网只暴露 443，自动不监听裸 TCP
+HUB_HTTP_PORT=443 \
+HUB_TLS_CERT=/etc/letsencrypt/live/hub/fullchain.pem \
+HUB_TLS_KEY=/etc/letsencrypt/live/hub/privkey.pem \
+node index.js
+```
+
+| 环境变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `HUB_HOST` | `0.0.0.0` | 监听地址 |
+| `HUB_HTTP_PORT` | `8787` | 客户端 HTTP(S) 端口 |
+| `HUB_PASSWORD` | `dsh-dev` | 客户端登录密码 |
+| `HUB_AGENT_TOKEN` | `dev-agent-token` | connector 的 bearer token（WS 握手与 HELLO 双重校验） |
+| `HUB_SECRET` | 随机 | 会话 cookie 签名密钥 |
+| `HUB_TLS_CERT` / `HUB_TLS_KEY` | 无 | 同时配置时用 `node:https` 终止 TLS；只配置一个会启动报错 |
+| `HUB_TUNNEL_PORT` | 无 TLS 时 `8788`，有 TLS 时不监听 | 兼容用的裸 TCP 隧道；`0` 表示明确关闭 |
+
+测试：`npm test`（`node --test --experimental-test-isolation=none`）。
+
+端到端验证（真实 connector 走 ws/wss，含 TLS 自签证书）：
+
+```bash
+node scripts/e2e-ws.mjs
+```
+
 ## 职责
 
 公网服务端（账号 + 会合 + edge 路由 + 推送适配）：

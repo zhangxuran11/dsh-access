@@ -148,6 +148,7 @@ export function apply(ctx) {
         port: saved.port,
         token,
         name: saved.name,
+        secure: saved.secure,
       })
       log.info?.(`[dsh-access] 按持久化配置自动连接 hub ${saved.host}:${saved.port}`)
       if (value?.lastError) {
@@ -192,6 +193,7 @@ export function apply(ctx) {
           // 地址回显以持久化配置为准；没有配置时退回当前/最近一次隧道地址。
           // token 永远不出现在状态里。
           hub: saved ? `${saved.host}:${saved.port}` : link.hub,
+          secure: saved?.secure ?? link.secure,
         },
       },
     })
@@ -212,6 +214,8 @@ export function apply(ctx) {
     const token = requestedToken !== ''
       ? requestedToken
       : ((await resolveHubToken(ctx, previous, { log }))?.token ?? '')
+    // secure 显式优先；未提供时沿用上次持久化配置，再不行由端口（443）推断。
+    const secure = typeof body.secure === 'boolean' ? body.secure : previous?.secure
 
     // 先落盘再连接：连接失败时 agent-link 会继续重连，配置与 token 必须已经
     // 就位，下一次 Host 启动才能自动挂上。
@@ -220,11 +224,13 @@ export function apply(ctx) {
       host,
       port,
       name: typeof body.name === 'string' ? body.name : undefined,
+      secure,
       token,
       tokenInFile: stored.tokenInFile,
     })
     log.info?.(
       `[dsh-access] 已保存 hub 配置 ${saved.host}:${saved.port}`
+      + `${saved.secure === true ? '（wss）' : ''}`
       + `${saved.tokenInFile ? '（token 降级写入配置文件）' : ''}`,
     )
 
@@ -233,6 +239,7 @@ export function apply(ctx) {
       port: saved.port,
       token,
       name: saved.name,
+      secure: saved.secure,
     })
     sendJson(res, 200, { ok: true, value })
   })

@@ -1,11 +1,16 @@
 /**
- * agent TCP 隧道：握手、host 登记、按 hostId 复用 HTTP 流。
+ * agent 隧道：握手、host 登记、按 hostId 复用 HTTP 流。
  * 协议见 contracts/v1/mux-mvp.md。
+ *
+ * 传输层不绑定 TCP：`accept(link)` 接受任何实现 link.js 里 AgentLink 接口的
+ * 连接。TCP 路径（本地测试/兼容）由 {@link listen} 提供；生产走 server.js 的
+ * `/agent` WSS，把 WsConnection 直接交给 `accept()`，下面所有流逻辑两种传输
+ * 完全共用。
  */
-import { timingSafeEqual } from 'node:crypto'
 import { STATUS_CODES } from 'node:http'
 import { createServer } from 'node:net'
 
+import { createTcpLink } from './link.js'
 import {
   encodeFrame,
   encodeJsonFrame,
@@ -13,11 +18,11 @@ import {
   FRAME,
   parseJson,
 } from './mux.js'
+import { HOST_ID_PATTERN, safeEqual } from './protocol.js'
 
 const DEFAULT_OPEN_TIMEOUT_MS = 30_000
 const HANDSHAKE_TIMEOUT_MS = 10_000
 const MAX_STREAMS = 256
-const HOST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 const ERROR_HEADERS = Object.freeze({
   'content-type': 'text/plain; charset=utf-8',
   'cache-control': 'no-store',
@@ -134,12 +139,6 @@ function writeRawResponseHead(socket, status, pairs) {
   }
 }
 
-function safeEqual(left, right) {
-  const a = Buffer.from(String(left), 'utf8')
-  const b = Buffer.from(String(right), 'utf8')
-  return a.byteLength === b.byteLength && timingSafeEqual(a, b)
-}
-
 function cleanName(value, fallback) {
   if (typeof value !== 'string') return fallback
   const name = value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 128)
@@ -154,7 +153,7 @@ export class TunnelServer {
   #hosts = new Map()
   #streams = new Map()
   #agents = new Set()
-  #sockets = new Set()
+  #links = new Set()
   #nextStreamId = 1
   #listening = false
 
@@ -162,7 +161,7 @@ export class TunnelServer {
     this.#token = String(token)
     this.#log = typeof log === 'function' ? log : console.log
     this.#openTimeoutMs = openTimeoutMs
-    this.#server = createServer(socket => this.#onConnection(socket))
+    this.#server = createServer(socket => this.accept(createTcpLink(socket)))
     this.#server.on('error', error => this.#log(`[tunnel] 服务错误: ${error.message}`))
   }
 
@@ -391,19 +390,28 @@ export class TunnelServer {
     for (const agent of [...this.#agents]) {
       this.#retire(agent, 'server_shutdown', { notify: true })
     }
-    for (const socket of this.#sockets) socket.destroy()
+    for (const link of this.#links) link.destroy()
     this.#hosts.clear()
     if (!this.#listening) return
     this.#listening = false
     await new Promise(resolve => this.#server.close(() => resolve()))
   }
 
-  #onConnection(socket) {
-    socket.setNoDelay(true)
-    socket.setKeepAlive(true, 30_000)
+  /**
+   * 接受一条 agent 连接（TCP 或已握手的 WSS），并开始等 HELLO。
+   * @param {object} link 实现 link.js 里 AgentLink 接口的连接
+   * @param {{transport?: 'tcp'|'ws', transportHostId?: string}} [meta]
+   */
+  accept(link, meta = {}) {
+    if (!link) throw new Error('accept 需要连接')
+    link.setNoDelay?.(true)
+    link.setKeepAlive?.(true, 30_000)
 
     const agent = {
-      socket,
+      link,
+      transport: meta.transport ?? 'tcp',
+      /** WS 握手头里带来的 hostId，仅供日志对照；权威值仍以 HELLO 为准。 */
+      transportHostId: meta.transportHostId ?? null,
       decoder: new FrameDecoder(),
       hostId: null,
       name: null,
@@ -415,22 +423,25 @@ export class TunnelServer {
       blocked: new Set(),
     }
     this.#agents.add(agent)
-    this.#sockets.add(socket)
+    this.#links.add(link)
 
     agent.handshakeTimer = setTimeout(() => {
       if (!agent.hello) this.#retire(agent, 'hello_timeout', { notify: true })
     }, HANDSHAKE_TIMEOUT_MS)
     agent.handshakeTimer.unref?.()
 
-    socket.on('data', chunk => this.#onSocketData(agent, chunk))
-    socket.on('error', error => {
-      this.#log(`[tunnel] agent 连接错误 hostId=${agent.hostId ?? '?'}: ${error.message}`)
+    link.onData(chunk => this.#onSocketData(agent, chunk))
+    link.onError(error => {
+      this.#log(
+        `[tunnel] agent 连接错误 transport=${agent.transport} hostId=${agent.hostId ?? '?'}: ${error.message}`,
+      )
     })
-    socket.on('close', () => {
-      this.#sockets.delete(socket)
+    link.onClose(() => {
+      this.#links.delete(link)
       this.#agents.delete(agent)
       this.#retire(agent, 'socket_closed', { notify: false })
     })
+    return agent
   }
 
   #onSocketData(agent, chunk) {
@@ -524,7 +535,14 @@ export class TunnelServer {
     }
 
     this.#hosts.set(agent.hostId, agent)
-    this.#log(`[tunnel] host 上线 hostId=${agent.hostId} name=${agent.name} connectedAt=${agent.connectedAt}`)
+    const transportNote = agent.transport === 'ws' && agent.transportHostId
+      && agent.transportHostId !== agent.hostId
+      ? ` transportHostId=${agent.transportHostId}`
+      : ''
+    this.#log(
+      `[tunnel] host 上线 hostId=${agent.hostId} name=${agent.name}`
+      + ` transport=${agent.transport}${transportNote} connectedAt=${agent.connectedAt}`,
+    )
 
     if (old && old !== agent) {
       this.#retire(old, 'replaced', { notify: true })
@@ -646,11 +664,11 @@ export class TunnelServer {
         this.#abortStream(stream, { reason: 'client_write_failed', notifyAgent: true })
         return
       }
-      // 浏览器侧背压：暂停 agent socket，drain 后恢复（见 openUpgradeStream 的 drain 监听）。
+      // 浏览器侧背压：暂停 agent 连接，drain 后恢复（见 openUpgradeStream 的 drain 监听）。
       if (!writable && !stream.paused) {
         stream.paused = true
         agent.blocked.add(stream)
-        agent.socket.pause()
+        agent.link.pause()
       }
       return
     }
@@ -670,11 +688,11 @@ export class TunnelServer {
       return
     }
 
-    // 浏览器侧背压：暂停 agent socket，drain 后恢复（不实现 WINDOW 流控）。
+    // 浏览器侧背压：暂停 agent 连接，drain 后恢复（不实现 WINDOW 流控）。
     if (!writable && !stream.paused) {
       stream.paused = true
       agent.blocked.add(stream)
-      agent.socket.pause()
+      agent.link.pause()
       stream.res.once('drain', () => this.#releaseStream(stream))
     }
   }
@@ -810,7 +828,7 @@ export class TunnelServer {
     stream.paused = false
     const { agent } = stream
     agent.blocked.delete(stream)
-    if (agent.blocked.size === 0 && !agent.socket.destroyed) agent.socket.resume()
+    if (agent.blocked.size === 0 && !agent.link.destroyed) agent.link.resume()
   }
 
   #done(stream, status, reason) {
@@ -848,39 +866,34 @@ export class TunnelServer {
       this.#abortStream(stream, { reason, notifyAgent: false })
     }
 
-    const { socket } = agent
-    if (!socket.destroyed) {
+    const { link } = agent
+    if (!link.destroyed) {
       if (notify) {
         try {
-          socket.end(encodeJsonFrame(FRAME.CLOSE, 0, { reason }))
+          link.end(encodeJsonFrame(FRAME.CLOSE, 0, { reason }))
         } catch {
-          socket.destroy()
+          link.destroy()
         }
-        const timer = setTimeout(() => socket.destroy(), 1_000)
+        const timer = setTimeout(() => link.destroy(), 1_000)
         timer.unref?.()
       } else {
-        socket.destroy()
+        link.destroy()
       }
     }
 
     if (wasOnline) {
-      this.#log(`[tunnel] host 下线 hostId=${agent.hostId} reason=${reason}`)
+      this.#log(`[tunnel] host 下线 hostId=${agent.hostId} transport=${agent.transport} reason=${reason}`)
     } else if (agent.hello) {
-      this.#log(`[tunnel] 旧连接关闭 hostId=${agent.hostId} reason=${reason}`)
+      this.#log(`[tunnel] 旧连接关闭 hostId=${agent.hostId} transport=${agent.transport} reason=${reason}`)
     } else {
-      this.#log(`[tunnel] 拒绝 agent 连接 reason=${reason}`)
+      this.#log(`[tunnel] 拒绝 agent 连接 transport=${agent.transport} reason=${reason}`)
     }
   }
 
   #send(agent, frame) {
-    const { socket } = agent
-    if (!socket || socket.destroyed || !socket.writable) return false
-    try {
-      socket.write(frame)
-      return true
-    } catch {
-      return false
-    }
+    const { link } = agent
+    if (!link || link.destroyed || !link.writable) return false
+    return link.write(frame)
   }
 
   #sendJson(agent, type, streamId, value) {
