@@ -3,6 +3,7 @@ import { Session } from '../common/Session';
 import { ChatMessage, formatTime } from '../common/SessionModels';
 import { ChatNavParams } from '../common/NavParams';
 import { EVENTS_MAX_MESSAGES, SessionApi, SessionEventsPage } from '../services/SessionApi';
+import { ApprovalApi, ApprovalItem } from '../services/ApprovalApi';
 import { HubApiError } from '../services/HubApi';
 
 /** 轮询间隔：每 2 秒重新拉一次 session/events（页面隐藏时停）。 */
@@ -44,11 +45,18 @@ struct Chat {
   @State sending: boolean = false;
   @State headerTitle: string = '会话';
   @State headerSubtitle: string = '';
+  /** 当前待决审批（Host 上所有会话；有就显示在顶部）。 */
+  @State approvals: ApprovalItem[] = [];
+  /** 正在提交的审批 id / 决定；非空时按钮进入 loading 并禁用。 */
+  @State decidingId: string = '';
+  @State decidingDecision: string = '';
+  @State decideError: string = '';
   private hostId: string = '';
   private hostName: string = '';
   private sessionId: string = '';
   private timer: number = -1;
   private polling: boolean = false;
+  private approvalsPolling: boolean = false;
   private lastSignature: string = '';
   private pending: ChatMessage[] = [];
   private pendingCounter: number = 0;
@@ -64,11 +72,13 @@ struct Chat {
     this.headerTitle = title.length > 0 ? title : '会话';
     this.headerSubtitle = this.hostName.length > 0 ? this.hostName : this.hostId;
     this.refresh();
+    this.refreshApprovals();
     this.startPolling();
   }
 
   onPageShow(): void {
     this.startPolling();
+    this.refreshApprovals();
   }
 
   /** 页面被覆盖/切走时停掉轮询。 */
@@ -86,6 +96,7 @@ struct Chat {
     }
     this.timer = setInterval(() => {
       this.refresh();
+      this.refreshApprovals();
     }, POLL_INTERVAL_MS);
   }
 
@@ -125,6 +136,82 @@ struct Chat {
         this.polling = false;
         this.loading = false;
       });
+  }
+
+  /**
+   * 和 session/events 同一拍拉待决审批；失败不打断聊天，只在 401 时清会话。
+   * 弱网错误保持上一拍的卡片，避免审批区域闪烁。
+   */
+  private refreshApprovals(): void {
+    if (this.hostId.length === 0) {
+      return;
+    }
+    if (this.approvalsPolling) {
+      return;
+    }
+    this.approvalsPolling = true;
+    ApprovalApi.list(this.hostId)
+      .then((items: ApprovalItem[]) => {
+        this.approvals = items;
+        if (this.approvals.length === 0) {
+          this.decideError = '';
+        }
+      })
+      .catch((error: HubApiError) => {
+        if (error.code === 401) {
+          Session.clear();
+          this.stopPolling();
+        }
+      })
+      .finally(() => {
+        this.approvalsPolling = false;
+      });
+  }
+
+  /** 提交审批；loader 防止重复点击，409/404 都当作“已处理”刷新列表。 */
+  private decide(approval: ApprovalItem, decision: string): void {
+    if (this.decidingId.length > 0) {
+      return;
+    }
+    this.decidingId = approval.id;
+    this.decidingDecision = decision;
+    this.decideError = '';
+    ApprovalApi.decide(this.hostId, approval.id, decision)
+      .then(() => {
+        this.approvals = this.approvals.filter((item: ApprovalItem) => item.id !== approval.id);
+        this.refreshApprovals();
+      })
+      .catch((error: HubApiError) => {
+        if (error.code === 401) {
+          Session.clear();
+          this.stopPolling();
+          this.decideError = '登录已过期，请重新登录';
+          return;
+        }
+        if (error.code === 409 || error.code === 404) {
+          // 另一端已经作答 / 已超时：直接刷新，不把旧卡片留在屏幕上。
+          this.approvals = this.approvals.filter((item: ApprovalItem) => item.id !== approval.id);
+          this.refreshApprovals();
+        } else {
+          this.decideError = '审批失败：' + error.message;
+        }
+      })
+      .finally(() => {
+        this.decidingId = '';
+        this.decidingDecision = '';
+      });
+  }
+
+  private isDeciding(approvalId: string, decision: string): boolean {
+    return this.decidingId === approvalId && this.decidingDecision === decision;
+  }
+
+  private remainingLabel(expiresAt: number): string {
+    if (expiresAt <= 0) {
+      return '';
+    }
+    const seconds: number = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+    return seconds > 0 ? seconds.toString() + 's' : '即将超时';
   }
 
   /** 服务端整页 + 本地乐观消息合并成列表（按 seq 去重已在 SessionApi 做）。 */
@@ -281,6 +368,114 @@ struct Chat {
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
+
+      // 审批卡：有待决请求才占空间；按钮带 loading，提交中全部禁用。
+      if (this.approvals.length > 0) {
+        Column({ space: 8 }) {
+          ForEach(this.approvals, (approval: ApprovalItem) => {
+            Column() {
+              Row() {
+                Text('审批')
+                  .fontSize(11)
+                  .fontColor('#0B1020')
+                  .backgroundColor('#FFC46B')
+                  .borderRadius(6)
+                  .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                Text(approval.tool)
+                  .fontSize(12)
+                  .fontColor('#FFC46B')
+                  .margin({ left: 8 })
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .layoutWeight(1)
+                Text(this.remainingLabel(approval.expiresAt))
+                  .fontSize(11)
+                  .fontColor('#5B6B93')
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+
+              Text(approval.reason.length > 0 ? approval.reason : '该操作需要你的确认')
+                .fontSize(14)
+                .fontColor('#E8ECF7')
+                .lineHeight(20)
+                .width('100%')
+                .margin({ top: 8 })
+                .maxLines(4)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+              Row({ space: 8 }) {
+                Button() {
+                  Row() {
+                    if (this.isDeciding(approval.id, 'deny')) {
+                      LoadingProgress()
+                        .width(14)
+                        .height(14)
+                        .color('#FFB4B4')
+                        .margin({ right: 6 })
+                    }
+                    Text(this.isDeciding(approval.id, 'deny') ? '处理中…' : '拒绝')
+                      .fontSize(14)
+                      .fontColor('#FF8D8D')
+                  }
+                  .justifyContent(FlexAlign.Center)
+                }
+                .layoutWeight(1)
+                .height(38)
+                .backgroundColor('#2A1A24')
+                .borderRadius(9)
+                .enabled(this.decidingId.length === 0)
+                .onClick(() => {
+                  this.decide(approval, 'deny');
+                })
+
+                Button() {
+                  Row() {
+                    if (this.isDeciding(approval.id, 'allow')) {
+                      LoadingProgress()
+                        .width(14)
+                        .height(14)
+                        .color('#FFFFFF')
+                        .margin({ right: 6 })
+                    }
+                    Text(this.isDeciding(approval.id, 'allow') ? '处理中…' : '允许')
+                      .fontSize(14)
+                      .fontColor('#F4F7FF')
+                  }
+                  .justifyContent(FlexAlign.Center)
+                }
+                .layoutWeight(1)
+                .height(38)
+                .backgroundColor('#2B4CFF')
+                .borderRadius(9)
+                .enabled(this.decidingId.length === 0)
+                .onClick(() => {
+                  this.decide(approval, 'allow');
+                })
+              }
+              .width('100%')
+              .margin({ top: 10 })
+            }
+            .width('100%')
+            .padding(12)
+            .borderRadius(12)
+            .backgroundColor('#141B31')
+            .border({ width: 1, color: '#2A3554' })
+          }, (approval: ApprovalItem) => approval.id)
+        }
+        .width('100%')
+        .margin({ top: 12 })
+      }
+
+      if (this.decideError.length > 0) {
+        Text(this.decideError)
+          .fontSize(12)
+          .fontColor('#FF8D8D')
+          .width('100%')
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .margin({ top: 6 })
+      }
 
       if (this.loading) {
         Column() {

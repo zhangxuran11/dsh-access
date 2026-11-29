@@ -15,7 +15,8 @@
 | 设备撤销 | ✅ 即时生效（删记录即 401），不依赖 Connection 重启 |
 | 设备记录持久化 | ⬜ 当前在内存，重启需重新配对 |
 | 两档权限 / 受限模式 | ⬜ M2（路径 B，见 D12） |
-| 审批桥 / 推送 / 审计 | ⬜ M2–M4 |
+| 审批桥（手机 HTTP 轮询） | ✅ `/dsh-access/approvals` 查询、`/decide` 作答；超时/停用 fail closed |
+| 推送 / 审计 | ⬜ M2–M4 |
 
 ## 文件
 
@@ -23,8 +24,9 @@
 connector/
 ├─ package.json        # dsh.bundle.patch + dsh.client + exports + files + engines.dsh
 ├─ cordis.patch.yml    # 只 insert 一行插件，无 config
-├─ index.js            # Host 半：owner 面路由（状态/开关/配对/撤销）
+├─ index.js            # Host 半：owner 面路由（状态/开关/配对/撤销/审批）
 ├─ lib/access.js       # 监听、配对、设备 cookie、代理与 WS upgrade
+├─ lib/approval-bridge.js # 审批挂起/作答：approval/request → 手机 HTTP 轮询
 ├─ lib/selfsigned.js   # 零依赖自签 X.509（node:crypto 手工 DER）
 ├─ client.js           # 浏览器半：settings.section 面板（手写 __ModuleLoader__）
 ├─ locale/{en,zh}.json # meta.title / meta.description / meta.detail
