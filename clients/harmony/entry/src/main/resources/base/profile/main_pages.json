@@ -3,6 +3,7 @@
     "pages/Index",
     "pages/Hosts",
     "pages/Sessions",
-    "pages/Chat"
+    "pages/Chat",
+    "pages/PluginView"
   ]
 }

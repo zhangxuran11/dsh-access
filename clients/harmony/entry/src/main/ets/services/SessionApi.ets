@@ -431,7 +431,8 @@ export class SessionApi {
       const projections: Projections | null = item.projections;
       if (projections !== null && projections !== undefined) {
         const values: ProjectionValues | null = projections.values;
-        if (values !== null && values !== undefined && values.title !== undefined && values.title.length > 0) {
+        // title 可能是 null（空会话），必须判类型再取 length，否则 .length 会崩。
+        if (values !== null && values !== undefined && typeof values.title === 'string' && values.title.length > 0) {
           row.title = values.title;
         }
       }

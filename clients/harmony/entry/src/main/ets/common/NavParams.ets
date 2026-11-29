@@ -18,3 +18,9 @@ export class ChatNavParams {
   sessionId: string = '';
   title: string = '';
 }
+
+/** 会话内容 -> 插件视图（ArkWeb 内嵌 hub 的 /h/<hostId>/）。 */
+export class PluginNavParams {
+  hostId: string = '';
+  hostName: string = '';
+}
