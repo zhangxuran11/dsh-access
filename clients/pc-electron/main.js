@@ -18,6 +18,10 @@ const APP_NAME = 'dsh-access-pc'
 const DEFAULT_HUB = 'https://xrzhang.online'
 const DEFAULT_WINDOW = '1440,900'
 
+// 虚拟机/远程桌面/受限显卡环境下，硬件加速常常导致进程在 ready 前崩溃。
+// 客户端只渲染一个网页，软件渲染足够，先关掉更稳。
+app.disableHardwareAcceleration()
+
 /** 解析 --key value 形式的参数。 */
 function parseArgs(argv) {
   const args = {}
