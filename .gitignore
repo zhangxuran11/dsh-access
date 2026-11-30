@@ -29,3 +29,8 @@ desktop.ini
 # Go 客户端构建产物
 clients/pc-go/dist/
 .tools/
+
+# Electron 客户端依赖与产物
+clients/pc-electron/node_modules/
+clients/pc-electron/dist/
+

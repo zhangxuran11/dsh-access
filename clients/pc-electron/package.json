@@ -1,0 +1,14 @@
+{
+  "name": "dsh-access-pc-electron",
+  "version": "0.1.0",
+  "private": true,
+  "description": "dsh-access PC client (Electron shell around the hub console)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "check": "electron . --check"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}

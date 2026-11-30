@@ -1,0 +1,166 @@
+// dsh-access PC 客户端（Electron 外壳）。
+//
+// 它不实现任何界面：窗口里加载的就是 hub 的控制台（dsh web 本体），
+// 因此功能和布局与浏览器完全一致，插件 UI 也能原生渲染。
+//
+// 设计约束：
+//   - 自带 Chromium，用户不需要装浏览器；
+//   - 独立 userData 目录，登录态与日常浏览器隔离；
+//   - 支持 Windows / Linux / macOS；
+//   - 支持 --hub / --check / --version，并复用 ~/.dsh-access 或
+//     %APPDATA%\dsh-access\config.json 里的配置（与 Go 客户端同一份）。
+const { app, BrowserWindow, shell, dialog } = require('electron')
+const fs = require('node:fs')
+const path = require('node:path')
+const os = require('node:os')
+
+const APP_NAME = 'dsh-access-pc'
+const DEFAULT_HUB = 'https://xrzhang.online'
+const DEFAULT_WINDOW = '1440,900'
+
+/** 解析 --key value 形式的参数。 */
+function parseArgs(argv) {
+  const args = {}
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i]
+    if (!token.startsWith('--')) continue
+    const key = token.slice(2)
+    const next = argv[i + 1]
+    if (next && !next.startsWith('--')) {
+      args[key] = next
+      i += 1
+    } else {
+      args[key] = true
+    }
+  }
+  return args
+}
+
+/** 配置目录：DSH_ACCESS_CONFIG_DIR 可覆盖，便于便携模式。 */
+function configDir() {
+  if (process.env.DSH_ACCESS_CONFIG_DIR) return process.env.DSH_ACCESS_CONFIG_DIR
+  return path.join(app.getPath('appData'), 'dsh-access')
+}
+
+/** 读取与 Go 客户端共享的 config.json。 */
+function loadConfig(dir) {
+  const file = path.join(dir, 'config.json')
+  let cfg = { hub: DEFAULT_HUB, window: DEFAULT_WINDOW }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
+    if (typeof parsed.hub === 'string' && parsed.hub) cfg.hub = parsed.hub
+    if (typeof parsed.window === 'string' && parsed.window) cfg.window = parsed.window
+  } catch {
+    // 文件不存在或损坏：用默认值，下次启动会写回。
+  }
+  return { cfg, file }
+}
+
+/** 写回配置（失败不阻塞启动）。 */
+function saveConfig(file, cfg) {
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(`${file}.tmp`, `${JSON.stringify(cfg, null, 2)}\n`)
+    fs.renameSync(`${file}.tmp`, file)
+  } catch (error) {
+    console.warn(`[${APP_NAME}] 配置未持久化: ${error.message}`)
+  }
+}
+
+/** --check：只验证 hub 可达，不建窗口。 */
+async function checkHub(hub) {
+  try {
+    const res = await fetch(`${hub.replace(/\/$/, '')}/login`, { redirect: 'manual' })
+    if (res.status >= 400) {
+      console.error(`[${APP_NAME}] hub 返回 ${res.status}`)
+      return 1
+    }
+    console.log(`CHECK PASS  ${hub}`)
+    return 0
+  } catch (error) {
+    console.error(`[${APP_NAME}] hub 不可达: ${error.message}`)
+    return 1
+  }
+}
+
+const args = parseArgs(process.argv.slice(2))
+
+if (args.version) {
+  console.log(`${APP_NAME} ${app.getVersion()} (electron ${process.versions.electron}, ${process.platform}/${process.arch})`)
+  app.quit()
+} else {
+  // 单实例：第二次启动直接聚焦已有窗口。
+  if (!app.requestSingleInstanceLock()) {
+    app.quit()
+  } else {
+    let mainWindow = null
+
+    if (args.check) {
+      const dir = configDir()
+      const { cfg } = loadConfig(dir)
+      const hub = typeof args.hub === 'string' ? args.hub : cfg.hub
+      app.whenReady().then(async () => {
+        const code = await checkHub(hub)
+        app.exit(code)
+      })
+    } else {
+      app.on('second-instance', () => {
+        if (mainWindow) {
+          if (mainWindow.isMinimized()) mainWindow.restore()
+          mainWindow.focus()
+        }
+      })
+
+      app.whenReady().then(() => {
+        const dir = configDir()
+        const { cfg, file } = loadConfig(dir)
+        if (typeof args.hub === 'string') cfg.hub = args.hub
+        if (typeof args.window === 'string') cfg.window = args.window.replace('x', ',')
+        saveConfig(file, cfg)
+
+        // 独立 profile：登录态与用户日常浏览器隔离。
+        app.setPath('userData', path.join(dir, 'electron-profile'))
+
+        const [width, height] = cfg.window.split(',').map(Number)
+        mainWindow = new BrowserWindow({
+          width: Number.isFinite(width) ? width : 1440,
+          height: Number.isFinite(height) ? height : 900,
+          minWidth: 960,
+          minHeight: 640,
+          title: 'DSH Access',
+          backgroundColor: '#0b1220',
+          autoHideMenuBar: true,
+          webPreferences: {
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true,
+          },
+        })
+
+        // 站内链接留在窗口，外部链接交给系统浏览器。
+        mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+          if (url.startsWith(cfg.hub)) return { action: 'allow' }
+          void shell.openExternal(url)
+          return { action: 'deny' }
+        })
+
+        // 加载失败时给出可读提示，而不是白屏。
+        mainWindow.webContents.on('did-fail-load', (_event, code, description, url) => {
+          void dialog.showMessageBox(mainWindow, {
+            type: 'error',
+            title: '无法打开 hub',
+            message: `加载失败：${description}（${code}）`,
+            detail: `${url}\n\n请检查网络、hub 地址与证书。配置文件：${file}`,
+            buttons: ['知道了'],
+          })
+          console.error(`[${APP_NAME}] 加载失败 ${code} ${description} ${url}`)
+        })
+
+        void mainWindow.loadURL(cfg.hub)
+        console.log(`[${APP_NAME}] 已打开 ${cfg.hub}（配置 ${file}）`)
+
+        app.on('window-all-closed', () => app.quit())
+      })
+    }
+  }
+}
