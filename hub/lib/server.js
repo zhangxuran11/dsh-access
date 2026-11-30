@@ -10,8 +10,10 @@
  * HTTP（见 contracts/v1/mux-mvp.md）。
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createReadStream, statSync } from 'node:fs'
 import { createServer as createHttpServerNode, STATUS_CODES } from 'node:http'
 import { createServer as createHttpsServerNode } from 'node:https'
+import { join } from 'node:path'
 
 import {
   AccountStore,
@@ -720,6 +722,52 @@ export function createHttpServer({
     res.end()
   }
 
+  /**
+   * 安装包下载：GET /downloads/<file>，从 HUB_DOWNLOAD_DIR 读。
+   * 用于 `dsh plugin add https://<hub>/downloads/<pkg>.tgz` 这种安装方式。
+   */
+  function handleDownload(req, res, pathname) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      return sendText(res, 405, '405 Method Not Allowed', { allow: 'GET, HEAD' })
+    }
+    const base = process.env.HUB_DOWNLOAD_DIR
+    if (!base) return sendText(res, 404, '404 未启用下载目录')
+
+    let rel
+    try {
+      rel = decodeURIComponent(pathname.slice('/downloads/'.length))
+    } catch {
+      return sendText(res, 400, '400 非法路径')
+    }
+    // 只允许单层文件名，杜绝 ../ 与绝对路径。
+    if (!rel || rel.includes('\0') || rel.includes('/') || rel.includes('\\')) {
+      return sendText(res, 403, '403 拒绝访问')
+    }
+
+    const file = join(base, rel)
+    let stat
+    try {
+      stat = statSync(file)
+    } catch {
+      return sendText(res, 404, '404 未找到')
+    }
+    if (!stat.isFile()) return sendText(res, 404, '404 未找到')
+
+    const type = rel.endsWith('.tgz') || rel.endsWith('.tar.gz')
+      ? 'application/gzip'
+      : rel.endsWith('.json') ? 'application/json' : 'application/octet-stream'
+    res.writeHead(200, {
+      'content-type': type,
+      'content-length': stat.size,
+      'cache-control': 'no-store',
+    })
+    if (req.method === 'HEAD') {
+      res.end()
+      return
+    }
+    createReadStream(file).pipe(res)
+  }
+
   function handleHosts(req, res) {
     const account = currentAccount(req)
     if (!account) return sendHtml(res, 401, unauthorizedPage())
@@ -883,6 +931,7 @@ export function createHttpServer({
     const { pathname, search } = splitUrl(req.url)
 
     if (pathname === '/login') return handleLogin(req, res)
+    if (pathname.startsWith('/downloads/')) return handleDownload(req, res, pathname)
     if (pathname === '/register') return handleRegister(req, res)
     if (pathname === '/logout') return handleLogout(req, res)
     if (pathname === '/api/login' || pathname === '/api/login/') return handleApiLogin(req, res)
