@@ -25,3 +25,7 @@ desktop.ini
 # éš”ç¦»æµ‹è¯•ç¯å¢ƒï¼ˆDSH_HOMEã€ä¸´æ—¶ profileã€spike äº§ç‰©ï¼‰
 .tmp/
 .pnpm-store/
+
+# Go ¿Í»§¶Ë¹¹½¨²úÎï
+clients/pc-go/dist/
+.tools/
