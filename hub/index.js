@@ -22,7 +22,11 @@ import {
   DEFAULT_HTTP_PORT,
   DEFAULT_PASSWORD,
   DEFAULT_TUNNEL_PORT,
+  DEFAULT_USERNAME,
 } from './lib/server.js'
+
+/** 生产默认账户数据目录；测试/本地用 HUB_DATA_DIR 覆盖。 */
+export const DEFAULT_DATA_DIR = '/opt/dsh-access-hub/data'
 
 function parsePort(raw, fallback, name) {
   if (raw === undefined || raw === '') return fallback
@@ -70,12 +74,16 @@ function readTunnelPort(env, tlsEnabled) {
 export function readConfig(env = process.env) {
   const secretConfigured = Boolean(env.HUB_SECRET)
   const tls = readTls(env)
+  const password = env.HUB_PASSWORD ?? DEFAULT_PASSWORD
   return {
     host: env.HUB_HOST || '0.0.0.0',
     httpPort: parsePort(env.HUB_HTTP_PORT, DEFAULT_HTTP_PORT, 'HUB_HTTP_PORT'),
     tunnelPort: readTunnelPort(env, Boolean(tls)),
-    password: env.HUB_PASSWORD ?? DEFAULT_PASSWORD,
+    password,
     agentToken: env.HUB_AGENT_TOKEN ?? DEFAULT_AGENT_TOKEN,
+    username: env.HUB_USERNAME || DEFAULT_USERNAME,
+    registerCode: env.HUB_REGISTER_CODE ?? password,
+    dataDir: env.HUB_DATA_DIR || DEFAULT_DATA_DIR,
     secret: secretConfigured ? Buffer.from(env.HUB_SECRET, 'utf8') : randomBytes(32),
     secretConfigured,
     tls,
@@ -91,6 +99,9 @@ export async function main() {
   const hub = createHub({
     password: config.password,
     agentToken: config.agentToken,
+    username: config.username,
+    registerCode: config.registerCode,
+    dataDir: config.dataDir,
     secret: config.secret,
     tls: config.tls,
     log: message => console.log(message),
@@ -105,6 +116,7 @@ export async function main() {
   const wsScheme = ports.protocol === 'https' ? 'wss' : 'ws'
   console.log(`[hub] HTTP  监听 ${ports.protocol}://${visibleHost}:${ports.httpPort}（客户端登录/主机列表/代理）`)
   console.log(`[hub] agent 通道 ${wsScheme}://${visibleHost}:${ports.httpPort}/agent（connector 出站 WebSocket）`)
+  console.log(`[hub] 账户  数据目录 ${config.dataDir}（accounts.json；注册邀请码${config.registerCode ? '已配置' : '未配置=注册关闭'}）`)
   if (ports.tunnelPort !== null) {
     console.log(`[hub] 隧道  监听 tcp://${visibleHost}:${ports.tunnelPort}（兼容本地测试，生产可不监听）`)
   } else {

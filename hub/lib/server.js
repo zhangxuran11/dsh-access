@@ -1,17 +1,30 @@
 /**
- * 客户端 HTTP 服务：登录、主机列表、/h/<hostId>/* 反向代理、/agent WSS。
- * MVP 只做单账号；TLS 由 hub 自己终止（HUB_TLS_CERT/HUB_TLS_KEY），
- * 也可由外层反代终止后回源 HTTP（见 contracts/v1/mux-mvp.md）。
+ * 客户端 HTTP 服务：注册/登录、账户页、主机列表、/h/<hostId>/* 反向代理、/agent WSS。
+ *
+ * 账户体系见 accounts.js：
+ * - 会话 cookie 仍是 HMAC 签名（`HUB_SECRET`），payload 带 accountId；
+ * - `/agent` 用账户连接 token（或兼容旧 HUB_AGENT_TOKEN）鉴权；
+ * - 主机按账户隔离：列表只返回本账户主机，跨账户 /h/ 返回 403。
+ *
+ * TLS 由 hub 自己终止（HUB_TLS_CERT/HUB_TLS_KEY），也可由外层反代终止后回源
+ * HTTP（见 contracts/v1/mux-mvp.md）。
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer as createHttpServerNode, STATUS_CODES } from 'node:http'
 import { createServer as createHttpsServerNode } from 'node:https'
 
+import {
+  AccountStore,
+  PASSWORD_MIN_LENGTH,
+  TOKEN_NAME_MAX,
+  USERNAME_PATTERN,
+} from './accounts.js'
 import { createAgentWsHandler } from './agent-ws.js'
 import { TunnelServer } from './tunnel.js'
 
 export const DEFAULT_PASSWORD = 'dsh-dev'
 export const DEFAULT_AGENT_TOKEN = 'dev-agent-token'
+export const DEFAULT_USERNAME = 'admin'
 export const DEFAULT_HTTP_PORT = 8787
 export const DEFAULT_TUNNEL_PORT = 8788
 
@@ -19,6 +32,7 @@ const SESSION_COOKIE = 'hub_session'
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 const SESSION_MAX_AGE_SEC = Math.floor(SESSION_TTL_MS / 1000)
 const LOGIN_BODY_LIMIT = 8 * 1024
+const TOKEN_BODY_LIMIT = 4 * 1024
 
 const THEME = `
   :root { color-scheme: light dark; --bg:#0b1020; --card:#141b31; --line:#27304a; --fg:#e8ecf7; --muted:#94a0bd; --accent:#7c9cff; --danger:#ff8d8d; }
@@ -29,24 +43,31 @@ const THEME = `
   main { width:min(680px,100%); background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px; box-shadow:0 18px 60px rgba(0,0,0,.35); }
   main.narrow { width:min(400px,100%); }
   h1 { margin:0 0 8px; font-size:1.45rem; }
+  h2 { margin:26px 0 8px; font-size:1.05rem; }
   p { line-height:1.6; }
   .sub,.empty { color:var(--muted); }
   .eyebrow { margin:0 0 6px; color:var(--accent); font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; }
   .alert { color:var(--danger); background:rgba(255,141,141,.1); border:1px solid rgba(255,141,141,.35); border-radius:8px; padding:8px 10px; }
+  .notice { margin-top:14px; padding:12px 14px; border:1px solid rgba(124,156,255,.45); border-radius:10px; background:rgba(124,156,255,.1); }
+  .notice .token-plain { display:block; margin:8px 0; padding:8px 10px; word-break:break-all; color:var(--fg); }
   form { display:grid; gap:10px; margin-top:18px; }
   label { font-size:.9rem; color:var(--muted); }
   input { width:100%; padding:11px 12px; border-radius:8px; border:1px solid var(--line); background:#0e1528; color:var(--fg); font-size:1rem; }
   button,.button { display:inline-block; margin-top:8px; padding:10px 16px; border:1px solid transparent; border-radius:8px;
     background:var(--accent); color:#08122b; font-weight:600; font-size:.95rem; text-decoration:none; cursor:pointer; }
   button:hover,.button:hover { filter:brightness(1.08); }
+  button.danger { margin:0; padding:7px 12px; background:transparent; color:var(--danger); border-color:rgba(255,141,141,.4); font-size:.85rem; }
   .button.ghost { background:transparent; color:var(--fg); border-color:var(--line); }
   .top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  .hosts { list-style:none; margin:20px 0 0; padding:0; display:grid; gap:10px; }
-  .host { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px; border:1px solid var(--line); border-radius:10px; background:#101830; }
-  .host-name { font-weight:600; margin-bottom:4px; }
-  .host-meta { display:flex; flex-wrap:wrap; gap:6px 12px; color:var(--muted); font-size:.85rem; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .hosts,.tokens { list-style:none; margin:20px 0 0; padding:0; display:grid; gap:10px; }
+  .host,.token { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px; border:1px solid var(--line); border-radius:10px; background:#101830; }
+  .host-name,.token-name { font-weight:600; margin-bottom:4px; }
+  .host-meta,.token-meta { display:flex; flex-wrap:wrap; gap:6px 12px; color:var(--muted); font-size:.85rem; }
   code { background:#0a1020; border:1px solid var(--line); border-radius:6px; padding:1px 6px; }
   .empty { margin:22px 0 4px; padding:18px; border:1px dashed var(--line); border-radius:10px; text-align:center; }
+  .auth-links { margin-top:16px; font-size:.9rem; color:var(--muted); }
+  .auth-links a { color:var(--accent); }
 `
 
 function escapeHtml(value) {
@@ -74,18 +95,41 @@ ${body}
 </html>`
 }
 
-function loginPage(error) {
+function loginPage(error, username = '') {
   return page('登录', `
 <main class="narrow">
   <p class="eyebrow">DSH Access</p>
   <h1>登录 Hub</h1>
-  <p class="sub">输入访问密码，查看并打开已连接的主机。</p>
+  <p class="sub">输入用户名与密码，查看并打开属于你的主机。</p>
   ${error ? `<p class="alert" role="alert">${escapeHtml(error)}</p>` : ''}
   <form method="post" action="/login">
-    <label for="password">访问密码</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+    <label for="username">用户名</label>
+    <input id="username" name="username" type="text" autocomplete="username" value="${escapeHtml(username)}" required autofocus>
+    <label for="password">密码</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
     <button type="submit">登录</button>
   </form>
+  <p class="auth-links">还没有账户？<a href="/register">用邀请码注册</a></p>
+</main>`)
+}
+
+function registerPage(error, username = '') {
+  return page('注册', `
+<main class="narrow">
+  <p class="eyebrow">DSH Access</p>
+  <h1>注册账户</h1>
+  <p class="sub">注册需要邀请码。账户只属于你：你的主机和连接 token 对其他账户不可见。</p>
+  ${error ? `<p class="alert" role="alert">${escapeHtml(error)}</p>` : ''}
+  <form method="post" action="/register">
+    <label for="username">用户名</label>
+    <input id="username" name="username" type="text" autocomplete="username" minlength="2" maxlength="32" value="${escapeHtml(username)}" required autofocus>
+    <label for="password">密码（至少 ${PASSWORD_MIN_LENGTH} 位）</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" minlength="${PASSWORD_MIN_LENGTH}" required>
+    <label for="invite">邀请码</label>
+    <input id="invite" name="invite" type="password" autocomplete="off" required>
+    <button type="submit">注册并登录</button>
+  </form>
+  <p class="auth-links">已有账户？<a href="/login">去登录</a></p>
 </main>`)
 }
 
@@ -98,7 +142,7 @@ function unauthorizedPage() {
 </main>`)
 }
 
-function hostsPage(hosts) {
+function hostsPage(hosts, username) {
   // 首屏用服务端渲染（无 JS 也能看，且便于测试断言），JS 之后按 /api/hosts 热更新。
   const initialItems = hosts.map(host => `
     <li class="host">
@@ -117,10 +161,11 @@ function hostsPage(hosts) {
     <div>
       <p class="eyebrow">DSH Access</p>
       <h1>在线主机</h1>
-      <p class="sub" id="summary">共 ${hosts.length} 台在线。</p>
+      <p class="sub" id="summary">共 ${hosts.length} 台在线。已登录：<strong>${escapeHtml(username)}</strong></p>
     </div>
     <div class="actions">
       <button class="button ghost" id="refresh" type="button">刷新</button>
+      <a class="button ghost" href="/account">账户</a>
       <a class="button ghost" href="/logout">退出</a>
     </div>
   </div>
@@ -186,6 +231,142 @@ function hostsPage(hosts) {
   return page('在线主机', `<main>${content}</main>`)
 }
 
+function accountPage(username) {
+  return page('账户', `
+<main>
+  <div class="top">
+    <div>
+      <p class="eyebrow">DSH Access</p>
+      <h1>账户</h1>
+      <p class="sub">已登录：<strong>${escapeHtml(username)}</strong></p>
+    </div>
+    <div class="actions">
+      <a class="button ghost" href="/hosts">在线主机</a>
+      <a class="button ghost" href="/logout">退出</a>
+    </div>
+  </div>
+
+  <h2>连接 token</h2>
+  <p class="sub">connector 用这里的 token 接入 hub。token 明文只显示一次，请立即保存到 connector 的配置里。</p>
+  <form id="create-token">
+    <label for="token-name">名称</label>
+    <input id="token-name" name="name" type="text" maxlength="${TOKEN_NAME_MAX}" placeholder="例如：家里的 MacBook" required>
+    <button type="submit">生成 token</button>
+  </form>
+  <p class="alert" id="token-error" role="alert" hidden></p>
+  <div class="notice" id="token-once" hidden>
+    <p><strong>新 token（只显示一次）：</strong></p>
+    <code class="token-plain" id="token-value"></code>
+    <p class="sub">离开或刷新页面后无法再次查看；如果丢失，请撤销后重新生成。</p>
+  </div>
+
+  <h2>已有 token</h2>
+  <ul class="tokens" id="tokens"></ul>
+  <p class="empty" id="tokens-empty" hidden>还没有 token。生成一个给 connector 用。</p>
+  <script>
+    const list = document.getElementById('tokens')
+    const empty = document.getElementById('tokens-empty')
+    const form = document.getElementById('create-token')
+    const nameInput = document.getElementById('token-name')
+    const once = document.getElementById('token-once')
+    const tokenValue = document.getElementById('token-value')
+    const errorBox = document.getElementById('token-error')
+
+    function showError(message) {
+      errorBox.textContent = message
+      errorBox.hidden = false
+    }
+
+    function row(token) {
+      const li = document.createElement('li')
+      li.className = 'token'
+
+      const left = document.createElement('div')
+      const name = document.createElement('div')
+      name.className = 'token-name'
+      name.textContent = token.name
+      const meta = document.createElement('div')
+      meta.className = 'token-meta'
+      const created = document.createElement('span')
+      created.textContent = '创建于 ' + new Date(token.createdAt).toLocaleString()
+      const used = document.createElement('span')
+      used.textContent = '最近使用 ' + (token.lastUsedAt ? new Date(token.lastUsedAt).toLocaleString() : '从未使用')
+      meta.append(created, used)
+      left.append(name, meta)
+
+      const revoke = document.createElement('button')
+      revoke.type = 'button'
+      revoke.className = 'danger'
+      revoke.dataset.id = token.id
+      revoke.textContent = '撤销'
+      li.append(left, revoke)
+      return li
+    }
+
+    function render(tokens) {
+      empty.hidden = tokens.length > 0
+      list.replaceChildren(...tokens.map(row))
+    }
+
+    async function load() {
+      try {
+        const res = await fetch('/api/tokens', { headers: { accept: 'application/json' } })
+        if (res.status === 401) { location.href = '/login'; return }
+        const data = await res.json()
+        render(Array.isArray(data?.value?.tokens) ? data.value.tokens : [])
+      } catch {
+        showError('加载 token 失败，请刷新重试。')
+      }
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault()
+      errorBox.hidden = true
+      try {
+        const res = await fetch('/api/tokens', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({ name: nameInput.value.trim() }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok || !data?.ok) {
+          showError(data?.error === 'invalid_name'
+            ? '名称不合法（1-${TOKEN_NAME_MAX} 个字符）。'
+            : '生成失败，请重试。')
+          return
+        }
+        tokenValue.textContent = data.value.token
+        once.hidden = false
+        form.reset()
+        await load()
+      } catch {
+        showError('生成失败，请重试。')
+      }
+    })
+
+    list.addEventListener('click', async event => {
+      const button = event.target.closest('button[data-id]')
+      if (!button) return
+      button.disabled = true
+      try {
+        const res = await fetch('/api/tokens/revoke', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({ id: button.dataset.id }),
+        })
+        if (res.status === 401) { location.href = '/login'; return }
+        if (!res.ok) showError('撤销失败，请重试。')
+      } catch {
+        showError('撤销失败，请重试。')
+      }
+      await load()
+    })
+
+    load()
+  </script>
+</main>`)
+}
+
 function sendHtml(res, status, body) {
   res.writeHead(status, {
     'content-type': 'text/html; charset=utf-8',
@@ -214,8 +395,8 @@ function sendText(res, status, body, extraHeaders = {}) {
   res.end(body)
 }
 
-function redirect(res, location, status = 303) {
-  res.writeHead(status, { location, 'cache-control': 'no-store' })
+function redirect(res, location, status = 303, extraHeaders = {}) {
+  res.writeHead(status, { location, 'cache-control': 'no-store', ...extraHeaders })
   res.end()
 }
 
@@ -245,26 +426,31 @@ function readCookie(req, name) {
   return null
 }
 
-function signSession(secret, issuedAt = Date.now()) {
-  const payload = Buffer.from(JSON.stringify({ iat: issuedAt }), 'utf8').toString('base64url')
+function signSession(secret, accountId, issuedAt = Date.now()) {
+  const payload = Buffer.from(
+    JSON.stringify({ iat: issuedAt, accountId: String(accountId) }),
+    'utf8',
+  ).toString('base64url')
   const signature = createHmac('sha256', secret).update(payload).digest('base64url')
   return `v1.${payload}.${signature}`
 }
 
+/** @returns {{ iat: number, accountId: string } | null} */
 function verifySession(secret, value) {
-  if (typeof value !== 'string') return false
+  if (typeof value !== 'string') return null
   const parts = value.split('.')
-  if (parts.length !== 3 || parts[0] !== 'v1') return false
+  if (parts.length !== 3 || parts[0] !== 'v1') return null
   try {
     const expected = createHmac('sha256', secret).update(parts[1]).digest()
     const given = Buffer.from(parts[2], 'base64url')
-    if (given.byteLength !== expected.byteLength || !timingSafeEqual(given, expected)) return false
+    if (given.byteLength !== expected.byteLength || !timingSafeEqual(given, expected)) return null
     const data = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
-    if (!Number.isFinite(data?.iat)) return false
+    if (!Number.isFinite(data?.iat) || typeof data.accountId !== 'string' || !data.accountId) return null
     const age = Date.now() - data.iat
-    return age >= -60_000 && age <= SESSION_TTL_MS
+    if (age < -60_000 || age > SESSION_TTL_MS) return null
+    return { iat: data.iat, accountId: data.accountId }
   } catch {
-    return false
+    return null
   }
 }
 
@@ -318,7 +504,7 @@ function sanitizeLogValue(value) {
   return String(value).replace(/[\u0000-\u001f\u007f]/g, ' ')
 }
 
-/** 对 upgrade 请求回一个普通 HTTP 响应并关闭（未登录 / host 不在线 / 路径不对）。 */
+/** 对 upgrade 请求回一个普通 HTTP 响应并关闭（未登录 / 无权限 / host 不在线 / 路径不对）。 */
 function rejectUpgrade(socket, status, message) {
   if (!socket || socket.destroyed) return
   const body = Buffer.from(message, 'utf8')
@@ -349,26 +535,75 @@ export function createHttpServer({
   tunnel,
   tls = null,
   log = console.log,
+  accounts = null,
+  dataDir = null,
+  username = DEFAULT_USERNAME,
+  registerCode = undefined,
 } = {}) {
   if (!tunnel) throw new Error('createHttpServer 需要 tunnel')
   if (tls && (!tls.cert || !tls.key)) {
     throw new Error('tls 需要同时提供 cert 与 key（PEM 文本）')
   }
   const secretKey = Buffer.isBuffer(secret) ? secret : Buffer.from(String(secret), 'utf8')
-  const expectedPassword = String(password)
   const writeLog = typeof log === 'function' ? log : console.log
-  const handleAgentUpgrade = createAgentWsHandler({ tunnel, token: agentToken, log: writeLog })
+  const store = accounts ?? new AccountStore({
+    dataDir,
+    bootstrapUsername: username,
+    bootstrapPassword: password,
+    bootstrapAgentToken: agentToken,
+    log: writeLog,
+  })
+  const ready = store.init()
+  // 不阻塞创建；真正的错误在 start()/请求处理时暴露，这里避免 unhandledRejection。
+  ready.catch(() => {})
+  const expectedRegisterCode = registerCode === undefined
+    ? String(password)
+    : String(registerCode)
+  const handleAgentUpgrade = createAgentWsHandler({
+    tunnel,
+    authenticate: token => store.authenticateToken(token),
+    log: writeLog,
+  })
 
-  const isAuthed = req => verifySession(secretKey, readCookie(req, SESSION_COOKIE))
+  /** 当前会话账户（公开信息）；未登录 / 账户已不存在返回 null。 */
+  function currentAccount(req) {
+    const session = verifySession(secretKey, readCookie(req, SESSION_COOKIE))
+    if (!session) return null
+    return store.getAccount(session.accountId)
+  }
 
-  /** 唯一的会话 cookie 构造点：浏览器登录与 JSON API 登录共用。 */
-  function sessionCookieHeader() {
-    return `${SESSION_COOKIE}=${signSession(secretKey)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_SEC}`
+  /** 唯一的会话 cookie 构造点：浏览器登录/注册与 JSON API 登录共用。 */
+  function sessionCookieHeader(accountId) {
+    return `${SESSION_COOKIE}=${signSession(secretKey, accountId)}`
+      + `; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_SEC}`
+  }
+
+  /**
+   * 读 JSON 请求体；失败时已经写好响应并返回 `undefined`。
+   * 合法 JSON `null` 与失败要区分开，因此不用 null 当哨兵。
+   */
+  async function readJsonBody(req, res, limit = TOKEN_BODY_LIMIT) {
+    let body
+    try {
+      body = await readBody(req, limit)
+    } catch (error) {
+      if (error.code === 'ERR_BODY_TOO_LARGE') {
+        sendJson(res, 413, { ok: false, error: 'body_too_large' })
+        return undefined
+      }
+      throw error
+    }
+    try {
+      return JSON.parse(body)
+    } catch {
+      sendJson(res, 400, { ok: false, error: 'invalid_json' })
+      return undefined
+    }
   }
 
   async function handleLogin(req, res) {
     if (req.method === 'GET') {
-      if (isAuthed(req)) return redirect(res, '/hosts')
+      if (currentAccount(req)) return redirect(res, '/hosts')
       return sendHtml(res, 200, loginPage())
     }
     if (req.method !== 'POST') {
@@ -384,51 +619,95 @@ export function createHttpServer({
     }
 
     const form = new URLSearchParams(body)
+    // 旧客户端只发 password：回退到引导账户名，保证既有部署/脚本不断。
+    const usernameInput = (form.get('username') ?? '').trim() || store.bootstrapUsername
     const passwordInput = form.get('password') ?? ''
-    if (!safeStringEqual(passwordInput, expectedPassword)) {
-      return sendHtml(res, 401, loginPage('密码不正确，请重试。'))
+    const account = await store.verifyPassword(usernameInput, passwordInput)
+    if (!account) {
+      return sendHtml(res, 401, loginPage('用户名或密码不正确，请重试。', usernameInput))
     }
 
     res.writeHead(303, {
       location: '/hosts',
-      'set-cookie': sessionCookieHeader(),
+      'set-cookie': sessionCookieHeader(account.id),
       'cache-control': 'no-store',
     })
     res.end()
   }
 
-  /**
-   * 原生客户端用：POST /api/login，JSON { password }，不产生 3xx。
-   * 成功 200 { ok:true } + Set-Cookie；密码错误 401 { ok:false, error:'bad_password' }。
-   */
-  async function handleApiLogin(req, res) {
+  async function handleRegister(req, res) {
+    if (req.method === 'GET') {
+      if (currentAccount(req)) return redirect(res, '/account')
+      const open = Boolean(expectedRegisterCode)
+      return sendHtml(res, 200, registerPage(open ? '' : '注册未开放：管理员没有配置邀请码。'))
+    }
     if (req.method !== 'POST') {
-      return sendJson(res, 405, { ok: false, error: 'method_not_allowed' }, { allow: 'POST' })
+      return sendText(res, 405, '405 Method Not Allowed', { allow: 'GET, POST' })
     }
 
     let body
     try {
       body = await readBody(req, LOGIN_BODY_LIMIT)
     } catch (error) {
-      if (error.code === 'ERR_BODY_TOO_LARGE') {
-        return sendJson(res, 413, { ok: false, error: 'body_too_large' })
+      if (error.code === 'ERR_BODY_TOO_LARGE') return sendText(res, 413, '413 请求体过大')
+      throw error
+    }
+
+    const form = new URLSearchParams(body)
+    const usernameInput = (form.get('username') ?? '').trim()
+    const passwordInput = form.get('password') ?? ''
+    const inviteInput = form.get('invite') ?? ''
+
+    if (!expectedRegisterCode || !safeStringEqual(inviteInput, expectedRegisterCode)) {
+      return sendHtml(res, 400, registerPage('邀请码不正确，无法注册。', usernameInput))
+    }
+    if (!USERNAME_PATTERN.test(usernameInput)) {
+      return sendHtml(res, 400, registerPage('用户名需为 2-32 个字符，且不含空白。', usernameInput))
+    }
+    if (passwordInput.length < PASSWORD_MIN_LENGTH) {
+      return sendHtml(res, 400, registerPage(`密码至少 ${PASSWORD_MIN_LENGTH} 位。`, usernameInput))
+    }
+
+    let account
+    try {
+      account = await store.createAccount(usernameInput, passwordInput)
+    } catch (error) {
+      if (error.code === 'duplicate_username') {
+        return sendHtml(res, 409, registerPage('用户名已被占用，请换一个。', usernameInput))
       }
       throw error
     }
 
-    let input
-    try {
-      input = JSON.parse(body)
-    } catch {
-      return sendJson(res, 400, { ok: false, error: 'invalid_json' })
+    res.writeHead(303, {
+      location: '/account',
+      'set-cookie': sessionCookieHeader(account.id),
+      'cache-control': 'no-store',
+    })
+    res.end()
+  }
+
+  /**
+   * 原生客户端用：POST /api/login，JSON { username?, password }，不产生 3xx。
+   * username 缺省时回退到引导账户（兼容旧 App）。
+   * 成功 200 { ok:true } + Set-Cookie；失败 401 { ok:false, error:'bad_password' }。
+   */
+  async function handleApiLogin(req, res) {
+    if (req.method !== 'POST') {
+      return sendJson(res, 405, { ok: false, error: 'method_not_allowed' }, { allow: 'POST' })
     }
 
+    const input = await readJsonBody(req, res, LOGIN_BODY_LIMIT)
+    if (input === undefined) return
+
+    const usernameInput = (typeof input?.username === 'string' ? input.username.trim() : '')
+      || store.bootstrapUsername
     const passwordInput = typeof input?.password === 'string' ? input.password : ''
-    if (!safeStringEqual(passwordInput, expectedPassword)) {
+    const account = await store.verifyPassword(usernameInput, passwordInput)
+    if (!account) {
       return sendJson(res, 401, { ok: false, error: 'bad_password' })
     }
 
-    return sendJson(res, 200, { ok: true }, { 'set-cookie': sessionCookieHeader() })
+    return sendJson(res, 200, { ok: true }, { 'set-cookie': sessionCookieHeader(account.id) })
   }
 
   /** 退出：清掉会话 cookie 回登录页。 */
@@ -442,21 +721,83 @@ export function createHttpServer({
   }
 
   function handleHosts(req, res) {
-    if (!isAuthed(req)) return sendHtml(res, 401, unauthorizedPage())
-    return sendHtml(res, 200, hostsPage(tunnel.listHosts()))
+    const account = currentAccount(req)
+    if (!account) return sendHtml(res, 401, unauthorizedPage())
+    return sendHtml(res, 200, hostsPage(tunnel.listHosts({ accountId: account.id }), account.username))
   }
 
-  /** 原生客户端用：GET /api/hosts，返回 { hosts: [{ hostId, name, connectedAt }] }。 */
+  /** 原生客户端用：GET /api/hosts，返回本账户的 { hosts: [{ hostId, name, connectedAt }] }。 */
   function handleApiHosts(req, res) {
     if (req.method !== 'GET') {
       return sendJson(res, 405, { error: 'method_not_allowed' }, { allow: 'GET' })
     }
-    if (!isAuthed(req)) return sendJson(res, 401, { error: 'unauthorized' })
-    return sendJson(res, 200, { hosts: tunnel.listHosts() })
+    const account = currentAccount(req)
+    if (!account) return sendJson(res, 401, { error: 'unauthorized' })
+    return sendJson(res, 200, { hosts: tunnel.listHosts({ accountId: account.id }) })
+  }
+
+  function handleAccount(req, res) {
+    if (req.method !== 'GET') {
+      return sendText(res, 405, '405 Method Not Allowed', { allow: 'GET' })
+    }
+    const account = currentAccount(req)
+    if (!account) return sendHtml(res, 401, unauthorizedPage())
+    return sendHtml(res, 200, accountPage(account.username))
+  }
+
+  function handleApiMe(req, res) {
+    if (req.method !== 'GET') {
+      return sendJson(res, 405, { ok: false, error: 'method_not_allowed' }, { allow: 'GET' })
+    }
+    const account = currentAccount(req)
+    if (!account) return sendJson(res, 401, { ok: false, error: 'unauthorized' })
+    return sendJson(res, 200, { ok: true, value: { username: account.username } })
+  }
+
+  async function handleApiTokens(req, res) {
+    const account = currentAccount(req)
+    if (!account) return sendJson(res, 401, { ok: false, error: 'unauthorized' })
+
+    if (req.method === 'GET') {
+      return sendJson(res, 200, { ok: true, value: { tokens: store.listTokens(account.id) } })
+    }
+    if (req.method !== 'POST') {
+      return sendJson(res, 405, { ok: false, error: 'method_not_allowed' }, { allow: 'GET, POST' })
+    }
+
+    const input = await readJsonBody(req, res)
+    if (input === undefined) return
+    const rawName = typeof input?.name === 'string' ? input.name.trim() : ''
+    if (rawName.length === 0 || rawName.length > TOKEN_NAME_MAX) {
+      return sendJson(res, 400, { ok: false, error: 'invalid_name' })
+    }
+
+    const created = await store.createToken(account.id, rawName)
+    return sendJson(res, 201, {
+      ok: true,
+      value: { token: created.token, id: created.id, name: created.name },
+    })
+  }
+
+  async function handleApiTokensRevoke(req, res) {
+    if (req.method !== 'POST') {
+      return sendJson(res, 405, { ok: false, error: 'method_not_allowed' }, { allow: 'POST' })
+    }
+    const account = currentAccount(req)
+    if (!account) return sendJson(res, 401, { ok: false, error: 'unauthorized' })
+
+    const input = await readJsonBody(req, res)
+    if (input === undefined) return
+    const id = typeof input?.id === 'string' ? input.id : ''
+    if (!id) return sendJson(res, 400, { ok: false, error: 'invalid_id' })
+    const removed = await store.revokeToken(account.id, id)
+    if (!removed) return sendJson(res, 404, { ok: false, error: 'not_found' })
+    return sendJson(res, 200, { ok: true })
   }
 
   function handleProxy(req, res, match, search) {
-    if (!isAuthed(req)) return sendText(res, 401, '401 未登录：请先访问 /login')
+    const account = currentAccount(req)
+    if (!account) return sendText(res, 401, '401 未登录：请先访问 /login')
 
     let hostId
     try {
@@ -468,6 +809,10 @@ export function createHttpServer({
     if (!tunnel.hasHost(hostId)) {
       writeLog(`[proxy] ${req.method} ${sanitizeLogValue(path)} -> ${hostId} 502 0B`)
       return sendText(res, 502, `502 主机不在线：${hostId}`)
+    }
+    if (tunnel.ownerOf(hostId) !== account.id) {
+      writeLog(`[proxy] ${req.method} ${sanitizeLogValue(path)} -> ${hostId} 403 跨账户`)
+      return sendText(res, 403, `403 无权访问该主机：${hostId}`)
     }
 
     try {
@@ -492,7 +837,7 @@ export function createHttpServer({
     }
   }
 
-  /** 浏览器 Upgrade（WebSocket 握手）：鉴权后交给 tunnel 开 upgrade 流。 */
+  /** 浏览器 Upgrade（WebSocket 握手）：鉴权 + 账户归属检查后交给 tunnel 开 upgrade 流。 */
   function handleUpgrade(req, socket, head) {
     // 原始 socket 的错误必须自己吞掉，否则会以未捕获 'error' 结束进程。
     socket.on('error', () => socket.destroy())
@@ -500,7 +845,8 @@ export function createHttpServer({
     const { pathname, search } = splitUrl(req.url)
     const match = /^\/h\/([^/]+)(\/.*)?$/.exec(pathname)
     if (!match) return rejectUpgrade(socket, 404, '404 未找到')
-    if (!isAuthed(req)) return rejectUpgrade(socket, 401, '401 未登录：请先访问 /login')
+    const account = currentAccount(req)
+    if (!account) return rejectUpgrade(socket, 401, '401 未登录：请先访问 /login')
 
     let hostId
     try {
@@ -512,6 +858,10 @@ export function createHttpServer({
     if (!tunnel.hasHost(hostId)) {
       writeLog(`[proxy] WS ${sanitizeLogValue(path)} -> ${hostId} 502 0B`)
       return rejectUpgrade(socket, 502, `502 主机不在线：${hostId}`)
+    }
+    if (tunnel.ownerOf(hostId) !== account.id) {
+      writeLog(`[proxy] WS ${sanitizeLogValue(path)} -> ${hostId} 403 跨账户`)
+      return rejectUpgrade(socket, 403, `403 无权访问该主机：${hostId}`)
     }
 
     try {
@@ -529,16 +879,22 @@ export function createHttpServer({
   }
 
   async function handleRequest(req, res) {
+    await ready
     const { pathname, search } = splitUrl(req.url)
 
     if (pathname === '/login') return handleLogin(req, res)
+    if (pathname === '/register') return handleRegister(req, res)
     if (pathname === '/logout') return handleLogout(req, res)
     if (pathname === '/api/login' || pathname === '/api/login/') return handleApiLogin(req, res)
-    if (pathname === '/' || pathname === '') {
-      return redirect(res, isAuthed(req) ? '/hosts' : '/login')
-    }
+    if (pathname === '/') return redirect(res, currentAccount(req) ? '/hosts' : '/login')
     if (pathname === '/hosts' || pathname === '/hosts/') return handleHosts(req, res)
+    if (pathname === '/account' || pathname === '/account/') return handleAccount(req, res)
     if (pathname === '/api/hosts' || pathname === '/api/hosts/') return handleApiHosts(req, res)
+    if (pathname === '/api/me' || pathname === '/api/me/') return handleApiMe(req, res)
+    if (pathname === '/api/tokens' || pathname === '/api/tokens/') return handleApiTokens(req, res)
+    if (pathname === '/api/tokens/revoke' || pathname === '/api/tokens/revoke/') {
+      return handleApiTokensRevoke(req, res)
+    }
     if (pathname === '/favicon.ico') {
       res.writeHead(204, { 'cache-control': 'no-store' })
       return res.end()
@@ -612,32 +968,64 @@ function closeHttpServer(server) {
 }
 
 /**
- * 组合 tunnel + HTTP(S)；start() 返回实际端口（支持 0）。
+ * 组合账户存储 + tunnel + HTTP(S)；start() 返回实际端口（支持 0）。
  *
- * `tls: { cert, key }`（PEM 文本）存在时用 node:https 建 server，否则 node:http。
+ * `dataDir` 为空时账户只存在内存里（测试/嵌入用）；生产入口 index.js 传入
+ * HUB_DATA_DIR。`tls: { cert, key }`（PEM 文本）存在时用 node:https 建 server。
  * `start({ tunnelPort: null })` 表示不监听 TCP 隧道端口：生产只需要 443 上的
  * `/agent` WSS，TCP 仅用于本地/兼容测试。
  */
 export function createHub({
   password = DEFAULT_PASSWORD,
   agentToken = DEFAULT_AGENT_TOKEN,
+  username = DEFAULT_USERNAME,
+  registerCode = undefined,
+  dataDir = null,
   secret = randomBytes(32),
   log = console.log,
   openTimeoutMs,
   tls = null,
 } = {}) {
-  const tunnel = new TunnelServer({ token: agentToken, log, openTimeoutMs })
-  const httpServer = createHttpServer({ password, agentToken, secret, tunnel, tls, log })
+  const accounts = new AccountStore({
+    dataDir,
+    bootstrapUsername: username,
+    bootstrapPassword: password,
+    bootstrapAgentToken: agentToken,
+    registerCode,
+    log,
+  })
+  const ready = accounts.init()
+  ready.catch(() => {})
+  const tunnel = new TunnelServer({
+    token: agentToken,
+    authenticate: rawToken => accounts.authenticateToken(rawToken),
+    log,
+    openTimeoutMs,
+  })
+  const httpServer = createHttpServer({
+    password,
+    agentToken,
+    secret,
+    tunnel,
+    tls,
+    log,
+    accounts,
+    username,
+    registerCode,
+  })
   const protocol = tls?.cert && tls?.key ? 'https' : 'http'
   let started = false
 
   return {
     httpServer,
     tunnel,
+    accounts,
+    dataDir,
     protocol,
-    listHosts: () => tunnel.listHosts(),
+    listHosts: options => tunnel.listHosts(options),
     async start({ httpPort = DEFAULT_HTTP_PORT, tunnelPort = DEFAULT_TUNNEL_PORT, host = '0.0.0.0' } = {}) {
       if (started) throw new Error('hub 已经启动')
+      await ready
       // tunnelPort === null / false：不监听裸 TCP；0 交给系统分配（测试用）。
       const listenTcp = tunnelPort !== null && tunnelPort !== false
       const tunnelAddress = listenTcp ? await tunnel.listen(tunnelPort, host) : null
@@ -661,6 +1049,7 @@ export function createHub({
       await Promise.all([
         closeHttpServer(httpServer),
         tunnel.close(),
+        accounts.flush(),
       ])
     },
   }

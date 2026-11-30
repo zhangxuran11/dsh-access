@@ -27,11 +27,30 @@ node index.js
 | --- | --- | --- |
 | `HUB_HOST` | `0.0.0.0` | 监听地址 |
 | `HUB_HTTP_PORT` | `8787` | 客户端 HTTP(S) 端口 |
-| `HUB_PASSWORD` | `dsh-dev` | 客户端登录密码 |
-| `HUB_AGENT_TOKEN` | `dev-agent-token` | connector 的 bearer token（WS 握手与 HELLO 双重校验） |
+| `HUB_PASSWORD` | `dsh-dev` | 引导账户密码（首次启动创建 `HUB_USERNAME` 账户）；旧登录接口也用它做兼容 |
+| `HUB_USERNAME` | `admin` | 引导账户用户名 |
+| `HUB_REGISTER_CODE` | 等于 `HUB_PASSWORD` | 网页注册邀请码；设为空字符串表示关闭注册 |
+| `HUB_DATA_DIR` | `/opt/dsh-access-hub/data` | 账户数据目录（`accounts.json`），需要可写 |
+| `HUB_AGENT_TOKEN` | `dev-agent-token` | 兼容旧 connector 的全局 token，绑定到引导账户；新 connector 建议用账户页生成的 token |
 | `HUB_SECRET` | 随机 | 会话 cookie 签名密钥 |
 | `HUB_TLS_CERT` / `HUB_TLS_KEY` | 无 | 同时配置时用 `node:https` 终止 TLS；只配置一个会启动报错 |
 | `HUB_TUNNEL_PORT` | 无 TLS 时 `8788`，有 TLS 时不监听 | 兼容用的裸 TCP 隧道；`0` 表示明确关闭 |
+
+## 账户与连接 token
+
+- `GET /register`：用户名 + 密码 + 邀请码注册；成功后直接登录并跳到 `/account`。
+- `GET /login` / `POST /login`、`POST /api/login`：用户名 + 密码；旧 App 只发
+  `{ password }` 时回退到引导账户。
+- `GET /account`：账户页（列出/生成/撤销连接 token；明文只显示一次）。
+- `GET /api/me`、`GET|POST /api/tokens`、`POST /api/tokens/revoke`。
+- connector 用 `Authorization: Bearer dsh_...` 连 `/agent`；hub 按 sha256 找到
+  账户，并把 host 记在该账户名下。`/api/hosts`、`/hosts` 只返回本账户主机，
+  `/h/<hostId>/...` 对非本账户主机返回 403。
+- 数据文件：`<HUB_DATA_DIR>/accounts.json`，结构
+  `{ accounts: [{ id, username, salt, hash, createdAt, tokens: [...] }] }`。
+  密码 scrypt（N=16384,r=8,p=1），token 只存 sha256；写入走临时文件 + rename。
+
+## 测试与验收
 
 测试：`npm test`（`node --test --experimental-test-isolation=none`）。
 
@@ -39,6 +58,14 @@ node index.js
 
 ```bash
 node scripts/e2e-ws.mjs
+```
+
+账户 + token 端到端（先起一个临时 data 目录的 hub）：
+
+```bash
+HUB_HTTP_PORT=18789 HUB_TUNNEL_PORT=0 HUB_PASSWORD=admin-pass \
+HUB_REGISTER_CODE=invite-e2e HUB_DATA_DIR=$(mktemp -d) node hub/index.js
+E2E_BASE=http://127.0.0.1:18789 E2E_INVITE=invite-e2e node hub/scripts/e2e-accounts.mjs
 ```
 
 ## 职责

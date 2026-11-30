@@ -148,6 +148,7 @@ function cleanName(value, fallback) {
 export class TunnelServer {
   #server
   #token
+  #authenticate
   #log
   #openTimeoutMs
   #hosts = new Map()
@@ -157,8 +158,22 @@ export class TunnelServer {
   #nextStreamId = 1
   #listening = false
 
-  constructor({ token = 'dev-agent-token', log = console.log, openTimeoutMs = DEFAULT_OPEN_TIMEOUT_MS } = {}) {
+  /**
+   * @param {object} [options]
+   * @param {string} [options.token] 旧式全局 agent token（未提供 authenticate 时使用）
+   * @param {(token: string) => ({ accountId: string|null }|null)} [options.authenticate]
+   *   按 token 找账户；返回 null 表示鉴权失败。由 server.js 接到 AccountStore。
+   */
+  constructor({
+    token = 'dev-agent-token',
+    authenticate,
+    log = console.log,
+    openTimeoutMs = DEFAULT_OPEN_TIMEOUT_MS,
+  } = {}) {
     this.#token = String(token)
+    this.#authenticate = typeof authenticate === 'function'
+      ? authenticate
+      : raw => (safeEqual(String(raw), this.#token) ? { accountId: null } : null)
     this.#log = typeof log === 'function' ? log : console.log
     this.#openTimeoutMs = openTimeoutMs
     this.#server = createServer(socket => this.accept(createTcpLink(socket)))
@@ -194,10 +209,19 @@ export class TunnelServer {
     return Boolean(agent && !agent.closed)
   }
 
-  /** 在线 host 列表（给 /hosts 页面用）。 */
-  listHosts() {
+  /** 在线 host 的所属账户；host 不在线返回 null。 */
+  ownerOf(hostId) {
+    const agent = this.#hosts.get(hostId)
+    return agent && !agent.closed ? (agent.accountId ?? null) : null
+  }
+
+  /**
+   * 在线 host 列表（给 /hosts 页面与 /api/hosts 用）。
+   * 传 `accountId` 时只返回该账户的主机；不传则返回全部（进程内管理用途）。
+   */
+  listHosts({ accountId } = {}) {
     return [...this.#hosts.values()]
-      .filter(agent => !agent.closed)
+      .filter(agent => !agent.closed && (accountId === undefined || agent.accountId === accountId))
       .map(agent => ({
         hostId: agent.hostId,
         name: agent.name,
@@ -400,7 +424,7 @@ export class TunnelServer {
   /**
    * 接受一条 agent 连接（TCP 或已握手的 WSS），并开始等 HELLO。
    * @param {object} link 实现 link.js 里 AgentLink 接口的连接
-   * @param {{transport?: 'tcp'|'ws', transportHostId?: string}} [meta]
+   * @param {{transport?: 'tcp'|'ws', transportHostId?: string, accountId?: string|null}} [meta]
    */
   accept(link, meta = {}) {
     if (!link) throw new Error('accept 需要连接')
@@ -412,6 +436,8 @@ export class TunnelServer {
       transport: meta.transport ?? 'tcp',
       /** WS 握手头里带来的 hostId，仅供日志对照；权威值仍以 HELLO 为准。 */
       transportHostId: meta.transportHostId ?? null,
+      /** 握手阶段（WS Bearer / TCP HELLO token）已确认的账户；HELLO 里会再校验一次。 */
+      accountId: meta.accountId ?? null,
       decoder: new FrameDecoder(),
       hostId: null,
       name: null,
@@ -509,7 +535,12 @@ export class TunnelServer {
       this.#retire(agent, 'bad_hello', { notify: true })
       return
     }
-    if (typeof hello.token !== 'string' || !safeEqual(hello.token, this.#token)) {
+    if (typeof hello.token !== 'string') {
+      this.#retire(agent, 'auth_failed', { notify: true })
+      return
+    }
+    const auth = this.#authenticate(hello.token)
+    if (!auth || (agent.accountId && auth.accountId !== agent.accountId)) {
       this.#retire(agent, 'auth_failed', { notify: true })
       return
     }
@@ -518,9 +549,19 @@ export class TunnelServer {
       return
     }
 
+    // hostId 全局唯一：别的账户已占用时不抢占，直接拒绝这条连接
+    // （同账户重连仍按旧行为替换）。
+    const existing = this.#hosts.get(hello.hostId)
+    if (existing && existing !== agent && existing.accountId !== auth.accountId) {
+      this.#log(`[tunnel] 拒绝 agent 连接 hostId=${hello.hostId}：已被其他账户占用`)
+      this.#retire(agent, 'host_id_taken', { notify: true })
+      return
+    }
+
     agent.hostId = hello.hostId
     agent.name = cleanName(hello.name, hello.hostId)
     agent.connectedAt = new Date().toISOString()
+    agent.accountId = auth.accountId ?? null
     agent.hello = true
     clearTimeout(agent.handshakeTimer)
     agent.handshakeTimer = null

@@ -2,12 +2,12 @@
  * `/agent` 的 WebSocket 服务端入口：握手鉴权 → 101 → 把连接交给 TunnelServer。
  *
  * 握手阶段校验（失败一律 401 并断开，不进入 mux 协议）：
- * - `Authorization: Bearer <HUB_AGENT_TOKEN>`（常量时间比较）
+ * - `Authorization: Bearer <账户 token>`（由 AccountStore 按 sha256 查账户）
  * - `X-DSH-Host-Id` 符合 hostId 格式
  *
  * 注意：握手鉴权通过后 **HELLO 仍然必需**。HELLO 里的 hostId/name/version 才是
- * 权威登记信息，token 会在 HELLO 里再校验一次；这样 WS 只是换了传输层，mux
- * 协议（contracts/v1/mux-mvp.md）本身不变。
+ * 权威登记信息，token 会在 HELLO 里再校验一次（且必须解析到同一个账户）；这样
+ * WS 只是换了传输层，mux 协议（contracts/v1/mux-mvp.md）本身不变。
  */
 import { STATUS_CODES } from 'node:http'
 
@@ -64,14 +64,25 @@ function validateHandshake(req) {
  * 创建 `/agent` 的 upgrade 处理器。
  * @param {object} options
  * @param {import('./tunnel.js').TunnelServer} options.tunnel
- * @param {string} options.token agent token
+ * @param {(token: string) => ({ accountId: string|null }|null)} [options.authenticate]
+ *   按 Bearer token 找账户；返回 null 表示无效。优先于 `token`。
+ * @param {string} [options.token] 旧式全局 agent token（未提供 authenticate 时使用）
  * @param {(message: string) => void} [options.log]
  * @param {number} [options.maxMessageBytes]
  * @returns {(req: import('node:http').IncomingMessage, socket: import('node:net').Socket, head: Buffer) => void}
  */
-export function createAgentWsHandler({ tunnel, token, log = () => {}, maxMessageBytes = MAX_MESSAGE_BYTES } = {}) {
+export function createAgentWsHandler({
+  tunnel,
+  authenticate,
+  token,
+  log = () => {},
+  maxMessageBytes = MAX_MESSAGE_BYTES,
+} = {}) {
   if (!tunnel) throw new Error('createAgentWsHandler 需要 tunnel')
-  const expectedToken = String(token)
+  const expectedToken = token === undefined ? null : String(token)
+  const check = typeof authenticate === 'function'
+    ? authenticate
+    : raw => (safeEqual(String(raw), expectedToken ?? '') ? { accountId: null } : null)
 
   return function handleAgentUpgrade(req, socket, head) {
     // 原始 socket 的错误必须自己吞掉，否则会以未捕获 'error' 结束进程。
@@ -85,8 +96,9 @@ export function createAgentWsHandler({ tunnel, token, log = () => {}, maxMessage
 
     const authorization = typeof req.headers.authorization === 'string' ? req.headers.authorization : ''
     const bearer = BEARER_PATTERN.exec(authorization)?.[1]
-    if (!bearer || !safeEqual(bearer, expectedToken)) {
-      log('[ws] 拒绝 /agent：token 不匹配')
+    const auth = bearer ? check(bearer) : null
+    if (!auth) {
+      log('[ws] 拒绝 /agent：token 无效')
       return rejectHandshake(socket, 401, '401 agent token 无效')
     }
 
@@ -114,6 +126,10 @@ export function createAgentWsHandler({ tunnel, token, log = () => {}, maxMessage
 
     const connection = new WsConnection(socket, { head, maxMessageBytes, log })
     log(`[ws] /agent 握手完成 hostId=${hostId}，等待 HELLO`)
-    tunnel.accept(connection, { transport: 'ws', transportHostId: hostId })
+    tunnel.accept(connection, {
+      transport: 'ws',
+      transportHostId: hostId,
+      accountId: auth.accountId ?? null,
+    })
   }
 }
