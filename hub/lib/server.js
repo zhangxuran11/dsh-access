@@ -99,34 +99,91 @@ function unauthorizedPage() {
 }
 
 function hostsPage(hosts) {
-  const items = hosts.map(host => `
-      <li class="host">
-        <div>
-          <div class="host-name">${escapeHtml(host.name)}</div>
-          <div class="host-meta">
-            <code>${escapeHtml(host.hostId)}</code>
-            <span>连接于 <time datetime="${escapeHtml(host.connectedAt)}">${escapeHtml(host.connectedAt)}</time></span>
-          </div>
+  // 首屏用服务端渲染（无 JS 也能看，且便于测试断言），JS 之后按 /api/hosts 热更新。
+  const initialItems = hosts.map(host => `
+    <li class="host">
+      <div>
+        <div class="host-name">${escapeHtml(host.name || host.hostId)}</div>
+        <div class="host-meta">
+          <code>${escapeHtml(host.hostId)}</code>
+          <span>连接于 ${escapeHtml(host.connectedAt)}</span>
         </div>
-        <a class="button" href="/h/${encodeURIComponent(host.hostId)}/">打开</a>
-      </li>`).join('')
+      </div>
+      <a class="button" href="/h/${encodeURIComponent(host.hostId)}/" target="_blank" rel="noopener">打开</a>
+    </li>`).join('')
 
-  const content = hosts.length > 0
-    ? `<ul class="hosts">${items}</ul>`
-    : '<p class="empty">当前没有在线主机。请先启动 connector，并让它连接到 hub 的隧道端口。</p>'
-
-  return page('在线主机', `
-<main>
+  const content = `
   <div class="top">
     <div>
       <p class="eyebrow">DSH Access</p>
       <h1>在线主机</h1>
-      <p class="sub">共 ${hosts.length} 台在线。</p>
+      <p class="sub" id="summary">共 ${hosts.length} 台在线。</p>
     </div>
-    <a class="button ghost" href="/hosts">刷新</a>
+    <div class="actions">
+      <button class="button ghost" id="refresh" type="button">刷新</button>
+      <a class="button ghost" href="/logout">退出</a>
+    </div>
   </div>
-  ${content}
-</main>`)
+  <ul class="hosts" id="hosts">${initialItems}</ul>
+  <p class="empty" id="empty" hidden>当前没有在线主机。请先启动 connector，并让它连接到 hub。</p>
+  <script>
+    const list = document.getElementById('hosts')
+    const empty = document.getElementById('empty')
+    const summary = document.getElementById('summary')
+
+    /** 把一台主机渲染成卡片；全部用 textContent，避免注入。 */
+    function card(host) {
+      const li = document.createElement('li')
+      li.className = 'host'
+
+      const left = document.createElement('div')
+      const name = document.createElement('div')
+      name.className = 'host-name'
+      name.textContent = host.name || host.hostId
+      const meta = document.createElement('div')
+      meta.className = 'host-meta'
+      const code = document.createElement('code')
+      code.textContent = host.hostId
+      const when = document.createElement('span')
+      when.textContent = '连接于 ' + new Date(host.connectedAt).toLocaleString()
+      meta.append(code, when)
+      left.append(name, meta)
+
+      const open = document.createElement('a')
+      open.className = 'button'
+      open.href = '/h/' + encodeURIComponent(host.hostId) + '/'
+      open.textContent = '打开'
+      open.target = '_blank'
+      open.rel = 'noopener'
+
+      li.append(left, open)
+      return li
+    }
+
+    function render(hosts) {
+      summary.textContent = '共 ' + hosts.length + ' 台在线。'
+      empty.hidden = hosts.length > 0
+      list.replaceChildren(...hosts.map(card))
+    }
+
+    /** 拉一次 /api/hosts；401 说明会话过期，回登录页。 */
+    async function refresh() {
+      try {
+        const res = await fetch('/api/hosts', { headers: { accept: 'application/json' } })
+        if (res.status === 401) { location.href = '/login'; return }
+        const data = await res.json()
+        render(Array.isArray(data.hosts) ? data.hosts : [])
+      } catch {
+        summary.textContent = '刷新失败，稍后自动重试。'
+      }
+    }
+
+    document.getElementById('refresh').addEventListener('click', refresh)
+    refresh()
+    setInterval(refresh, 5000)
+  </script>`
+
+  return page('在线主机', `<main>${content}</main>`)
 }
 
 function sendHtml(res, status, body) {
@@ -374,6 +431,16 @@ export function createHttpServer({
     return sendJson(res, 200, { ok: true }, { 'set-cookie': sessionCookieHeader() })
   }
 
+  /** 退出：清掉会话 cookie 回登录页。 */
+  function handleLogout(req, res) {
+    res.writeHead(303, {
+      location: '/login',
+      'set-cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+      'cache-control': 'no-store',
+    })
+    res.end()
+  }
+
   function handleHosts(req, res) {
     if (!isAuthed(req)) return sendHtml(res, 401, unauthorizedPage())
     return sendHtml(res, 200, hostsPage(tunnel.listHosts()))
@@ -465,6 +532,7 @@ export function createHttpServer({
     const { pathname, search } = splitUrl(req.url)
 
     if (pathname === '/login') return handleLogin(req, res)
+    if (pathname === '/logout') return handleLogout(req, res)
     if (pathname === '/api/login' || pathname === '/api/login/') return handleApiLogin(req, res)
     if (pathname === '/' || pathname === '') {
       return redirect(res, isAuthed(req) ? '/hosts' : '/login')
