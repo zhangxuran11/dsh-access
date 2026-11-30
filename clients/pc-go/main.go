@@ -11,6 +11,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -152,6 +153,8 @@ func loadConfig() (Config, string, error) {
 	if err != nil {
 		return cfg, path, err
 	}
+	// 兼容 Windows 记事本/PowerShell 写入的 UTF-8 BOM。
+	data = bytes.TrimPrefix(data, []byte{0xEF, 0xBB, 0xBF})
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return cfg, path, fmt.Errorf("%s 不是合法 JSON: %w", path, err)
 	}
