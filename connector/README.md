@@ -1,7 +1,7 @@
-# dsh-access-connector（骨架）
+# dsh-access-connector
 
-> 本目录当前是 M0 骨架，**不是**最终形态：`docs/仓库结构.md` 规划它在远程仓库建好后作为 `connector/` 子模块接入。
-> 拆分前先在顶层开发（`git subtree split -P connector` 可带历史迁出），拆分步骤见 `docs/仓库结构.md` §3、§7。
+> 发布镜像：[zhangxuran11/dsh-access-connector](https://github.com/zhangxuran11/dsh-access-connector)（由本目录 subtree 生成，**请勿直接改镜像**）。
+> 源码、issue 与安装文档在 monorepo：[zhangxuran11/dsh-access](https://github.com/zhangxuran11/dsh-access)。发布流程见 `docs/仓库结构.md` §3。
 
 ## 状态
 
@@ -32,6 +32,8 @@ connector/
 ├─ locale/{en,zh}.json # meta.title / meta.description / meta.detail
 ├─ docs/DETAIL.md      # 插件详情页
 ├─ docs/HOST-CHECK.md  # 宿主自检说明
+├─ INSTALL.md          # 安装 / 升级 / 卸载
+├─ scripts/install.mjs # 安装脚本：定位 dsh/pnpm、安装并核对清单
 ├─ scripts/host-check.ps1  # 多网卡/防火墙/IPv6 自检
 ├─ scripts/m1-smoke.mjs    # M1 端到端冒烟（10 项）
 └─ icon.svg
@@ -58,7 +60,21 @@ DSH bundle（Host 插件），把一台 DSH 安全地暴露给客户端：
 - fleet 网关：[../docs/fleet网关.md](../docs/fleet网关.md)
 - 仓库结构：[../docs/仓库结构.md](../docs/仓库结构.md)
 
-## 本地安装（隔离 profile，不碰桌面 GUI）
+## 安装
+
+正式安装见 [INSTALL.md](INSTALL.md)，推荐直接从仓库装：
+
+```sh
+# 一行装（公开仓库无需凭据，目标机需要 git）
+dsh plugin --profile web add "github:zhangxuran11/dsh-access#path:/connector"
+
+# 脚本装（自动定位 dsh / pnpm，装完核对 profile 清单）
+node connector/scripts/install.mjs --profile web
+```
+
+离线或目标机没有 git 时用 tarball，见 INSTALL.md 方式三。
+
+本地开发用目录 link（隔离 profile，不碰桌面 GUI）：
 
 ```powershell
 $env:DSH_HOME = "E:\projects\dsh-access\.tmp\dsh-home-lead"

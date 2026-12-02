@@ -1,4 +1,4 @@
-﻿# dsh-access
+# dsh-access
 
 面向 DeepSeek Harness（dsh）的**远程接入方案**：多台 DSH 通过连接插件注册到公网 hub，客户端登录账号后管理并连接自己名下的所有 DSH。
 
@@ -13,7 +13,7 @@
 | 仓库 | 角色 | 状态 |
 |---|---|---|
 | **`dsh-access`**（本仓库） | 顶层方案：需求、架构、契约、部署、子模块索引 | 文档阶段 |
-| **`dsh-access-connector`** | DSH 连接插件：客户端监听、配对、设备凭证、出站连接 hub | 规划中，未建远程 |
+| **`dsh-access-connector`** | DSH 连接插件：客户端监听、配对、设备凭证、出站连接 hub | **发布镜像**（subtree 生成，源在 `connector/`） |
 | **`dsh-access-hub`** | 公网服务端：账号、主机目录、票据、edge 路由、推送适配 | 规划中，未建远程 |
 | **`dsh-access-harmony`** | 鸿蒙 App：登录、主机列表、ArkWeb 壳、原生审批卡、Push Kit | 规划中，未建远程 |
 | **`dsh-access-windows`** | Windows 客户端：Tauri 2 + WebView2、托盘/通知、DPAPI、自动更新 | 规划中，未建远程 |
@@ -28,14 +28,14 @@ dsh-access/
 ├─ docs/                       # 方案文档
 ├─ contracts/                  # 契约单一来源（v1/）
 ├─ deploy/                     # Ubuntu 部署计划（ubuntu.md）
-├─ connector/                  # M0 骨架；将来拆为 dsh-access-connector 子模块
+├─ connector/                  # 源码；由 scripts/release-connector.mjs 发布到镜像仓库
 ├─ hub/                        # 占位 -> 将来 dsh-access-hub 子模块
 └─ clients/
    ├─ harmony/                 # 占位 -> 将来 dsh-access-harmony 子模块
    └─ windows/                 # 占位 -> 将来 dsh-access-windows 子模块
 ```
 
-`hub/`、`clients/harmony/`、`clients/windows/` 目前只有占位 README；`connector/` 已有 M0 骨架（先在顶层开发，远程仓库建好后用 `git subtree split -P connector` 带历史迁出）。**执行 `git submodule add` 前必须先删除对应占位 README**（submodule 要求空目录），或先 clone 内容再接入；详见 [仓库结构](docs/仓库结构.md)。
+`hub/`、`clients/harmony/`、`clients/windows/` 目前只有占位 README；`connector/` 以本仓库为唯一源，用 subtree 发布到 `dsh-access-connector` 镜像仓库（`node scripts/release-connector.mjs`），镜像只读、不接收改动。`hub/` 与两个客户端将来若拆仓，再决定用镜像还是 submodule；详见 [仓库结构](docs/仓库结构.md)。
 
 ## 四类组件职责
 
