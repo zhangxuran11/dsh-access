@@ -89,25 +89,51 @@ wss://<hub>/agent                                connector 出站 WebSocket（Be
 2. DSH 设置 → **DSH Access** → 填 hub 主机、端口 443、token，保存并连接；
 3. hub 的 `/hosts` 里应看到该主机在线。
 
-## 部署到服务器
+## 部署到服务器（systemd）
 
-systemd、TLS 两种方案、防火墙、备份、升级回滚见 [deploy/hub.md](../deploy/hub.md)；
-单元模板 [deploy/dsh-access-hub.service](../deploy/dsh-access-hub.service)、
-环境模板 [deploy/hub.env.example](../deploy/hub.env.example)。
-
-开机自启（unit 已带 `WantedBy=multi-user.target`）：
+### 一条命令开机自启（npm 全局安装后）
 
 ```sh
-sudo cp deploy/dsh-access-hub.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now dsh-access-hub   # 开机自启 + 立即启动
-systemctl is-enabled dsh-access-hub          # enabled
-systemctl is-active dsh-access-hub           # active
-journalctl -u dsh-access-hub -b              # 本次开机日志
+sudo npm i -g @sunshine-star/dsh-access-hub
+sudo dsh-access-hub install-service --port 443 \
+  --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \
+  --tls-key /etc/letsencrypt/live/<domain>/privkey.pem
 ```
 
-`enable` 管机器重启，unit 里的 `Restart=always` 管进程崩溃后自动拉起；改过 unit 或 env 后
-`sudo systemctl daemon-reload && sudo systemctl restart dsh-access-hub`。
+它会：
+
+- 生成 `/etc/dsh-access-hub/hub.env`（600，随机初始密码与 `HUB_SECRET`）
+- 写 `/etc/systemd/system/dsh-access-hub.service`
+- `systemctl daemon-reload && systemctl enable --now dsh-access-hub`
+- 打印首次登录的账号/密码（只显示一次，请立即保存）
+
+常用选项：
+
+| 选项 | 说明 |
+|---|---|
+| `--user <name>` | 运行服务的用户；默认取 `sudo` 的调用者（root 直接跑时必须给） |
+| `--data-dir <dir>` | 数据目录，默认 `/var/lib/dsh-access-hub` |
+| `--host` / `--port` | 监听地址与端口，默认 `0.0.0.0` / `8787`，生产可 `443` |
+| `--unit-path` / `--env-path` | 覆盖 unit / env 路径 |
+| `--no-start` | 只设开机自启，不现在启动 |
+| `--force` | 覆盖已存在的 unit/env（数据目录不动） |
+| `--dry-run` | 只打印将要写入的内容与命令 |
+
+移除：
+
+```sh
+sudo dsh-access-hub uninstall-service          # 停用并删 unit，保留 env 与数据
+sudo dsh-access-hub uninstall-service --purge  # 连 env 一起删（数据目录仍保留）
+```
+
+> 纯 `npm i -g` **不会**自动写 systemd——安装包不等于授权修改系统服务，而且在非 root、
+> 非 systemd、CI 环境里静默写 unit 会出问题。装完跑一次 `install-service` 即可。
+
+### 手工安装 / 源码部署
+
+systemd 手工步骤、TLS 两种方案、防火墙、备份、升级回滚见 [deploy/hub.md](../deploy/hub.md)；
+单元模板 [deploy/dsh-access-hub.service](../deploy/dsh-access-hub.service)、
+环境模板 [deploy/hub.env.example](../deploy/hub.env.example)。
 
 ## 测试
 

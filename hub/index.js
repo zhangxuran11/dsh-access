@@ -14,7 +14,8 @@
  */
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
+import { userInfo } from 'node:os'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 
 import {
   createHub,
@@ -24,6 +25,16 @@ import {
   DEFAULT_TUNNEL_PORT,
   DEFAULT_USERNAME,
 } from './lib/server.js'
+import {
+  DEFAULT_ENV_PATH,
+  DEFAULT_SERVICE_DATA_DIR,
+  DEFAULT_UNIT_PATH,
+  installService,
+  isRoot,
+  renderUnit,
+  uninstallService,
+  UNIT_NAME,
+} from './lib/service.js'
 
 /** 包版本，`--version` 用。 */
 export const VERSION = JSON.parse(
@@ -52,6 +63,9 @@ const USAGE = `dsh-access-hub ${VERSION}
 用法:
   dsh-access-hub [选项]
   npx -y dsh-access-hub [选项]
+  sudo dsh-access-hub install-service [选项]     # 安装 systemd 服务并开机自启
+  sudo dsh-access-hub uninstall-service [--purge]
+  dsh-access-hub print-unit                      # 只打印 unit，不写文件
 
 选项（也可以直接用同名环境变量）:
   --host <addr>           HUB_HOST，默认 0.0.0.0
@@ -67,10 +81,20 @@ const USAGE = `dsh-access-hub ${VERSION}
   -v, --version           打印版本
   -h, --help              打印帮助
 
+install-service 额外选项:
+  --user <name>           运行服务的用户，默认取 sudo 的调用者
+  --unit-path <path>      unit 路径，默认 ${DEFAULT_UNIT_PATH}
+  --env-path <path>       env 路径，默认 ${DEFAULT_ENV_PATH}
+  --data-dir <dir>        默认 ${DEFAULT_SERVICE_DATA_DIR}
+  --no-start             只 enable（开机自启），不现在启动
+  --force                覆盖已存在的 unit/env
+  --dry-run              只打印将写入的内容与命令
+
 示例:
   dsh-access-hub --port 8787 --data-dir ./data --password change-me
-  dsh-access-hub --port 443 --tls-cert /etc/letsencrypt/live/hub/fullchain.pem \\
-    --tls-key /etc/letsencrypt/live/hub/privkey.pem --data-dir /var/lib/dsh-access-hub
+  sudo dsh-access-hub install-service --port 443 \\
+    --tls-cert /etc/letsencrypt/live/hub/fullchain.pem \\
+    --tls-key /etc/letsencrypt/live/hub/privkey.pem
 `
 
 /**
@@ -164,6 +188,99 @@ function displayHost(host) {
   return host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host
 }
 
+/** 解析 install-service / uninstall-service / print-unit 的参数。 */
+export function parseServiceArgs(argv) {
+  const opts = {}
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
+    const eq = arg.indexOf('=')
+    const flag = eq === -1 ? arg : arg.slice(0, eq)
+    const inline = eq === -1 ? undefined : arg.slice(eq + 1)
+    const value = () => {
+      if (inline !== undefined) return inline
+      const next = argv[++i]
+      if (next === undefined) throw new Error(`${flag} 缺少值`)
+      return next
+    }
+    switch (flag) {
+      case '--port': opts.port = Number(value()); break
+      case '--host': opts.host = value(); break
+      case '--data-dir': opts.dataDir = value(); break
+      case '--user': opts.user = value(); break
+      case '--username': opts.username = value(); break
+      case '--password': opts.password = value(); break
+      case '--secret': opts.secret = value(); break
+      case '--tls-cert': opts.tlsCert = value(); break
+      case '--tls-key': opts.tlsKey = value(); break
+      case '--unit-path': opts.unitPath = value(); break
+      case '--env-path': opts.envPath = value(); break
+      case '--no-start': opts.noStart = true; break
+      case '--force': opts.force = true; break
+      case '--purge': opts.purge = true; break
+      case '--dry-run': opts.dryRun = true; break
+      case '-h': case '--help': opts.help = true; break
+      default: throw new Error(`未知参数 ${flag}；用 --help 查看用法`)
+    }
+  }
+  return opts
+}
+
+/**
+ * 运行 systemd 管理子命令。
+ * @param {'install-service'|'uninstall-service'|'print-unit'} command
+ * @param {string[]} argv
+ * @returns {number} 退出码。
+ */
+function runServiceCommand(command, argv) {
+  const opts = parseServiceArgs(argv)
+  if (opts.help) {
+    process.stdout.write(USAGE)
+    return 0
+  }
+  const entry = fileURLToPath(import.meta.url)
+  const node = process.execPath
+  const user = opts.user ?? process.env.SUDO_USER ?? (isRoot() ? undefined : userInfo().username)
+  const dataDir = opts.dataDir ?? DEFAULT_SERVICE_DATA_DIR
+  const port = opts.port ?? DEFAULT_HTTP_PORT
+  const host = opts.host ?? '0.0.0.0'
+  const unitPath = opts.unitPath ?? DEFAULT_UNIT_PATH
+  const envPath = opts.envPath ?? DEFAULT_ENV_PATH
+
+  if (command === 'print-unit') {
+    process.stdout.write(renderUnit({ node, entry, user: user ?? 'dsh-access', envFile: envPath, dataDir, port }))
+    return 0
+  }
+  if (command === 'uninstall-service') {
+    uninstallService({ unitPath, envPath, purge: opts.purge === true, dryRun: opts.dryRun === true })
+    return 0
+  }
+
+  if (!user) throw new Error('以 root 运行时需要 --user <运行服务的用户>')
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`端口无效: ${opts.port}`)
+  installService({
+    node,
+    entry,
+    user,
+    port,
+    host,
+    dataDir,
+    username: opts.username,
+    password: opts.password,
+    secret: opts.secret,
+    tlsCert: opts.tlsCert,
+    tlsKey: opts.tlsKey,
+    unitPath,
+    envPath,
+    noStart: opts.noStart === true,
+    force: opts.force === true,
+    dryRun: opts.dryRun === true,
+  })
+  return 0
+}
+
+/** 内置子命令集合；其余参数走普通启动。 */
+const SERVICE_COMMANDS = new Set(['install-service', 'uninstall-service', 'print-unit'])
+
 export async function main(env = process.env) {
   const config = readConfig(env)
   const hub = createHub({
@@ -227,19 +344,24 @@ export async function main(env = process.env) {
 const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isMain) {
   try {
-    const cli = parseCli(process.argv.slice(2))
-    if (cli.help) {
-      process.stdout.write(USAGE)
-      process.exit(0)
+    const argv = process.argv.slice(2)
+    if (SERVICE_COMMANDS.has(argv[0])) {
+      process.exitCode = runServiceCommand(argv[0], argv.slice(1))
+    } else {
+      const cli = parseCli(argv)
+      if (cli.help) {
+        process.stdout.write(USAGE)
+        process.exit(0)
+      }
+      if (cli.version) {
+        process.stdout.write(`${VERSION}\n`)
+        process.exit(0)
+      }
+      main({ ...process.env, ...cli.env }).catch(error => {
+        console.error(`[hub] 启动失败: ${error.stack ?? error.message}`)
+        process.exit(1)
+      })
     }
-    if (cli.version) {
-      process.stdout.write(`${VERSION}\n`)
-      process.exit(0)
-    }
-    main({ ...process.env, ...cli.env }).catch(error => {
-      console.error(`[hub] 启动失败: ${error.stack ?? error.message}`)
-      process.exit(1)
-    })
   } catch (error) {
     console.error(`[hub] ${error.message}`)
     process.exit(2)

@@ -121,6 +121,20 @@ EOF
 
 ## 5. systemd 与开机自启
 
+### 一条命令（npm 全局安装）
+
+```sh
+sudo npm i -g @sunshine-star/dsh-access-hub
+sudo dsh-access-hub install-service --port 443 \
+  --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \
+  --tls-key /etc/letsencrypt/live/<domain>/privkey.pem
+```
+
+生成 env（600，随机密码 + `HUB_SECRET`）、写 unit、`enable --now`，并打印首次登录账号密码。
+`--dry-run` 先看内容；`--user` 指定运行用户；`uninstall-service [--purge]` 移除。
+
+### 手工安装（源码部署或自定义路径）
+
 安装 [dsh-access-hub.service](dsh-access-hub.service)：
 
 ```sh
