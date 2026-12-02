@@ -3,7 +3,8 @@
 connector 是一个标准 DSH bundle。安装 = 让目标 profile 的 `dsh.profile.bundles` 里多一行，
 DSH 下次启动时加载它。**直接从 GitHub 仓库安装**是一等路径，tarball 只作为离线退路。
 
-仓库：<https://github.com/zhangxuran11/dsh-access>（公开）
+- 源码与 issue：<https://github.com/zhangxuran11/dsh-access>（monorepo）
+- 安装用镜像：<https://github.com/zhangxuran11/dsh-access-connector>（subtree 生成，只读）
 
 ## 前置条件
 
@@ -11,27 +12,25 @@ DSH 下次启动时加载它。**直接从 GitHub 仓库安装**是一等路径�
 |---|---|
 | DSH | `0.2.2-rc.5` 及以上（`engines.dsh` 是 `>=0.2.2-rc.5 <0.3.0`） |
 | pnpm | 插件管理用 pnpm 执行安装；没有全局 pnpm 时用 DSH 自带的那份（脚本会自动找） |
-| git | pnpm 解析 `#path:` 子目录会用 git；tarball 方式不需要 |
+| git | pnpm 解析 git spec 时会调用 git（`ls-remote`）；tarball 方式不需要 |
 | profile | 建议用随附的 `web` 或 `desktop`；自定义名字首次初始化只含 `dsh-base` |
 
 ## 方式一：从 GitHub 安装（推荐）
 
 ```sh
-dsh plugin --profile web add "github:zhangxuran11/dsh-access#path:/connector"
+dsh plugin --profile web add github:zhangxuran11/dsh-access-connector
 ```
 
-- GitHub 上是公开仓库，pnpm 走 HTTPS，**不需要 SSH key、部署公钥或账号**。
-- `#path:/connector` 是 pnpm 的“从仓库子目录安装”语法：connector 在 monorepo 里，不是仓库根。
+- 独立镜像仓库，包在**仓库根**，所以不带 `#path:` 后缀。
+- 公开仓库：不需要 SSH key、部署公钥或账号；但目标机要装 git（pnpm 11 解析 git spec 会先
+  `git ls-remote`）。
 - 安装后 profile 的 `package.json` 会记录这条 spec，`dsh.profile.bundles` 里出现
   `dsh-access-connector`；下次 `dsh --profile web` 启动时加载。
-- **固定版本**（可复现）：把分支/tag/commit 拼在 `#` 后，用 `&` 接 `path:`：
+- **固定版本**（可复现）：把 commit / tag 拼在 `#` 后，不带 `&`，Windows 上也安全：
 
   ```sh
-  dsh plugin --profile web add "github:zhangxuran11/dsh-access#<commit>&path:/connector"
+  dsh plugin --profile web add "github:zhangxuran11/dsh-access-connector#<commit>"
   ```
-
-  Windows 的 shell 可能把 `&` 当命令分隔符；在 Windows 上优先用方式二（脚本会先打印命令），
-  或改用 tarball。
 
 - **更新**：
 
@@ -39,7 +38,13 @@ dsh plugin --profile web add "github:zhangxuran11/dsh-access#path:/connector"
   dsh plugin --profile web update dsh-access-connector
   ```
 
-- **私有 fork**：把 spec 换成 `git+ssh://git@github.com/<owner>/<repo>.git#path:/connector`，
+- **装未发布的最新代码**（monorepo 当前 `main`，需要 `#path:` 子目录语法）：
+
+  ```sh
+  dsh plugin --profile web add "github:zhangxuran11/dsh-access#path:/connector"
+  ```
+
+- **私有 fork**：把 spec 换成 `git+ssh://git@github.com/<owner>/<repo>.git`，
   或在任意 spec 下用 `--source` 覆盖。
 
 ## 方式二：安装脚本
@@ -117,22 +122,21 @@ dsh plugin --profile web remove dsh-access-connector
 安装只让插件“进树”，**不会自动开监听**（connector 的默认策略）。重启 `dsh web` 后到
 **设置 → dsh-access** 打开客户端监听与设备配对。
 
-## 仓库结构与更短的路径
+## 仓库结构与发布
 
-当前 connector 是 monorepo 里的子目录，所以 spec 带 `#path:/connector`。仓库根的
-`package.json`（`private` + `workspaces: ["connector"]`）是给 pnpm 解析子目录用的，需要提交推送。
+`connector/` 在 monorepo 里开发，`dsh-access-connector` 是 **subtree 发布镜像**，由
+`scripts/release-connector.mjs` 生成（校验干净、跑测试、split、打 tag、推镜像），规则见
+`docs/仓库结构.md` §3。镜像**只读**：不要直接在镜像仓库提交或合并 PR。
 
-`dsh-access-connector` 是 **subtree 发布镜像**，由 monorepo 生成；镜像建好后 spec 退化成最短形式：
+镜像仓库根就是包，所以安装 spec 不带 `#path:`。只有装 monorepo 未发布代码时才用：
 
 ```sh
-dsh plugin --profile web add github:zhangxuran11/dsh-access-connector
+dsh plugin --profile web add "github:zhangxuran11/dsh-access#path:/connector"
 ```
 
-发布由 `scripts/release-connector.mjs` 完成（校验干净、跑测试、split、打 tag、推镜像），
-规则见 `docs/仓库结构.md` §3。镜像**只读**：不要直接在镜像仓库提交或合并 PR。
+monorepo 根的 `package.json`（`private` + `workspaces: ["connector"]`）就是给这个 `#path:` 解析用的。
 
-独立仓库还有一个额外好处：`github:owner/repo` 不带 `#path:` 时，pnpm 可以直接下载 GitHub
-源码 tarball，**目标机连 git 都不需要**。
+pnpm 11 对任何 git spec 都会调用 `git ls-remote`，所以目标机仍需 git；只有 tarball 方式完全不需要 git。
 
 ## 故障排除
 

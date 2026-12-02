@@ -65,8 +65,8 @@ DSH bundle（Host 插件），把一台 DSH 安全地暴露给客户端：
 正式安装见 [INSTALL.md](INSTALL.md)，推荐直接从仓库装：
 
 ```sh
-# 一行装（公开仓库无需凭据，目标机需要 git）
-dsh plugin --profile web add "github:zhangxuran11/dsh-access#path:/connector"
+# 一行装（公开镜像仓库，无需凭据；目标机需要 git）
+dsh plugin --profile web add github:zhangxuran11/dsh-access-connector
 
 # 脚本装（自动定位 dsh / pnpm，装完核对 profile 清单）
 node connector/scripts/install.mjs --profile web

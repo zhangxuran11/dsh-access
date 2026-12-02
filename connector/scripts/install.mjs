@@ -30,15 +30,16 @@ const PKG_PATH = resolve(HERE, '..', 'package.json')
 const PKG = existsSync(PKG_PATH) ? JSON.parse(readFileSync(PKG_PATH, 'utf8')) : undefined
 const NAME = PKG?.name ?? 'dsh-access-connector'
 const VERSION = PKG?.version
-/** Public GitHub repository that hosts connector/; override for a fork or a split-out repository. */
+/** Standalone mirror that hosts this package at its root; override for a fork. */
 const DEFAULT_REPO = process.env.DSH_ACCESS_CONNECTOR_REPO
-  ?? 'github:zhangxuran11/dsh-access'
-/** Subdirectory of the repository that holds this package. */
-const REPO_PATH = process.env.DSH_ACCESS_CONNECTOR_PATH ?? '/connector'
+  ?? 'github:zhangxuran11/dsh-access-connector'
+/** Subdirectory holding the package; empty for the standalone mirror. */
+const REPO_PATH = process.env.DSH_ACCESS_CONNECTOR_PATH ?? ''
 
-/** Build the pnpm git spec, e.g. `git+ssh://…/dsh-access.git#path:/connector`. */
+/** Build the pnpm git spec, e.g. `github:owner/repo#<ref>&path:/connector`. */
 function gitSpec(ref) {
-  return `${DEFAULT_REPO}#${ref ? `${ref}&` : ''}path:${REPO_PATH}`
+  const params = [ref, REPO_PATH ? `path:${REPO_PATH}` : ''].filter(Boolean).join('&')
+  return params ? `${DEFAULT_REPO}#${params}` : DEFAULT_REPO
 }
 
 function usage(exitCode = 0) {
@@ -49,7 +50,7 @@ function usage(exitCode = 0) {
 Options:
   --profile <name>   DSH profile to install into (default: web)
   --source <spec>    any pnpm spec: git URL, tarball URL, local path or package name
-                     (default: ${DEFAULT_REPO}#path:${REPO_PATH})
+                     (default: ${gitSpec()})
   --ref <ref>        git branch, tag or commit to install from (default: default branch)
   --home <dir>       DSH home (default: $DSH_HOME, else ~/.dsh)
   --dsh <cmd>        dsh executable to use (default: dsh on PATH, else the Desktop app)
