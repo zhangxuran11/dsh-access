@@ -19,7 +19,7 @@
 
 import { spawnSync } from 'node:child_process'
 import {
-  chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync,
+  chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync,
 } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
@@ -56,6 +56,7 @@ Options:
   --dsh <cmd>        dsh executable to use (default: dsh on PATH, else the Desktop app)
   --check            only verify that the profile already has the bundle
   --uninstall        remove the bundle from the profile
+  --purge            with --uninstall: also delete this plugin's hub config file
   --dry-run          print the command instead of running it
   -h, --help         show this help
 `
@@ -89,6 +90,7 @@ function parseArgs(argv) {
       case '--dsh': opts.dsh = value(); break
       case '--check': opts.check = true; break
       case '--uninstall': opts.uninstall = true; break
+      case '--purge': opts.purge = true; break
       case '--dry-run': opts.dryRun = true; break
       case '-h': case '--help': usage(0); break
       default: fail(`unknown argument: ${arg}`, 2)
@@ -227,6 +229,34 @@ function runDsh(dsh, args, env) {
   return result.status ?? 1
 }
 
+/** Files the plugin writes outside the package: profile-scoped and home-scoped hub config. */
+function pluginStatePaths(home, profile) {
+  return [
+    join(profileDir(home, profile), 'dsh-access.hub.json'),
+    join(home, 'dsh-access.hub.json'),
+  ]
+}
+
+/**
+ * Delete the plugin's own persisted state. The hub token normally lives in the
+ * credentials store instead, which this script does not edit; report it so the
+ * user can clear it from Settings.
+ */
+function purgePluginState(home, profile) {
+  for (const file of pluginStatePaths(home, profile)) {
+    if (!existsSync(file)) continue
+    rmSync(file, { force: true })
+    process.stdout.write(`removed ${file}\n`)
+  }
+  const credentials = join(home, '.credentials.yaml')
+  if (existsSync(credentials) && readFileSync(credentials, 'utf8').includes('DSH_ACCESS_AGENT_TOKEN')) {
+    process.stdout.write(
+      `note: ${credentials} still holds DSH_ACCESS_AGENT_TOKEN; remove it from Settings -> Credentials\n` +
+      '      (or before uninstalling, use the plugin\'s "disconnect and forget" action, which clears both).\n',
+    )
+  }
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2))
   const home = resolve(opts.home ?? process.env.DSH_HOME ?? join(homedir(), '.dsh'))
@@ -249,6 +279,10 @@ function main() {
       fail('the package is still listed in the profile manifest after remove')
     }
     process.stdout.write(`removed ${NAME} from profile "${profile}". Restart dsh web to unload it.\n`)
+    if (opts.purge) purgePluginState(home, profile)
+    else if (pluginStatePaths(home, profile).some(existsSync)) {
+      process.stdout.write('the plugin left its hub config behind; re-run with --purge to delete it\n')
+    }
     return
   }
 

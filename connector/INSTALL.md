@@ -106,10 +106,21 @@ dsh --profile access-dev --port 57401 --no-open
 ## 卸载
 
 ```sh
-dsh plugin --profile web remove dsh-access-connector
+node connector/scripts/install.mjs --profile web --uninstall --purge
 ```
 
-或 `node connector/scripts/install.mjs --profile web --uninstall`。
+`dsh plugin remove` 本身会把**包层面**清干净：依赖、`dsh.profile.bundles` 条目、`node_modules`
+都会移除（实测：卸完 profile 仍能 `--dump-config`，里面没有任何 `dsh-access` 残留）。
+
+但插件运行期写下的两样数据不属于包，卸载不会带走：
+
+| 残留 | 位置 | 处理 |
+|---|---|---|
+| hub 配置 | `$DSH_PROFILE_DIR/dsh-access.hub.json`（没有 profile 目录时在 `~/.dsh/`） | `--purge` 删除 |
+| hub token | 凭证库 `~/.dsh/.credentials.yaml` 里的 `DSH_ACCESS_AGENT_TOKEN` | 卸载前「断开并忘记」，或从设置 → 凭证删除 |
+
+最干净的顺序：先在设置里点「断开并忘记」（同时删配置、清 token）→ 再 `--uninstall --purge`。
+`--purge` 会提示凭证库里是否还留着 token，但不会去改凭证文件。
 
 ## 验证
 
