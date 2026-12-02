@@ -384,6 +384,8 @@ function runServiceCommand(command, argv) {
     : ensureServiceCommand({ node, entry })
   if (resolved.created) {
     process.stdout.write(`已创建服务命令 ${resolved.command}（指向当前安装）\n`)
+  } else if (resolved.updated) {
+    process.stdout.write(`已刷新服务命令 ${resolved.command}（指向当前安装）\n`)
   }
   let tlsCert = opts.tlsCert
   let tlsKey = opts.tlsKey

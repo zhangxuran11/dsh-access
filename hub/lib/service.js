@@ -99,18 +99,46 @@ export function findServiceCommand(env = process.env) {
  * @param {string} options.entry - 当前 hub 入口 index.js 的绝对路径。
  * @returns {{ command: string, created: boolean }}
  */
+/** 生成包装脚本内容。 */
+function wrapperScript(node, entry) {
+  return `#!/bin/sh\n${WRAPPER_MARKER}\nexec "${node}" "${entry}" "$@"\n`
+}
+
+/**
+ * 保证服务命令可用：PATH 里有就用；没有就生成一个包装脚本。
+ *
+ * 包装脚本固定 node 与当前入口的绝对路径，这样 systemd 的 ExecStart 里始终是
+ * `dsh-access-hub`，与手动运行同一条命令。npm 全局安装时 bin 已存在，不会创建。
+ *
+ * 如果找到的是之前生成的包装脚本，会用当前安装的 node/入口**刷新**它——
+ * 升级或换了 prefix 之后，旧包装脚本会钉住旧版本，这是实际踩过的坑。
+ * @param {object} options
+ * @param {string} options.node - node 可执行文件路径。
+ * @param {string} options.entry - 当前 hub 入口 index.js 的绝对路径。
+ * @returns {{ command: string, created: boolean, updated?: boolean }}
+ */
 export function ensureServiceCommand({ node, entry }) {
   const found = findServiceCommand()
-  if (found) return { command: found, created: false }
-  if (existsSync(SERVICE_COMMAND_PATH)) return { command: SERVICE_COMMAND_PATH, created: false }
+  const target = found ?? (existsSync(SERVICE_COMMAND_PATH) ? SERVICE_COMMAND_PATH : undefined)
+  if (target) {
+    try {
+      if (readFileSync(target, 'utf8').includes(WRAPPER_MARKER)) {
+        writeFileSync(target, wrapperScript(node, entry), { mode: 0o755 })
+        chmodSync(target, 0o755)
+        return { command: target, created: false, updated: true }
+      }
+    } catch {
+      // 不是文本或读不了：按普通命令使用。
+    }
+    return { command: target, created: false }
+  }
   if (/[\\/]_npx[\\/]/.test(entry)) {
     throw new Error(
       '当前是 npx 临时安装，无法生成持久命令；请先 npm i -g @sunshine-star/dsh-access-hub，'
       + '再用 dsh-access-hub install-service',
     )
   }
-  const script = `#!/bin/sh\n${WRAPPER_MARKER}\nexec "${node}" "${entry}" "$@"\n`
-  writeFileSync(SERVICE_COMMAND_PATH, script, { mode: 0o755 })
+  writeFileSync(SERVICE_COMMAND_PATH, wrapperScript(node, entry), { mode: 0o755 })
   chmodSync(SERVICE_COMMAND_PATH, 0o755)
   return { command: SERVICE_COMMAND_PATH, created: true }
 }
