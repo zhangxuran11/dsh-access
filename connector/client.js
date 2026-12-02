@@ -29,15 +29,12 @@ window.__ModuleLoader__.load({
       hubConfigHint: 'This DSH keeps one outbound link to your hub. The token is stored in the credentials store and never shown again.',
       hostLabel: 'Host',
       portLabel: 'Port',
+      portHint: 'Port 443 uses TLS (wss); other ports use ws.',
       tokenLabel: 'Agent token',
       tokenPlaceholder: 'Paste the token issued by the hub',
       tokenSavedPlaceholder: 'Token saved — leave blank to keep it',
       nameLabel: 'Display name',
       namePlaceholder: 'Optional, shown in the hub roster',
-      secureLabel: 'Transport',
-      secureAuto: 'Auto (port 443 means TLS)',
-      secureOn: 'Always TLS (wss)',
-      secureOff: 'Plain (ws)',
       save: 'Save and connect',
       disconnect: 'Disconnect',
       forget: 'Disconnect and forget',
@@ -68,15 +65,12 @@ window.__ModuleLoader__.load({
       hubConfigHint: '这台 DSH 与 hub 保持一条出站连接。token 存放在凭证库，页面不会回显。',
       hostLabel: '主机',
       portLabel: '端口',
+      portHint: '端口 443 自动用 TLS（wss），其他端口用 ws。',
       tokenLabel: 'Agent token',
       tokenPlaceholder: '粘贴 hub 签发的 token',
       tokenSavedPlaceholder: 'token 已保存 —— 留空保持不变',
       nameLabel: '显示名称',
       namePlaceholder: '可选，显示在 hub 主机列表',
-      secureLabel: '传输',
-      secureAuto: '自动（端口 443 用 TLS）',
-      secureOn: '始终 TLS（wss）',
-      secureOff: '明文（ws）',
       save: '保存并连接',
       disconnect: '断开',
       forget: '断开并忘记',
@@ -179,7 +173,7 @@ window.__ModuleLoader__.load({
     function Panel(props) {
       const t = typeof props.t === 'function' ? props.t : key => key
       const [status, setStatus] = React.useState(null)
-      const [form, setForm] = React.useState({ host: '', port: '', name: '', token: '', secure: 'auto' })
+      const [form, setForm] = React.useState({ host: '', port: '', name: '', token: '' })
       const [message, setMessage] = React.useState(null)
       const [loadError, setLoadError] = React.useState('')
       const [busy, setBusy] = React.useState('')
@@ -198,7 +192,6 @@ window.__ModuleLoader__.load({
               port: cfg.port ? String(cfg.port) : '',
               name: cfg.name ?? '',
               token: '',
-              secure: cfg.secure === true ? 'true' : cfg.secure === false ? 'false' : 'auto',
             })
           }
         } catch (error) {
@@ -233,7 +226,6 @@ window.__ModuleLoader__.load({
           if (token !== '') body.token = token
           const name = form.name.trim()
           if (name !== '') body.name = name
-          if (form.secure !== 'auto') body.secure = form.secure === 'true'
           const value = await request('/dsh-access/hub/connect', { method: 'POST', body })
           setStatus(previous => (previous ? { ...previous, hub: { ...previous.hub, ...value } } : previous))
           setForm(previous => ({ ...previous, token: '' }))
@@ -258,7 +250,7 @@ window.__ModuleLoader__.load({
           setStatus(previous => (previous ? { ...previous, hub: { ...previous.hub, ...value } } : previous))
           if (forget) {
             filled.current = true
-            setForm({ host: '', port: '', name: '', token: '', secure: 'auto' })
+            setForm({ host: '', port: '', name: '', token: '' })
           }
           setMessage({ kind: 'ok', text: forget ? t('forgotten') : t('disconnected') })
           void load()
@@ -346,6 +338,8 @@ window.__ModuleLoader__.load({
           ),
         ),
 
+        h('div', { style: { fontSize: 12, color: C.tertiary, lineHeight: 1.6 } }, t('portHint')),
+
         h('div', null,
           h('div', { style: labelStyle() }, t('tokenLabel')),
           h('input', {
@@ -359,28 +353,14 @@ window.__ModuleLoader__.load({
             : null,
         ),
 
-        h('div', { style: { display: 'flex', gap: 10 } },
-          h('div', { style: { flex: 1 } },
-            h('div', { style: labelStyle() }, t('nameLabel')),
-            h('input', {
-              type: 'text', value: form.name, placeholder: t('namePlaceholder'),
-              autoComplete: 'off', spellCheck: false,
-              onChange: event => setForm(previous => ({ ...previous, name: event.target.value })),
-              style: fieldStyle(),
-            }),
-          ),
-          h('div', { style: { width: 220 } },
-            h('div', { style: labelStyle() }, t('secureLabel')),
-            h('select', {
-              value: form.secure,
-              onChange: event => setForm(previous => ({ ...previous, secure: event.target.value })),
-              style: fieldStyle(),
-            },
-            h('option', { value: 'auto' }, t('secureAuto')),
-            h('option', { value: 'true' }, t('secureOn')),
-            h('option', { value: 'false' }, t('secureOff')),
-            ),
-          ),
+        h('div', null,
+          h('div', { style: labelStyle() }, t('nameLabel')),
+          h('input', {
+            type: 'text', value: form.name, placeholder: t('namePlaceholder'),
+            autoComplete: 'off', spellCheck: false,
+            onChange: event => setForm(previous => ({ ...previous, name: event.target.value })),
+            style: fieldStyle(),
+          }),
         ),
 
         h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 2 } },

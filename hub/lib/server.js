@@ -54,7 +54,9 @@ const THEME = `
   .notice .token-plain { display:block; margin:8px 0; padding:8px 10px; word-break:break-all; color:var(--fg); }
   form { display:grid; gap:10px; margin-top:18px; }
   label { font-size:.9rem; color:var(--muted); }
-  input { width:100%; padding:11px 12px; border-radius:8px; border:1px solid var(--line); background:#0e1528; color:var(--fg); font-size:1rem; }
+  input { width:100%; padding:11px 12px; border-radius:8px; border:1px solid #3a4a75; background:#0a1226; color:var(--fg); font-size:1rem; transition:border-color .15s, box-shadow .15s; }
+  input::placeholder { color:#8b97b8; }
+  input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(124,156,255,.28); }
   button,.button { display:inline-block; margin-top:8px; padding:10px 16px; border:1px solid transparent; border-radius:8px;
     background:var(--accent); color:#08122b; font-weight:600; font-size:.95rem; text-decoration:none; cursor:pointer; }
   button:hover,.button:hover { filter:brightness(1.08); }
