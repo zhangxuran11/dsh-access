@@ -127,7 +127,7 @@ sudo env "PATH=$PATH" dsh-access-hub install-service --port 443 \
 它会：
 
 - 创建专用系统用户 `dsh-access`（已存在则跳过），数据目录属主设为它
-- 生成 `/etc/dsh-access-hub/hub.env`（600，随机初始密码与 `HUB_SECRET`）
+- 生成 `/etc/dsh-access-hub/hub.env`（644，随机初始密码与 `HUB_SECRET`；已存在则复用）
 - 写 `/etc/systemd/system/dsh-access-hub.service`（`ExecStart` 用 `dsh-access-hub` 命令；
   PATH 里没有时在 `/usr/local/bin/dsh-access-hub` 生成包装脚本）
 - `systemctl daemon-reload && systemctl enable --now dsh-access-hub`
@@ -142,7 +142,7 @@ sudo env "PATH=$PATH" dsh-access-hub install-service --port 443 \
 | `--host` / `--port` | 监听地址与端口，默认 `0.0.0.0` / `8787`，生产可 `443` |
 | `--unit-path` / `--env-path` | 覆盖 unit / env 路径 |
 | `--no-start` | 只设开机自启，不现在启动 |
-| `--force` | 覆盖已存在的 unit/env（数据目录不动） |
+| `--force` | 覆盖已存在的 unit 与 env（默认复用已有 env；数据目录不动） |
 | `--dry-run` | 只打印将要写入的内容与命令 |
 
 移除：

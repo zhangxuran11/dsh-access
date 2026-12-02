@@ -92,7 +92,7 @@ ExecStart=/usr/bin/node /usr/local/lib/node_modules/@sunshine-star/dsh-access-hu
 密钥不要写进 systemd 单元（现网 `dsh-access-hub.service` 里明文放着 `HUB_PASSWORD/HUB_SECRET`，建议迁走）。
 
 ```sh
-sudo install -m 600 -o dsh-access -g dsh-access /dev/null /etc/dsh-access-hub/hub.env
+sudo install -m 644 -o dsh-access -g dsh-access /dev/null /etc/dsh-access-hub/hub.env
 sudo -u dsh-access sh -c 'cat > /etc/dsh-access-hub/hub.env' <<EOF
 HUB_HOST=0.0.0.0
 HUB_HTTP_PORT=443
@@ -130,7 +130,7 @@ sudo env "PATH=$PATH" dsh-access-hub install-service --port 443 \
   --tls-key /etc/letsencrypt/live/<domain>/privkey.pem
 ```
 
-生成 env（600，随机密码 + `HUB_SECRET`）、写 unit、`enable --now`，并打印首次登录账号密码。
+生成 env（644，随机密码 + `HUB_SECRET`；已存在则复用）、写 unit、`enable --now`，并打印首次登录账号密码。
 服务默认以专用系统用户 `dsh-access` 运行（不存在则 `useradd --system` 创建），数据目录默认
 `/var/lib/dsh-access-hub` 且属主同步；unit 的 `ExecStart` 用 `dsh-access-hub` 命令，
 PATH 里没有时会在 `/usr/local/bin` 生成包装脚本。
@@ -299,5 +299,5 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<domain>/login
 现网（`xrzhang.online`）用的是：`/opt/dsh-access-hub` + `/opt/node` + systemd 用户 `ubuntu` + `/opt/tls/*` 证书 + 443。
 按本文迁移时优先做两件事：
 
-1. 把 systemd 单元里的明文密钥搬到 `/etc/dsh-access-hub/hub.env`（600）；
+1. 把 systemd 单元里的明文密钥搬到 `/etc/dsh-access-hub/hub.env`（644）；
 2. 把 `/opt/tls` 换成 certbot 管理（续期不会因文件权限失败）。

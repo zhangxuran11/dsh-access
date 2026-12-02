@@ -288,6 +288,44 @@ function probeWritableAs(user, dir) {
  * @param {boolean} [options.dryRun]
  * @returns {{ unitPath: string, envPath: string, password?: string, enabled: boolean }}
  */
+/** 读取已有的 hub.env（KEY=VALUE），用于复用配置。 */
+function parseEnvFile(file) {
+  const out = {}
+  try {
+    for (const line of readFileSync(file, 'utf8').split('\n')) {
+      const match = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line)
+      if (!match) continue
+      out[match[1]] = match[2].replace(/^["']|["']$/g, '')
+    }
+  } catch {
+    // 读不了就当空。
+  }
+  return out
+}
+
+/**
+ * 安装并启用 systemd 服务。
+ *
+ * `hub.env` 已存在时默认**复用**（不覆盖、不报错）；`--force` 才重写。
+ * unit 已存在时默认报错，防止覆盖手写的 unit。
+ * @param {object} options
+ * @param {string} options.command - ExecStart 使用的命令。
+ * @param {string} options.user - 运行用户。
+ * @param {number} options.port
+ * @param {string} options.host
+ * @param {string} options.dataDir
+ * @param {string} [options.password] - 不传则随机生成并返回。
+ * @param {string} [options.secret] - 不传则随机生成。
+ * @param {string} [options.username]
+ * @param {string} [options.tlsCert]
+ * @param {string} [options.tlsKey]
+ * @param {string} [options.unitPath]
+ * @param {string} [options.envPath]
+ * @param {boolean} [options.noStart] - 只 enable，不现在启动。
+ * @param {boolean} [options.force] - 覆盖已有 unit/env。
+ * @param {boolean} [options.dryRun]
+ * @returns {{ unitPath: string, envPath: string, password?: string, enabled: boolean }}
+ */
 export function installService(options) {
   const {
     command, user, group = user, port, host = '0.0.0.0', dataDir,
@@ -304,44 +342,61 @@ export function installService(options) {
     if (probe.error || probe.status !== 0) throw new Error('这台机器没有可用的 systemd（systemctl）')
   }
 
-  const password = options.password ?? randomBytes(12).toString('base64url')
-  const secret = options.secret ?? randomBytes(32).toString('hex')
-  const envExists = existsSync(envPath)
   const unitExists = existsSync(unitPath)
-  if (!force && (envExists || unitExists)) {
-    throw new Error(
-      `${envExists ? envPath : unitPath} 已存在；确要覆盖加 --force（会保留数据目录）`,
-    )
+  if (unitExists && !force) {
+    throw new Error(`${unitPath} 已存在；要覆盖加 --force（数据目录不受影响）`)
   }
 
-  const unit = renderUnit({ command, user, group, envFile: envPath, dataDir, port })
-  const env = renderEnv({ host, port, dataDir, password, secret, username, tlsCert, tlsKey })
+  const envExists = existsSync(envPath)
+  const reuseEnv = envExists && !force
+  const existing = reuseEnv ? parseEnvFile(envPath) : {}
+  const effectiveDataDir = existing.HUB_DATA_DIR || dataDir
+  const existingPort = Number(existing.HUB_HTTP_PORT)
+  const effectivePort = Number.isInteger(existingPort) && existingPort >= 1 && existingPort <= 65535
+    ? existingPort
+    : port
 
-  process.stdout.write(`unit: ${unitPath}\nenv:  ${envPath}\nuser: ${user}\ngroup: ${group}\nport: ${port}\ncommand: ${command}\n`)
+  const password = options.password ?? randomBytes(12).toString('base64url')
+  const secret = options.secret ?? randomBytes(32).toString('hex')
+
+  const unit = renderUnit({
+    command, user, group, envFile: envPath, dataDir: effectiveDataDir, port: effectivePort,
+  })
+  const env = reuseEnv
+    ? null
+    : renderEnv({ host, port: effectivePort, dataDir: effectiveDataDir, password, secret, username, tlsCert, tlsKey })
+
+  process.stdout.write(
+    `unit: ${unitPath}\nenv:  ${envPath}${reuseEnv ? '（已存在，复用）' : ''}\n`
+    + `user: ${user}\ngroup: ${group}\nport: ${effectivePort}\ndata: ${effectiveDataDir}\ncommand: ${command}\n`,
+  )
   if (dryRun) {
-    process.stdout.write('\n--- unit ---\n' + unit + '\n--- env ---\n' + env)
-    run('mkdir', ['-p', dirname(envPath), dataDir], { dryRun })
+    process.stdout.write('\n--- unit ---\n' + unit)
+    if (env) process.stdout.write('\n--- env ---\n' + env)
+    run('mkdir', ['-p', dirname(envPath), effectiveDataDir], { dryRun })
     run('systemctl', ['daemon-reload'], { dryRun })
     run('systemctl', ['enable', '--now', UNIT_NAME], { dryRun })
     return { unitPath, envPath, password, enabled: true }
   }
 
-  mkdirSync(dirname(envPath), { recursive: true, mode: 0o700 })
-  mkdirSync(dataDir, { recursive: true })
+  mkdirSync(dirname(envPath), { recursive: true, mode: 0o755 })
+  mkdirSync(effectiveDataDir, { recursive: true })
 
   // 数据目录必须对服务用户可写：不可写就报错退出，绝不留下"能跑但写不进去"的服务。
-  const chown = spawnSync('chown', ['-R', `${user}:${group}`, dataDir], { encoding: 'utf8' })
+  const chown = spawnSync('chown', ['-R', `${user}:${group}`, effectiveDataDir], { encoding: 'utf8' })
   if (chown.status !== 0) {
-    process.stderr.write(`warning: chown ${user}:${group} ${dataDir} 失败，检查目录权限\n`)
+    process.stderr.write(`warning: chown ${user}:${group} ${effectiveDataDir} 失败，检查目录权限\n`)
   }
-  if (!probeWritableAs(user, dataDir)) {
+  if (!probeWritableAs(user, effectiveDataDir)) {
     throw new Error(
-      `数据目录 ${dataDir} 对用户 ${user} 不可写；换一个可写目录或调整属主/权限后重试`,
+      `数据目录 ${effectiveDataDir} 对用户 ${user} 不可写；换一个可写目录或调整属主/权限后重试`,
     )
   }
 
-  writeFileSync(envPath, env, { mode: 0o600 })
-  chmodSync(envPath, 0o600)
+  if (env) {
+    writeFileSync(envPath, env, { mode: 0o644 })
+    chmodSync(envPath, 0o644)
+  }
   writeFileSync(unitPath, unit, { mode: 0o644 })
 
   run('systemctl', ['daemon-reload'])
@@ -349,7 +404,11 @@ export function installService(options) {
   const enabled = run('systemctl', ['is-enabled', UNIT_NAME]).trim() === 'enabled'
   const active = noStart ? 'inactive (--no-start)' : run('systemctl', ['is-active', UNIT_NAME]).trim()
   process.stdout.write(`\nenabled: ${enabled}\nactive:  ${active}\n`)
-  process.stdout.write(`首次启动账户：${username} / ${password}\n（请立即保存；改密码需要直接改 accounts.json）\n`)
+  if (reuseEnv) {
+    process.stdout.write(`已复用 ${envPath}（账户、端口、数据目录以该文件为准）\n`)
+  } else {
+    process.stdout.write(`首次启动账户：${username} / ${password}\n（请立即保存；改密码需要直接改 accounts.json）\n`)
+  }
   return { unitPath, envPath, password, enabled }
 }
 

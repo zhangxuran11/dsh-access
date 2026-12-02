@@ -18,7 +18,7 @@ import {
   accessSync, constants, mkdirSync, readFileSync, realpathSync, rmSync, statfsSync, writeFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
@@ -144,7 +144,7 @@ HTTP 与 HTTPS:
   sudo dsh-access-hub install-service --port 443 \\
     --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \\
     --tls-key  /etc/letsencrypt/live/<domain>/privkey.pem
-  它会生成 /etc/dsh-access-hub/hub.env（600，随机密码与 HUB_SECRET）、
+  它会生成 /etc/dsh-access-hub/hub.env（644，随机密码与 HUB_SECRET；已存在则复用）、
   写 unit、systemctl enable --now，并打印首次登录账号密码。
   服务默认以专用系统用户 dsh-access 运行（不存在则 useradd 创建），数据目录属主同步。
   ExecStart 使用 dsh-access-hub 命令；PATH 里没有时会在 /usr/local/bin 生成包装脚本。
@@ -376,11 +376,11 @@ function runServiceCommand(command, argv) {
   const entry = fileURLToPath(import.meta.url)
   const node = process.execPath
   const requestedUser = opts.user ?? DEFAULT_SERVICE_USER
-  const dataDir = opts.dataDir ?? DEFAULT_SERVICE_DATA_DIR
+  const dataDir = resolve(opts.dataDir ?? DEFAULT_SERVICE_DATA_DIR)
   const port = opts.port ?? DEFAULT_HTTP_PORT
   const host = opts.host ?? '0.0.0.0'
-  const unitPath = opts.unitPath ?? DEFAULT_UNIT_PATH
-  const envPath = opts.envPath ?? DEFAULT_ENV_PATH
+  const unitPath = resolve(opts.unitPath ?? DEFAULT_UNIT_PATH)
+  const envPath = resolve(opts.envPath ?? DEFAULT_ENV_PATH)
 
   const needsRoot = (command === 'install-service' || command === 'uninstall-service') && !opts.dryRun
   if (needsRoot && !isRoot()) {
