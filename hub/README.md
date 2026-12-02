@@ -1,99 +1,134 @@
-# dsh-access-hub（占位）
+# @sunshine-star/dsh-access-hub
 
-> 本目录是顶层 `dsh-access` 的脚手架占位，**尚未初始化 git**；计划中的独立仓库名为 `dsh-access-hub`。
-> 接入真实仓库前，请删除本文件，或先 clone 内容再执行 `git submodule add`。
+DSH Access 的公网 hub：账号登录、主机登记，并按 `hostId` 把客户端流量转发到 connector 的出站
+WebSocket。**单进程、零依赖**，账户存在一个 JSON 文件里。
 
-## 运行（当前实现）
+- npm：<https://www.npmjs.com/package/@sunshine-star/dsh-access-hub>
+- 源码：<https://github.com/zhangxuran11/dsh-access/tree/main/hub>
+- 部署手册：[deploy/hub.md](../deploy/hub.md)
 
-单进程同时服务客户端与 connector，生产形态只需要一个 443 端口：
+## 安装
+
+需要 Node ≥ 22。三种方式任选：
+
+```sh
+# 1. 免安装试用
+npx -y @sunshine-star/dsh-access-hub --port 8787 --data-dir ./data --password change-me
+
+# 2. 全局安装
+npm i -g @sunshine-star/dsh-access-hub
+dsh-access-hub --help
+
+# 3. 源码运行（本目录）
+node index.js --port 8787
+```
+
+命令行参数与同名环境变量等价（`--port` ↔ `HUB_HTTP_PORT`），命令行优先：
+
+```sh
+dsh-access-hub --help      # 全部参数
+dsh-access-hub --version
+```
+
+## 快速运行
+
+```sh
+# 本机试用：明文 8787，数据写到 ./data，注册关闭
+dsh-access-hub --port 8787 --password change-me --register-code= --tunnel-port 0
+
+# 生产：hub 自己终止 TLS，公网只暴露 443
+dsh-access-hub --port 443 \
+  --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \
+  --tls-key /etc/letsencrypt/live/<domain>/privkey.pem \
+  --data-dir /var/lib/dsh-access-hub \
+  --secret "$(openssl rand -hex 32)" \
+  --password '<首次建号密码>'
+```
+
+`--password` / `HUB_PASSWORD` 只在**首次启动**（`accounts.json` 不存在）时用来创建引导账户；
+`--secret` / `HUB_SECRET` 不固定的话每次重启都要重新登录。
+
+## 路由
 
 ```
-https://<hub>/h/<hostId>/...   客户端（登录、主机列表、HTTP/upgrade 代理）
-wss://<hub>/agent              connector 的出站隧道
+https://<hub>/login /register /account /hosts    浏览器控制面（会话 cookie）
+https://<hub>/api/login /api/me /api/hosts /api/tokens[/revoke]
+https://<hub>/h/<hostId>/...                     客户端流量，按 hostId 转发到 connector
+wss://<hub>/agent                                connector 出站 WebSocket（Bearer token）
 ```
 
-```bash
-# 明文（本机开发/外层反代终止 TLS）
-HUB_HTTP_PORT=8787 node index.js
+## 环境变量与命令参数
 
-# hub 自己终止 TLS：公网只暴露 443，自动不监听裸 TCP
-HUB_HTTP_PORT=443 \
-HUB_TLS_CERT=/etc/letsencrypt/live/hub/fullchain.pem \
-HUB_TLS_KEY=/etc/letsencrypt/live/hub/privkey.pem \
-node index.js
-```
-
-| 环境变量 | 默认 | 说明 |
-| --- | --- | --- |
-| `HUB_HOST` | `0.0.0.0` | 监听地址 |
-| `HUB_HTTP_PORT` | `8787` | 客户端 HTTP(S) 端口 |
-| `HUB_PASSWORD` | `dsh-dev` | 引导账户密码（首次启动创建 `HUB_USERNAME` 账户）；旧登录接口也用它做兼容 |
-| `HUB_USERNAME` | `admin` | 引导账户用户名 |
-| `HUB_REGISTER_CODE` | 等于 `HUB_PASSWORD` | 网页注册邀请码；设为空字符串表示关闭注册 |
-| `HUB_DATA_DIR` | `/opt/dsh-access-hub/data` | 账户数据目录（`accounts.json`），需要可写 |
-| `HUB_AGENT_TOKEN` | `dev-agent-token` | 兼容旧 connector 的全局 token，绑定到引导账户；新 connector 建议用账户页生成的 token |
-| `HUB_SECRET` | 随机 | 会话 cookie 签名密钥 |
-| `HUB_TLS_CERT` / `HUB_TLS_KEY` | 无 | 同时配置时用 `node:https` 终止 TLS；只配置一个会启动报错 |
-| `HUB_TUNNEL_PORT` | 无 TLS 时 `8788`，有 TLS 时不监听 | 兼容用的裸 TCP 隧道；`0` 表示明确关闭 |
+| 参数 | 环境变量 | 默认 | 说明 |
+|---|---|---|---|
+| `--host` | `HUB_HOST` | `0.0.0.0` | 监听地址 |
+| `--port` | `HUB_HTTP_PORT` | `8787` | HTTP(S) 端口；生产可 443 |
+| `--data-dir` | `HUB_DATA_DIR` | `./data` | 账户数据目录（`accounts.json`），需可写 |
+| `--username` | `HUB_USERNAME` | `admin` | 引导账户用户名 |
+| `--password` | `HUB_PASSWORD` | `dsh-dev` | 引导账户密码（仅首次建号） |
+| `--register-code` | `HUB_REGISTER_CODE` | 等于密码 | 网页注册邀请码；空字符串关闭注册 |
+| `--secret` | `HUB_SECRET` | 随机 | 会话 cookie 签名密钥；不固定则重启掉登录 |
+| `--tls-cert` / `--tls-key` | `HUB_TLS_CERT` / `HUB_TLS_KEY` | 无 | 两个都给才启用 HTTPS；只给一个启动失败 |
+| `--tunnel-port` | `HUB_TUNNEL_PORT` | 无 TLS 时 `8788`，有 TLS 不监听 | 兼容裸 TCP 隧道；`0` 明确关闭 |
+| — | `HUB_AGENT_TOKEN` | `dev-agent-token` | 旧 connector 的全局 token；新 connector 用账户页生成的 token |
 
 ## 账户与连接 token
 
-- `GET /register`：用户名 + 密码 + 邀请码注册；成功后直接登录并跳到 `/account`。
-- `GET /login` / `POST /login`、`POST /api/login`：用户名 + 密码；旧 App 只发
-  `{ password }` 时回退到引导账户。
-- `GET /account`：账户页（列出/生成/撤销连接 token；明文只显示一次）。
+- `GET /register`：用户名 + 密码 + 邀请码注册，成功即登录。
+- `GET /login` / `POST /api/login`：登录；旧 App 只发 `{ password }` 时回退到引导账户。
+- `GET /account`：生成/撤销连接 token（**明文只显示一次**）。
 - `GET /api/me`、`GET|POST /api/tokens`、`POST /api/tokens/revoke`。
-- connector 用 `Authorization: Bearer dsh_...` 连 `/agent`；hub 按 sha256 找到
-  账户，并把 host 记在该账户名下。`/api/hosts`、`/hosts` 只返回本账户主机，
-  `/h/<hostId>/...` 对非本账户主机返回 403。
-- 数据文件：`<HUB_DATA_DIR>/accounts.json`，结构
-  `{ accounts: [{ id, username, salt, hash, createdAt, tokens: [...] }] }`。
-  密码 scrypt（N=16384,r=8,p=1），token 只存 sha256；写入走临时文件 + rename。
+- connector 用 `Authorization: Bearer dsh_...` 连 `/agent`，hub 按 sha256 找到账户并把 host 记在
+  该账户名下；`/api/hosts` 只返回本账户主机，`/h/<hostId>/` 访问别人的主机返回 403。
+- 数据文件 `<HUB_DATA_DIR>/accounts.json`：密码 scrypt（N=16384,r=8,p=1），token 只存 sha256，
+  写入走临时文件 + rename。
 
-## 测试与验收
+## 接到 DSH
 
-测试：`npm test`（`node --test --experimental-test-isolation=none`）。
+1. 浏览器登录 hub，进 `/account` 生成连接 token；
+2. DSH 设置 → **DSH Access** → 填 hub 主机、端口 443、token，保存并连接；
+3. hub 的 `/hosts` 里应看到该主机在线。
 
-端到端验证（真实 connector 走 ws/wss，含 TLS 自签证书）：
+## 部署到服务器
 
-```bash
-node scripts/e2e-ws.mjs
+systemd、TLS 两种方案、防火墙、备份、升级回滚见 [deploy/hub.md](../deploy/hub.md)；
+单元模板 [deploy/dsh-access-hub.service](../deploy/dsh-access-hub.service)、
+环境模板 [deploy/hub.env.example](../deploy/hub.env.example)。
+
+## 测试
+
+```sh
+npm test                 # node --test
+node scripts/e2e-ws.mjs  # 真实 connector 走 ws/wss（含自签 TLS）
 ```
 
-账户 + token 端到端（先起一个临时 data 目录的 hub）：
+账户 + token 端到端（先起一个临时 data 目录）：
 
-```bash
+```sh
 HUB_HTTP_PORT=18789 HUB_TUNNEL_PORT=0 HUB_PASSWORD=admin-pass \
-HUB_REGISTER_CODE=invite-e2e HUB_DATA_DIR=$(mktemp -d) node hub/index.js
-E2E_BASE=http://127.0.0.1:18789 E2E_INVITE=invite-e2e node hub/scripts/e2e-accounts.mjs
+HUB_REGISTER_CODE=invite-e2e HUB_DATA_DIR=$(mktemp -d) node index.js
+E2E_BASE=http://127.0.0.1:18789 E2E_INVITE=invite-e2e node scripts/e2e-accounts.mjs
 ```
 
 ## 职责
 
-公网服务端（账号 + 会合 + edge 路由 + 推送适配）：
+账号登录、主机注册与目录、按 `hostId` 路由客户端流量、连接 token 签发与撤销、TLS 终止。
 
-- 账号登录（passkey/OTP）、设备注册与公钥
-- 主机注册、主机目录、在线状态
-- 短期票据签发（绑定设备公钥）
-- 按 `hostId` 路由客户端流量到 Host 的出站连接
-- 多路复用协议与流控
-- 推送代理（Push Kit 适配在客户端仓库）
-- 审计、限流、TLS/证书
+不负责：会话内容解析、agent loop、工具语义、审批策略、客户端 UI。
 
-## 不负责
+## 发布
 
-会话内容解析、agent loop、工具语义、审批策略、客户端 UI。
+```sh
+npm version patch
+npm publish
+```
+
+首次发布或新版本会先进入 npm 的 staged publishing（registry 出现 `0.0.0-stage` 占位版），
+验证通过后真实版本才对外可见。
 
 ## 相关文档
 
-- fleet 网关：[../docs/fleet网关.md](../docs/fleet网关.md)
-- 接口契约：[../docs/接口契约.md](../docs/接口契约.md)
-- 实施计划：[../docs/实施计划.md](../docs/实施计划.md)
-- 仓库结构：[../docs/仓库结构.md](../docs/仓库结构.md)
-
-## 下一步
-
-1. 建远程仓库 `dsh-access-hub`；
-2. 删除本占位 README，接入为 submodule；
-3. 先跑 F0：自建帧 vs yamux、WS 升级、背压、通配子域；
-4. F1 做账号 + 主机注册 + 列表 + presence，不碰数据面。
+- 部署：[deploy/hub.md](../deploy/hub.md)
+- fleet 网关：[docs/fleet网关.md](../docs/fleet网关.md)
+- 接口契约：[docs/接口契约.md](../docs/接口契约.md)
+- 实施计划：[docs/实施计划.md](../docs/实施计划.md)
