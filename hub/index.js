@@ -13,9 +13,9 @@
  * 协议见 contracts/v1/mux-mvp.md。
  */
 import { randomBytes } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { userInfo } from 'node:os'
-import { pathToFileURL, fileURLToPath } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 import {
   createHub,
@@ -406,7 +406,27 @@ export async function main(env = process.env) {
   return hub
 }
 
-const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
+/**
+ * 是否作为入口脚本直接运行。
+ *
+ * npm 在 Linux/macOS 用符号链接安装 bin：`process.argv[1]` 是
+ * `/usr/local/bin/dsh-access-hub`，而 `import.meta.url` 是解析后的真实路径。
+ * 必须比较 realpath，否则 CLI 会静默退出（Windows 的 .cmd shim 调真实路径，
+ * 所以这个问题只在 POSIX 上出现）。
+ * @param argv1 - process.argv[1]。
+ * @param moduleUrl - import.meta.url。
+ * @returns 是否由本模块作为入口启动。
+ */
+export function isEntryPoint(argv1, moduleUrl) {
+  if (!argv1) return false
+  try {
+    return realpathSync(argv1) === realpathSync(fileURLToPath(moduleUrl))
+  } catch {
+    return false
+  }
+}
+
+const isMain = isEntryPoint(process.argv[1], import.meta.url)
 if (isMain) {
   try {
     const argv = process.argv.slice(2)
