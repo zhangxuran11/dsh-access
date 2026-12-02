@@ -1,0 +1,28 @@
+[Unit]
+Description=DSH Access Hub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dsh-access
+Group=dsh-access
+WorkingDirectory=/opt/dsh-access-hub
+EnvironmentFile=/etc/dsh-access-hub/hub.env
+ExecStart=/usr/bin/node index.js
+Restart=always
+RestartSec=3
+
+# 非 root 绑 443 需要；用反代监听 8787 时删掉这两行
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/dsh-access-hub
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

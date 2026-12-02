@@ -1,26 +1,33 @@
 # deploy
 
-公网 hub 与可选隧道的部署物料，暂未落脚本。
+hub 与隧道的部署物料。分两套：
 
-## 目标环境
+| 文档 | 适用 | 形态 |
+|---|---|---|
+| [hub.md](hub.md) | **当前实现**（`hub/` 里的 MVP） | 单进程 Node、JSON 账户文件、无数据库 |
+| [ubuntu.md](ubuntu.md) | 未来规划 | Postgres、Caddy 通配子域、`/fleet/*` |
 
-- **Ubuntu 24.04 LTS**（x86_64，公网 VPS），完整步骤见 [ubuntu.md](ubuntu.md)
-- 域名：`app.dsh-access.example`（控制面）、`*.dsh-access.example`（Host 入口）
-- 反向代理：Caddy（通配证书走 DNS-01）或 nginx + certbot
-- 数据库：Postgres 16（本地 socket）
-- 进程：systemd（`dsh-access-hub.service`）
+现网（`xrzhang.online`）跑的是前者；按 hub.md 部署，不要照 ubuntu.md 上 Postgres。
 
-## 规划内容
+## 文件
 
-- `systemd/`：hub 单元与 env 模板
-- `caddy/`：`app.` 与 `*.` 的站点配置
-- `frps/`：C 方案未落地时的退路（单机隧道）
-- `env.example`：域名、证书、AGC Push 凭据的引用方式（值走 secrets，不进仓库）
-- 备份、监控、证书到期检查
+- [hub.md](hub.md)：从零部署、TLS 两种方案、验证、备份、升级、故障排查
+- [hub.env.example](hub.env.example)：环境变量模板（密钥走这里，不进 systemd 单元）
+- [dsh-access-hub.service](dsh-access-hub.service)：systemd 单元
+- [ubuntu.md](ubuntu.md)：长期规划（账号体系迁 Postgres、通配子域路由、Push 适配）
 
-## 前置
+## 最小步骤
 
-- 域名与 DNS：`*.dsh-access.example` → hub VPS
-- TLS：Caddy/ACME DNS-01 或已有通配证书
-- 国内 VPS 需备案；海外 VPS 无备案但有延迟
-- 账号服务托管方式未定（自托管 / 第三方），见 [../docs/fleet网关.md](../docs/fleet网关.md) §10
+1. Ubuntu 22.04+ / Node ≥ 22
+2. `git archive HEAD:hub` → 解压到 `/opt/dsh-access-hub`
+3. 写 `/etc/dsh-access-hub/hub.env`（600），至少配 `HUB_PASSWORD`、`HUB_SECRET`、`HUB_DATA_DIR`
+4. 装 systemd 单元 → `enable --now`
+5. `certbot certonly --standalone -d <domain>` → `HUB_HTTP_PORT=443` + `HUB_TLS_CERT/KEY`
+6. `curl https://<domain>/login` 返回 200；登录 `/account` 生成 connector token
+7. DSH 设置 → DSH Access 填 hub 地址与 token
+
+## 规划内容（未落）
+
+- `caddy/`：`app.` 与 `*.` 站点配置（未来把 `/h/<hostId>` 拆成子域时）
+- `frps/`：C 方案未落地时的单机隧道退路
+- 备份、监控、证书到期检查的自动化脚本
