@@ -6,10 +6,10 @@
  */
 import { spawnSync } from 'node:child_process'
 import {
-  chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
+  chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync,
 } from 'node:fs'
 import { randomBytes } from 'node:crypto'
-import { basename, dirname, join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 /** 固定的 unit 名与默认路径。 */
 export const UNIT_NAME = 'dsh-access-hub.service'
@@ -130,26 +130,6 @@ export function removeGeneratedCommand(command = SERVICE_COMMAND_PATH) {
   }
 }
 
-/**
- * 数据目录是否落在 ProtectHome 覆盖的目录下（按真实路径判断，能识别符号链接）。
- * 落在这些目录下时必须关闭 ProtectHome，否则 systemd 会用空 tmpfs 盖住它。
- * @param dataDir - 数据目录。
- * @returns 是否受 ProtectHome 影响。
- */
-function isHomeProtected(dataDir) {
-  let resolved = dataDir
-  try {
-    resolved = realpathSync(dataDir)
-  } catch {
-    try {
-      resolved = join(realpathSync(dirname(dataDir)), basename(dataDir))
-    } catch {
-      resolved = dataDir
-    }
-  }
-  return resolved === '/root' || resolved.startsWith('/root/')
-    || resolved.startsWith('/home/') || resolved.startsWith('/run/user/')
-}
 
 /**
  * 生成 systemd unit 文本。
@@ -167,8 +147,8 @@ export function renderUnit({ command, user, group, envFile, dataDir, port }) {
   const capabilities = privileged
     ? 'AmbientCapabilities=CAP_NET_BIND_SERVICE\nCapabilityBoundingSet=CAP_NET_BIND_SERVICE\n'
     : ''
-  // 数据目录在 ProtectHome 覆盖范围内时，systemd 会用空 tmpfs 盖住真实目录，必须放开。
-  const protectHome = isHomeProtected(dataDir) ? 'false' : 'true'
+  // 不设置 ProtectHome：数据目录可能在 /home、/root 或 /run/user 下，
+  // 一旦开启就会把真实目录盖成空 tmpfs，写进去的数据重启即丢。
   return `[Unit]
 Description=DSH Access Hub
 Documentation=https://github.com/zhangxuran11/dsh-access/tree/main/hub
@@ -186,7 +166,6 @@ RestartSec=3
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ProtectHome=${protectHome}
 ReadWritePaths=${dataDir}
 LimitNOFILE=65535
 ${capabilities}

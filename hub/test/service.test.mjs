@@ -1,4 +1,4 @@
-/** systemd unit 渲染：ExecStart 用命令名，数据目录决定 ProtectHome。 */
+/** systemd unit 渲染：ExecStart 用命令名，用户/组正确，特权端口能力按需授予。 */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -21,11 +21,11 @@ test('ExecStart 使用 dsh-access-hub 命令，而不是 node 路径', () => {
   assert.match(unit, /^Group=dsh-access$/m)
 })
 
-test('/var/lib 数据目录保留 ProtectHome=true；home 下的数据目录自动放开', () => {
-  assert.match(renderUnit(base), /^ProtectHome=true$/m)
-  assert.match(
+test('不生成 ProtectHome：避免把 home 下的数据目录盖成空 tmpfs', () => {
+  assert.doesNotMatch(renderUnit(base), /^ProtectHome=/m)
+  assert.doesNotMatch(
     renderUnit({ ...base, dataDir: '/home/ubuntu/.dsh-access-hub' }),
-    /^ProtectHome=false$/m,
+    /^ProtectHome=/m,
   )
 })
 

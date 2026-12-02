@@ -116,7 +116,6 @@ RestartSec=3
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ProtectHome=true
 ReadWritePaths=/var/lib/dsh-access
 LimitNOFILE=65535
 
