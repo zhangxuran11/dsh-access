@@ -103,6 +103,31 @@ dsh --profile access-dev --port 57401 --no-open
 
 `dsh plugin add <目录>` 记录成 `link:`，源码改动重启后生效。
 
+## 升级
+
+浮动的 `github:` spec 会被 pnpm 的 lockfile 钉在安装时的提交上，**再跑一次 `add` 通常不会拉新版本**
+（输出 `Already up to date`，但锁文件里的 commit 没变）。按下面任一方式升级：
+
+```sh
+# 方式 A：让 pnpm 重新解析（推荐）
+dsh plugin --profile web update dsh-access-connector
+
+# 方式 B：装带版本 tag 的 spec，spec 变了必然重解析
+dsh plugin --profile web add "github:zhangxuran11/dsh-access-connector#v0.1.3"
+```
+
+装完确认**实际落地的版本**（读的是 profile 里的包，不是脚本自带版本）：
+
+```sh
+node connector/scripts/install.mjs --profile web --check
+# installed: dsh-access-connector@0.1.3 in profile "web" (spec: ...)
+```
+
+然后重启 `dsh web`：Host 插件代码不会热替换，运行中的进程仍执行旧模块。
+
+如果 `update` 在你这一版 pnpm 上被拒绝（浮动 git spec 已有已知差异），用方式 B，或删掉 profile
+`pnpm-lock.yaml` 里该依赖条目后重装。
+
 ## 卸载
 
 ```sh
