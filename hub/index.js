@@ -147,6 +147,9 @@ HTTP 与 HTTPS:
   服务默认以专用系统用户 dsh-access 运行（不存在则 useradd 创建），数据目录属主同步。
   ExecStart 使用 dsh-access-hub 命令；PATH 里没有时会在 /usr/local/bin 生成包装脚本。
 
+  用 nvm / 用户级 prefix 装的话 sudo 可能找不到命令，改用：
+    sudo env "PATH=$PATH" dsh-access-hub install-service ...
+
   install-service 选项:
     --user <name>          运行服务的用户，默认 dsh-access（不存在则创建）
     --data-dir <dir>       默认 ${DEFAULT_SERVICE_DATA_DIR}

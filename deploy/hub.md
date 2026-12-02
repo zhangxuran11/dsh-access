@@ -56,8 +56,8 @@ hub 零依赖、打包 40 KB，适合发到 npm 后用一条命令安装：
 # 免安装试用
 npx -y @sunshine-star/dsh-access-hub --port 8787 --data-dir /tmp/hub-data --password change-me
 
-# 全局安装
-sudo npm i -g @sunshine-star/dsh-access-hub
+# 全局安装（用户级 prefix 不需要 sudo；系统 prefix 才加）
+npm i -g @sunshine-star/dsh-access-hub
 dsh-access-hub --port 443 --data-dir /var/lib/dsh-access-hub \
   --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \
   --tls-key /etc/letsencrypt/live/<domain>/privkey.pem \
@@ -124,8 +124,8 @@ EOF
 ### 一条命令（npm 全局安装）
 
 ```sh
-sudo npm i -g @sunshine-star/dsh-access-hub
-sudo dsh-access-hub install-service --port 443 \
+npm i -g @sunshine-star/dsh-access-hub
+sudo env "PATH=$PATH" dsh-access-hub install-service --port 443 \
   --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \
   --tls-key /etc/letsencrypt/live/<domain>/privkey.pem
 ```

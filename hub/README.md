@@ -112,11 +112,16 @@ wss://<hub>/agent                                connector 出站 WebSocket（Be
 ### 一条命令开机自启（npm 全局安装后）
 
 ```sh
-sudo npm i -g @sunshine-star/dsh-access-hub
-sudo dsh-access-hub install-service --port 443 \
+npm i -g @sunshine-star/dsh-access-hub          # 用户级 prefix，无需 sudo
+sudo env "PATH=$PATH" dsh-access-hub install-service --port 443 \
   --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \
   --tls-key /etc/letsencrypt/live/<domain>/privkey.pem
 ```
+
+> `npm i -g` 只有 prefix 在系统目录（`npm config get prefix` 为 `/usr` 或 `/usr/local` 且当前用户
+> 无写权限）时才需要 `sudo`；nvm、`~/.npm-global` 这类用户级 prefix 直接装。
+> `install-service` 要写 systemd、创建用户，**始终需要 root**；用 `sudo env "PATH=$PATH"` 让 sudo
+> 也能找到用户级安装的命令。
 
 它会：
 

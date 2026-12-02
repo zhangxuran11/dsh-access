@@ -105,7 +105,7 @@ export function ensureServiceCommand({ node, entry }) {
   if (existsSync(SERVICE_COMMAND_PATH)) return { command: SERVICE_COMMAND_PATH, created: false }
   if (/[\\/]_npx[\\/]/.test(entry)) {
     throw new Error(
-      '当前是 npx 临时安装，无法生成持久命令；请先 sudo npm i -g @sunshine-star/dsh-access-hub，'
+      '当前是 npx 临时安装，无法生成持久命令；请先 npm i -g @sunshine-star/dsh-access-hub，'
       + '再用 dsh-access-hub install-service',
     )
   }
