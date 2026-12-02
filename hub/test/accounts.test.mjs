@@ -528,7 +528,7 @@ test('配置：HUB_DATA_DIR / HUB_USERNAME / HUB_REGISTER_CODE 的默认值与�
   const defaults = readConfig({ HUB_PASSWORD: 'pw' })
   assert.equal(defaults.username, 'admin')
   assert.equal(defaults.registerCode, 'pw', '邀请码缺省等于 HUB_PASSWORD')
-  assert.equal(defaults.dataDir, '/opt/dsh-access-hub/data')
+  assert.equal(defaults.dataDir, './data')
 
   const custom = readConfig({
     HUB_DATA_DIR: dataDir,

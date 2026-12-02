@@ -25,8 +25,78 @@ import {
   DEFAULT_USERNAME,
 } from './lib/server.js'
 
-/** 生产默认账户数据目录；测试/本地用 HUB_DATA_DIR 覆盖。 */
-export const DEFAULT_DATA_DIR = '/opt/dsh-access-hub/data'
+/** 包版本，`--version` 用。 */
+export const VERSION = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+).version
+
+/** 默认账户数据目录：当前工作目录下的 data/；生产用 HUB_DATA_DIR 指到绝对路径。 */
+export const DEFAULT_DATA_DIR = './data'
+
+/** 命令行 → 环境变量的映射；环境变量仍然全部可用，命令行优先。 */
+const FLAG_ENV = {
+  '--host': 'HUB_HOST',
+  '--port': 'HUB_HTTP_PORT',
+  '--data-dir': 'HUB_DATA_DIR',
+  '--username': 'HUB_USERNAME',
+  '--password': 'HUB_PASSWORD',
+  '--register-code': 'HUB_REGISTER_CODE',
+  '--tls-cert': 'HUB_TLS_CERT',
+  '--tls-key': 'HUB_TLS_KEY',
+  '--tunnel-port': 'HUB_TUNNEL_PORT',
+  '--secret': 'HUB_SECRET',
+}
+
+const USAGE = `dsh-access-hub ${VERSION}
+
+用法:
+  dsh-access-hub [选项]
+  npx -y dsh-access-hub [选项]
+
+选项（也可以直接用同名环境变量）:
+  --host <addr>           HUB_HOST，默认 0.0.0.0
+  --port <port>           HUB_HTTP_PORT，默认 8787；生产可 443
+  --data-dir <dir>        HUB_DATA_DIR，默认 ./data（生产建议绝对路径）
+  --username <name>       HUB_USERNAME，引导账户，默认 admin
+  --password <pass>       HUB_PASSWORD，仅首次启动创建账户时使用
+  --register-code <code>  HUB_REGISTER_CODE，网页注册邀请码；空字符串关闭注册
+  --tls-cert <path>       HUB_TLS_CERT，与 --tls-key 同时给才启用 HTTPS
+  --tls-key <path>        HUB_TLS_KEY
+  --tunnel-port <port>    HUB_TUNNEL_PORT，0 表示关闭裸 TCP 隧道
+  --secret <hex>          HUB_SECRET，会话 cookie 签名密钥；不固定则重启掉登录
+  -v, --version           打印版本
+  -h, --help              打印帮助
+
+示例:
+  dsh-access-hub --port 8787 --data-dir ./data --password change-me
+  dsh-access-hub --port 443 --tls-cert /etc/letsencrypt/live/hub/fullchain.pem \\
+    --tls-key /etc/letsencrypt/live/hub/privkey.pem --data-dir /var/lib/dsh-access-hub
+`
+
+/**
+ * 解析命令行参数；`--flag=value` 与 `--flag value` 都接受。
+ * @param argv - 去掉 node 与脚本路径后的参数。
+ * @returns {{ env: Record<string,string>, help: boolean, version: boolean }}
+ */
+export function parseCli(argv) {
+  const env = {}
+  let help = false
+  let version = false
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
+    const eq = arg.indexOf('=')
+    const flag = eq === -1 ? arg : arg.slice(0, eq)
+    const inline = eq === -1 ? undefined : arg.slice(eq + 1)
+    if (flag === '-h' || flag === '--help') { help = true; continue }
+    if (flag === '-v' || flag === '--version') { version = true; continue }
+    const key = FLAG_ENV[flag]
+    if (!key) throw new Error(`未知参数 ${flag}；用 --help 查看用法`)
+    const value = inline ?? argv[++i]
+    if (value === undefined) throw new Error(`${flag} 缺少值`)
+    env[key] = value
+  }
+  return { env, help, version }
+}
 
 function parsePort(raw, fallback, name) {
   if (raw === undefined || raw === '') return fallback
@@ -94,8 +164,8 @@ function displayHost(host) {
   return host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host
 }
 
-export async function main() {
-  const config = readConfig()
+export async function main(env = process.env) {
+  const config = readConfig(env)
   const hub = createHub({
     password: config.password,
     agentToken: config.agentToken,
@@ -156,8 +226,22 @@ export async function main() {
 
 const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isMain) {
-  main().catch(error => {
-    console.error(`[hub] 启动失败: ${error.stack ?? error.message}`)
-    process.exit(1)
-  })
+  try {
+    const cli = parseCli(process.argv.slice(2))
+    if (cli.help) {
+      process.stdout.write(USAGE)
+      process.exit(0)
+    }
+    if (cli.version) {
+      process.stdout.write(`${VERSION}\n`)
+      process.exit(0)
+    }
+    main({ ...process.env, ...cli.env }).catch(error => {
+      console.error(`[hub] 启动失败: ${error.stack ?? error.message}`)
+      process.exit(1)
+    })
+  } catch (error) {
+    console.error(`[hub] ${error.message}`)
+    process.exit(2)
+  }
 }

@@ -48,6 +48,40 @@ ssh <user>@<host> 'sudo tar -xzf /tmp/hub.tgz -C /opt/dsh-access-hub --strip-com
 # B. 服务器上直接 clone monorepo，WorkingDirectory 指向 <repo>/hub
 ```
 
+### 3.1 npm 一键安装（可选）
+
+hub 零依赖、打包 40 KB，适合发到 npm 后用一条命令安装：
+
+```sh
+# 免安装试用
+npx -y dsh-access-hub --port 8787 --data-dir /tmp/hub-data --password change-me
+
+# 全局安装
+sudo npm i -g dsh-access-hub
+dsh-access-hub --port 443 --data-dir /var/lib/dsh-access-hub \
+  --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \
+  --tls-key /etc/letsencrypt/live/<domain>/privkey.pem \
+  --password "<首次建号密码>"
+```
+
+包内只有 `index.js` 与 `lib/`（`files` 已限制），没有测试和脚本。
+命令行参数与环境变量等价（`--port` ↔ `HUB_HTTP_PORT`），详见 `dsh-access-hub --help`。
+
+发布（维护者）：
+
+```sh
+cd hub
+npm version patch        # 或 0.1.0
+npm publish              # 需要先 npm login；名称 dsh-access-hub 未被占用
+```
+
+systemd 用全局安装时，`ExecStart` 指向 `/usr/local/lib/node_modules/dsh-access-hub/index.js`
+（shim 依赖 PATH 上有 node，在 `ProtectSystem=strict` 下不总是方便），例如：
+
+```ini
+ExecStart=/usr/bin/node /usr/local/lib/node_modules/dsh-access-hub/index.js
+```
+
 ## 4. 配置
 
 密钥不要写进 systemd 单元（现网 `dsh-access-hub.service` 里明文放着 `HUB_PASSWORD/HUB_SECRET`，建议迁走）。

@@ -1,9 +1,16 @@
 {
   "name": "dsh-access-hub",
-  "version": "0.0.0-mvp",
-  "private": true,
-  "description": "DSH Access hub（MVP）：登录、主机登记、按 hostId 转发 HTTP 到 connector。",
+  "version": "0.1.0",
+  "description": "DSH Access hub: login, host registry, and per-hostId HTTP/WebSocket proxy from clients to connectors.",
   "type": "module",
+  "bin": {
+    "dsh-access-hub": "./index.js"
+  },
+  "main": "./index.js",
+  "files": [
+    "index.js",
+    "lib"
+  ],
   "engines": {
     "node": ">=22"
   },
@@ -11,5 +18,18 @@
     "start": "node index.js",
     "test": "node --test --experimental-test-isolation=none \"test/**/*.test.mjs\"",
     "demo:agent": "node scripts/demo-agent.mjs"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhangxuran11/dsh-access.git",
+    "directory": "hub"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "remote-access",
+    "tunnel",
+    "hub"
+  ],
+  "license": "UNLICENSED"
 }
