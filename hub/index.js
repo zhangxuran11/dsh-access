@@ -13,7 +13,9 @@
  * 协议见 contracts/v1/mux-mvp.md。
  */
 import { randomBytes } from 'node:crypto'
-import { readFileSync, realpathSync } from 'node:fs'
+import {
+  accessSync, constants, mkdirSync, readFileSync, realpathSync, rmSync, statfsSync, writeFileSync,
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -49,6 +51,48 @@ export const VERSION = JSON.parse(
 
 /** 默认账户数据目录：用户 home 下的 `.dsh-access-hub`；生产用 HUB_DATA_DIR 指到绝对路径。 */
 export const DEFAULT_DATA_DIR = join(homedir(), '.dsh-access-hub')
+
+/** tmpfs 的 statfs magic（Linux）。 */
+const TMPFS_MAGIC = 0x01021994
+
+/**
+ * 校验数据目录：能创建、能写入；位于 tmpfs 只告警。
+ *
+ * 不可写必须启动失败（避免“能跑但写不进去”）；tmpfs 可能是用户有意选择
+ * 或机器本身的布局，只提示“重启会丢数据”，不阻断启动。
+ * @param dir - 数据目录。
+ * @param options.allowTmpfs - 是否关闭 tmpfs 提示（HUB_ALLOW_TMPFS=1）。
+ * @returns 数据目录路径。
+ */
+export function prepareDataDir(dir, { allowTmpfs = false } = {}) {
+  try {
+    mkdirSync(dir, { recursive: true })
+    accessSync(dir, constants.W_OK)
+    const probe = join(dir, `.hub-write-probe-${process.pid}`)
+    writeFileSync(probe, 'ok', { mode: 0o600 })
+    readFileSync(probe)
+    rmSync(probe, { force: true })
+  } catch (error) {
+    throw new Error(
+      `数据目录 ${dir} 不可写（${error.code ?? error.message}）；用 --data-dir 指定可写目录`,
+    )
+  }
+  if (process.platform === 'linux' && !allowTmpfs) {
+    let type
+    try {
+      type = statfsSync(dir).type
+    } catch {
+      type = undefined
+    }
+    if (type === TMPFS_MAGIC) {
+      console.warn(
+        `[hub] 警告：数据目录 ${dir} 位于 tmpfs（内存盘），重启后账户会丢失。`,
+      )
+      console.warn('[hub]       如为测试/容器可忽略；生产请换持久目录，或设 HUB_ALLOW_TMPFS=1 关闭提示')
+    }
+  }
+  return dir
+}
 
 /** 命令行 → 环境变量的映射；环境变量仍然全部可用，命令行优先。 */
 const FLAG_ENV = {
@@ -373,6 +417,7 @@ const SERVICE_COMMANDS = new Set(['install-service', 'uninstall-service', 'print
 
 export async function main(env = process.env) {
   const config = readConfig(env)
+  prepareDataDir(config.dataDir, { allowTmpfs: env.HUB_ALLOW_TMPFS === '1' })
   if (!config.passwordConfigured) {
     console.warn('[hub] 警告：未配置 HUB_PASSWORD，首次建号将使用默认密码 dsh-dev（公开已知）')
     console.warn('[hub]       首次启动请用 --password 指定强密码；已有账户时该参数不生效')

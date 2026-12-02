@@ -6,10 +6,10 @@
  */
 import { spawnSync } from 'node:child_process'
 import {
-  chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync,
+  chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
 } from 'node:fs'
 import { randomBytes } from 'node:crypto'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 
 /** 固定的 unit 名与默认路径。 */
 export const UNIT_NAME = 'dsh-access-hub.service'
@@ -131,6 +131,27 @@ export function removeGeneratedCommand(command = SERVICE_COMMAND_PATH) {
 }
 
 /**
+ * 数据目录是否落在 ProtectHome 覆盖的目录下（按真实路径判断，能识别符号链接）。
+ * 落在这些目录下时必须关闭 ProtectHome，否则 systemd 会用空 tmpfs 盖住它。
+ * @param dataDir - 数据目录。
+ * @returns 是否受 ProtectHome 影响。
+ */
+function isHomeProtected(dataDir) {
+  let resolved = dataDir
+  try {
+    resolved = realpathSync(dataDir)
+  } catch {
+    try {
+      resolved = join(realpathSync(dirname(dataDir)), basename(dataDir))
+    } catch {
+      resolved = dataDir
+    }
+  }
+  return resolved === '/root' || resolved.startsWith('/root/')
+    || resolved.startsWith('/home/') || resolved.startsWith('/run/user/')
+}
+
+/**
  * 生成 systemd unit 文本。
  * @param {object} options
  * @param {string} options.command - ExecStart 使用的命令（通常是 dsh-access-hub 的绝对路径）。
@@ -146,9 +167,8 @@ export function renderUnit({ command, user, group, envFile, dataDir, port }) {
   const capabilities = privileged
     ? 'AmbientCapabilities=CAP_NET_BIND_SERVICE\nCapabilityBoundingSet=CAP_NET_BIND_SERVICE\n'
     : ''
-  // 数据目录在用户 home 下时，ProtectHome=true 会把它变成不可访问，必须放开。
-  const underHome = dataDir === '/root' || dataDir.startsWith('/root/') || dataDir.startsWith('/home/')
-  const protectHome = underHome ? 'false' : 'true'
+  // 数据目录在 ProtectHome 覆盖范围内时，systemd 会用空 tmpfs 盖住真实目录，必须放开。
+  const protectHome = isHomeProtected(dataDir) ? 'false' : 'true'
   return `[Unit]
 Description=DSH Access Hub
 Documentation=https://github.com/zhangxuran11/dsh-access/tree/main/hub
@@ -221,6 +241,26 @@ export function isRoot() {
 }
 
 /**
+ * 以目标用户身份做一次写探测（创建并删除临时文件）。
+ * @param user - 服务用户。
+ * @param dir - 数据目录。
+ * @returns 是否可写。
+ */
+function probeWritableAs(user, dir) {
+  const script = `umask 077; f="${dir}/.hub-write-probe.$$"; : > "$f" && rm -f "$f"`
+  const attempts = [
+    ['runuser', ['-u', user, '--', 'sh', '-c', script]],
+    ['su', ['-s', '/bin/sh', '-c', script, user]],
+  ]
+  for (const [command, args] of attempts) {
+    const result = spawnSync(command, args, { encoding: 'utf8' })
+    if (result.error) continue
+    if (result.status === 0) return true
+  }
+  return false
+}
+
+/**
  * 安装并启用 systemd 服务。
  * @param {object} options
  * @param {string} options.node - node 路径。
@@ -281,15 +321,21 @@ export function installService(options) {
 
   mkdirSync(dirname(envPath), { recursive: true, mode: 0o700 })
   mkdirSync(dataDir, { recursive: true })
+
+  // 数据目录必须对服务用户可写：不可写就报错退出，绝不留下"能跑但写不进去"的服务。
+  const chown = spawnSync('chown', ['-R', `${user}:${group}`, dataDir], { encoding: 'utf8' })
+  if (chown.status !== 0) {
+    process.stderr.write(`warning: chown ${user}:${group} ${dataDir} 失败，检查目录权限\n`)
+  }
+  if (!probeWritableAs(user, dataDir)) {
+    throw new Error(
+      `数据目录 ${dataDir} 对用户 ${user} 不可写；换一个可写目录或调整属主/权限后重试`,
+    )
+  }
+
   writeFileSync(envPath, env, { mode: 0o600 })
   chmodSync(envPath, 0o600)
   writeFileSync(unitPath, unit, { mode: 0o644 })
-
-  // 让服务用户能写数据目录；用户不存在时保留 root 属主并提示。
-  const chown = spawnSync('chown', ['-R', `${user}:${group}`, dataDir], { encoding: 'utf8' })
-  if (chown.status !== 0) {
-    process.stderr.write(`warning: chown ${user}:${group} ${dataDir} 失败，请手工调整属主\n`)
-  }
 
   run('systemctl', ['daemon-reload'])
   run('systemctl', ['enable', ...(noStart ? [] : ['--now']), UNIT_NAME])

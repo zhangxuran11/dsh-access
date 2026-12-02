@@ -134,6 +134,8 @@ sudo dsh-access-hub install-service --port 443 \
 服务默认以专用系统用户 `dsh-access` 运行（不存在则 `useradd --system` 创建），数据目录默认
 `/var/lib/dsh-access-hub` 且属主同步；unit 的 `ExecStart` 用 `dsh-access-hub` 命令，
 PATH 里没有时会在 `/usr/local/bin` 生成包装脚本。
+安装时会以服务用户身份对数据目录做写探测：不可写直接中止；数据目录在 tmpfs 上只告警
+（重启会丢账户，`HUB_ALLOW_TMPFS=1` 可关闭提示）。
 `--dry-run` 先看内容；`--user` 指定运行用户；`uninstall-service [--purge]` 移除。
 
 ### 手工安装（源码部署或自定义路径）
