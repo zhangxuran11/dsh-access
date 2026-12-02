@@ -37,13 +37,23 @@ dsh-access-hub --version
 dsh-access-hub --port 8787 --password change-me --register-code= --tunnel-port 0
 
 # 生产：hub 自己终止 TLS，公网只暴露 443
-dsh-access-hub --port 443 \
+dsh-access-hub --https --port 443 \
   --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \
   --tls-key /etc/letsencrypt/live/<domain>/privkey.pem \
   --data-dir /var/lib/dsh-access-hub \
   --secret "$(openssl rand -hex 32)" \
   --password '<首次建号密码>'
 ```
+
+### HTTP 还是 HTTPS
+
+| 参数 | 结果 |
+|---|---|
+| 不给证书 | **HTTP**（明文），默认 8787 |
+| `--tls-cert` + `--tls-key` | **HTTPS**，hub 自己终止 TLS |
+| `--https` | 断言必须已有证书（命令行或 `HUB_TLS_CERT`/`HUB_TLS_KEY`），否则报错退出 |
+| `--http` | 强制明文，忽略环境里的证书 |
+| 只给证书或只给私钥 | 启动报错，**不静默降级** |
 
 `--password` / `HUB_PASSWORD` 只在**首次启动**（`accounts.json` 不存在）时用来创建引导账户；
 `--secret` / `HUB_SECRET` 不固定的话每次重启都要重新登录。

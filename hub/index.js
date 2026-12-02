@@ -58,41 +58,63 @@ const FLAG_ENV = {
   '--secret': 'HUB_SECRET',
 }
 
-const USAGE = `dsh-access-hub ${VERSION}
+const USAGE = `dsh-access-hub ${VERSION} —— DSH Access 公网 hub
 
 用法:
-  dsh-access-hub [选项]
-  npx -y dsh-access-hub [选项]
-  sudo dsh-access-hub install-service [选项]     # 安装 systemd 服务并开机自启
-  sudo dsh-access-hub uninstall-service [--purge]
-  dsh-access-hub print-unit                      # 只打印 unit，不写文件
+  dsh-access-hub [选项]                            前台手动运行
+  sudo dsh-access-hub install-service [选项]        安装 systemd 服务并开机自启
+  sudo dsh-access-hub uninstall-service [--purge]   停止并移除开机自启
+  dsh-access-hub print-unit                        只打印 unit，不写文件
 
-选项（也可以直接用同名环境变量）:
-  --host <addr>           HUB_HOST，默认 0.0.0.0
-  --port <port>           HUB_HTTP_PORT，默认 8787；生产可 443
-  --data-dir <dir>        HUB_DATA_DIR，默认 ./data（生产建议绝对路径）
-  --username <name>       HUB_USERNAME，引导账户，默认 admin
-  --password <pass>       HUB_PASSWORD，仅首次启动创建账户时使用
-  --register-code <code>  HUB_REGISTER_CODE，网页注册邀请码；空字符串关闭注册
-  --tls-cert <path>       HUB_TLS_CERT，与 --tls-key 同时给才启用 HTTPS
-  --tls-key <path>        HUB_TLS_KEY
-  --tunnel-port <port>    HUB_TUNNEL_PORT，0 表示关闭裸 TCP 隧道
-  --secret <hex>          HUB_SECRET，会话 cookie 签名密钥；不固定则重启掉登录
-  -v, --version           打印版本
-  -h, --help              打印帮助
+配置:
+  命令行 --flag 优先；没给则读同名环境变量（HUB_*）。
+  例如 --port 443 等价于 HUB_HTTP_PORT=443。
 
-install-service 额外选项:
-  --user <name>           运行服务的用户，默认取 sudo 的调用者
-  --unit-path <path>      unit 路径，默认 ${DEFAULT_UNIT_PATH}
-  --env-path <path>       env 路径，默认 ${DEFAULT_ENV_PATH}
-  --data-dir <dir>        默认 ${DEFAULT_SERVICE_DATA_DIR}
-  --no-start             只 enable（开机自启），不现在启动
-  --force                覆盖已存在的 unit/env
-  --dry-run              只打印将写入的内容与命令
+  --host <addr>            HUB_HOST，默认 0.0.0.0
+  --port <port>            HUB_HTTP_PORT，默认 8787
+  --data-dir <dir>         HUB_DATA_DIR，默认 ./data
+  --username <name>        HUB_USERNAME，引导账户，默认 admin
+  --password <pass>        HUB_PASSWORD，仅首次启动建号时使用
+  --register-code <code>   HUB_REGISTER_CODE，网页注册邀请码；空字符串=关闭注册
+  --secret <hex>           HUB_SECRET，会话 cookie 签名；不固定则重启掉登录
+  --tunnel-port <port>     HUB_TUNNEL_PORT，0 关闭兼容用的裸 TCP 隧道
+  -v, --version            打印版本
+  -h, --help               打印帮助
+
+HTTP 与 HTTPS:
+  不指定证书                 → HTTP（明文）。默认 8787，本机/反代后使用。
+  --tls-cert <pem> --tls-key <pem> → HTTPS，hub 自己终止 TLS（生产建议 443）。
+  --https                  要求证书必须已给（命令行或环境变量），否则报错退出。
+  --http                   强制明文，忽略环境里的证书；与 --tls-* 同时给会报错。
+  只给证书或只给私钥         → 启动报错（不静默降级）。
+
+开机自启:
+  sudo dsh-access-hub install-service --port 443 \\
+    --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \\
+    --tls-key  /etc/letsencrypt/live/<domain>/privkey.pem
+  它会生成 /etc/dsh-access-hub/hub.env（600，随机密码与 HUB_SECRET）、
+  写 unit、systemctl enable --now，并打印首次登录账号密码。
+
+  install-service 选项:
+    --user <name>          运行服务的用户，默认取 sudo 的调用者
+    --data-dir <dir>       默认 ${DEFAULT_SERVICE_DATA_DIR}
+    --unit-path <path>     unit 路径，默认 ${DEFAULT_UNIT_PATH}
+    --env-path <path>      env 路径，默认 ${DEFAULT_ENV_PATH}
+    --https / --http       同上面的语义
+    --no-start             只设开机自启，不现在启动
+    --force                覆盖已存在的 unit/env（数据目录不动）
+    --dry-run              只打印将写入的内容与命令
+
+  卸载:
+    sudo dsh-access-hub uninstall-service           停用并删 unit，保留 env 与数据
+    sudo dsh-access-hub uninstall-service --purge   连 env 一起删（数据目录仍保留）
 
 示例:
+  # 本机明文试用
   dsh-access-hub --port 8787 --data-dir ./data --password change-me
-  sudo dsh-access-hub install-service --port 443 \\
+
+  # 生产 HTTPS（hub 自己终止 TLS）
+  dsh-access-hub --https --port 443 --data-dir /var/lib/dsh-access-hub \\
     --tls-cert /etc/letsencrypt/live/hub/fullchain.pem \\
     --tls-key /etc/letsencrypt/live/hub/privkey.pem
 `
@@ -106,6 +128,7 @@ export function parseCli(argv) {
   const env = {}
   let help = false
   let version = false
+  let mode
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     const eq = arg.indexOf('=')
@@ -113,13 +136,45 @@ export function parseCli(argv) {
     const inline = eq === -1 ? undefined : arg.slice(eq + 1)
     if (flag === '-h' || flag === '--help') { help = true; continue }
     if (flag === '-v' || flag === '--version') { version = true; continue }
+    if (flag === '--http' || flag === '--https') {
+      if (mode !== undefined && mode !== flag.slice(2)) throw new Error('--http 与 --https 不能同时使用')
+      mode = flag.slice(2)
+      continue
+    }
     const key = FLAG_ENV[flag]
     if (!key) throw new Error(`未知参数 ${flag}；用 --help 查看用法`)
     const value = inline ?? argv[++i]
     if (value === undefined) throw new Error(`${flag} 缺少值`)
     env[key] = value
   }
-  return { env, help, version }
+  return { env, help, version, mode }
+}
+
+/**
+ * 应用 --http / --https 的显式意图。
+ * @param env - 合并后的环境（process.env + 命令行）。
+ * @param mode - 'http'、'https' 或 undefined。
+ * @param cliEnv - 命令行提供的变量，用于检测冲突。
+ * @returns 处理后的环境副本。
+ */
+export function applyTransportMode(env, mode, cliEnv = {}) {
+  const merged = { ...env }
+  if (mode === 'http') {
+    if (cliEnv.HUB_TLS_CERT || cliEnv.HUB_TLS_KEY) {
+      throw new Error('--http 不能与 --tls-cert/--tls-key 同时使用')
+    }
+    delete merged.HUB_TLS_CERT
+    delete merged.HUB_TLS_KEY
+    return merged
+  }
+  if (mode === 'https') {
+    const cert = typeof merged.HUB_TLS_CERT === 'string' ? merged.HUB_TLS_CERT.trim() : ''
+    const key = typeof merged.HUB_TLS_KEY === 'string' ? merged.HUB_TLS_KEY.trim() : ''
+    if (!cert || !key) {
+      throw new Error('--https 需要 --tls-cert 与 --tls-key（或 HUB_TLS_CERT / HUB_TLS_KEY）')
+    }
+  }
+  return merged
 }
 
 function parsePort(raw, fallback, name) {
@@ -216,6 +271,7 @@ export function parseServiceArgs(argv) {
       case '--env-path': opts.envPath = value(); break
       case '--no-start': opts.noStart = true; break
       case '--force': opts.force = true; break
+      case '--http': case '--https': opts.mode = flag.slice(2); break
       case '--purge': opts.purge = true; break
       case '--dry-run': opts.dryRun = true; break
       case '-h': case '--help': opts.help = true; break
@@ -257,6 +313,15 @@ function runServiceCommand(command, argv) {
 
   if (!user) throw new Error('以 root 运行时需要 --user <运行服务的用户>')
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`端口无效: ${opts.port}`)
+  let tlsCert = opts.tlsCert
+  let tlsKey = opts.tlsKey
+  if (opts.mode === 'http') {
+    if (tlsCert || tlsKey) throw new Error('--http 不能与 --tls-cert/--tls-key 同时使用')
+    tlsCert = undefined
+    tlsKey = undefined
+  } else if (opts.mode === 'https') {
+    if (!tlsCert || !tlsKey) throw new Error('--https 需要 --tls-cert 与 --tls-key')
+  }
   installService({
     node,
     entry,
@@ -267,8 +332,8 @@ function runServiceCommand(command, argv) {
     username: opts.username,
     password: opts.password,
     secret: opts.secret,
-    tlsCert: opts.tlsCert,
-    tlsKey: opts.tlsKey,
+    tlsCert,
+    tlsKey,
     unitPath,
     envPath,
     noStart: opts.noStart === true,
@@ -357,7 +422,7 @@ if (isMain) {
         process.stdout.write(`${VERSION}\n`)
         process.exit(0)
       }
-      main({ ...process.env, ...cli.env }).catch(error => {
+      main(applyTransportMode({ ...process.env, ...cli.env }, cli.mode, cli.env)).catch(error => {
         console.error(`[hub] 启动失败: ${error.stack ?? error.message}`)
         process.exit(1)
       })

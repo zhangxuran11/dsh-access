@@ -186,6 +186,16 @@ sudo certbot certonly --standalone -d <domain> --agree-tos -m <email> --non-inte
 
 `HUB_HTTP_PORT=443` + 上面的证书两行。`certbot renew` 用 80 端口，不冲突。
 
+规则（命令行与环境变量等价）：
+
+| 配置 | 结果 |
+|---|---|
+| 不给证书 | HTTP（明文） |
+| `--tls-cert` + `--tls-key`（或两个环境变量） | HTTPS，hub 自己终止 |
+| `--https` | 断言必须已有证书，否则启动报错 |
+| `--http` | 强制明文，忽略环境里的证书 |
+| 只给证书或只给私钥 | 启动报错，不静默降级 |
+
 **B. 反代终止 TLS**
 
 hub 监听 `127.0.0.1:8787`、`HUB_TUNNEL_PORT=0`，由 Caddy/nginx 转发：
