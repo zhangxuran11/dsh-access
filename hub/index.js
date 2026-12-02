@@ -14,7 +14,8 @@
  */
 import { randomBytes } from 'node:crypto'
 import { readFileSync, realpathSync } from 'node:fs'
-import { userInfo } from 'node:os'
+import { homedir, userInfo } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
@@ -27,8 +28,8 @@ import {
 } from './lib/server.js'
 import {
   DEFAULT_ENV_PATH,
-  DEFAULT_SERVICE_DATA_DIR,
   DEFAULT_UNIT_PATH,
+  defaultServiceDataDir,
   installService,
   isRoot,
   renderUnit,
@@ -41,8 +42,8 @@ export const VERSION = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ).version
 
-/** 默认账户数据目录：当前工作目录下的 data/；生产用 HUB_DATA_DIR 指到绝对路径。 */
-export const DEFAULT_DATA_DIR = './data'
+/** 默认账户数据目录：用户 home 下的 `.dsh-access-hub`；生产用 HUB_DATA_DIR 指到绝对路径。 */
+export const DEFAULT_DATA_DIR = join(homedir(), '.dsh-access-hub')
 
 /** 命令行 → 环境变量的映射；环境变量仍然全部可用，命令行优先。 */
 const FLAG_ENV = {
@@ -72,7 +73,7 @@ const USAGE = `dsh-access-hub ${VERSION} —— DSH Access 公网 hub
 
   --host <addr>            HUB_HOST，默认 0.0.0.0
   --port <port>            HUB_HTTP_PORT，默认 8787
-  --data-dir <dir>         HUB_DATA_DIR，默认 ./data
+  --data-dir <dir>         HUB_DATA_DIR，默认 ~/.dsh-access-hub
   --username <name>        HUB_USERNAME，引导账户，默认 admin
   --password <pass>        HUB_PASSWORD，仅首次启动建号时使用
   --register-code <code>   HUB_REGISTER_CODE，网页注册邀请码；默认关闭，给了才开启
@@ -97,7 +98,7 @@ HTTP 与 HTTPS:
 
   install-service 选项:
     --user <name>          运行服务的用户，默认取 sudo 的调用者
-    --data-dir <dir>       默认 ${DEFAULT_SERVICE_DATA_DIR}
+    --data-dir <dir>       默认 ~<运行用户>/.dsh-access-hub
     --unit-path <path>     unit 路径，默认 ${DEFAULT_UNIT_PATH}
     --env-path <path>      env 路径，默认 ${DEFAULT_ENV_PATH}
     --https / --http       同上面的语义
@@ -111,7 +112,7 @@ HTTP 与 HTTPS:
 
 示例:
   # 本机明文试用
-  dsh-access-hub --port 8787 --data-dir ./data --password change-me
+  dsh-access-hub --port 8787 --password change-me
 
   # 生产 HTTPS（hub 自己终止 TLS）
   dsh-access-hub --https --port 443 --data-dir /var/lib/dsh-access-hub \\
@@ -298,7 +299,7 @@ function runServiceCommand(command, argv) {
   const entry = fileURLToPath(import.meta.url)
   const node = process.execPath
   const user = opts.user ?? process.env.SUDO_USER ?? (isRoot() ? undefined : userInfo().username)
-  const dataDir = opts.dataDir ?? DEFAULT_SERVICE_DATA_DIR
+  const dataDir = opts.dataDir ?? defaultServiceDataDir(user ?? 'root')
   const port = opts.port ?? DEFAULT_HTTP_PORT
   const host = opts.host ?? '0.0.0.0'
   const unitPath = opts.unitPath ?? DEFAULT_UNIT_PATH

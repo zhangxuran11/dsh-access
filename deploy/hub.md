@@ -131,6 +131,7 @@ sudo dsh-access-hub install-service --port 443 \
 ```
 
 生成 env（600，随机密码 + `HUB_SECRET`）、写 unit、`enable --now`，并打印首次登录账号密码。
+数据目录默认 `~<运行用户>/.dsh-access-hub`；要放到 `/var/lib` 加 `--data-dir /var/lib/dsh-access-hub`。
 `--dry-run` 先看内容；`--user` 指定运行用户；`uninstall-service [--purge]` 移除。
 
 ### 手工安装（源码部署或自定义路径）

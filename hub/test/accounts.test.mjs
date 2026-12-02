@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { request as httpRequest } from 'node:http'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
@@ -528,7 +528,7 @@ test('配置：HUB_DATA_DIR / HUB_USERNAME / HUB_REGISTER_CODE 的默认值与�
   const defaults = readConfig({ HUB_PASSWORD: 'pw' })
   assert.equal(defaults.username, 'admin')
   assert.equal(defaults.registerCode, '', '默认关闭注册')
-  assert.equal(defaults.dataDir, './data')
+  assert.equal(defaults.dataDir, join(homedir(), '.dsh-access-hub'))
 
   const custom = readConfig({
     HUB_DATA_DIR: dataDir,

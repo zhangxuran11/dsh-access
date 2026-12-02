@@ -9,13 +9,29 @@ import {
   chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs'
 import { randomBytes } from 'node:crypto'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 
 /** 固定的 unit 名与默认路径。 */
 export const UNIT_NAME = 'dsh-access-hub.service'
 export const DEFAULT_UNIT_PATH = `/etc/systemd/system/${UNIT_NAME}`
 export const DEFAULT_ENV_PATH = '/etc/dsh-access-hub/hub.env'
+/** 服务数据目录的兜底值；能查到服务用户 home 时优先用 ~/.dsh-access-hub。 */
 export const DEFAULT_SERVICE_DATA_DIR = '/var/lib/dsh-access-hub'
+
+/**
+ * 解析服务用户的数据目录：`~<user>/.dsh-access-hub`，查不到 home 时退回 /var/lib。
+ * @param user - 运行服务的用户。
+ * @returns 数据目录绝对路径。
+ */
+export function defaultServiceDataDir(user) {
+  if (process.platform === 'win32') return DEFAULT_SERVICE_DATA_DIR
+  const result = spawnSync('getent', ['passwd', user], { encoding: 'utf8' })
+  if (result.status === 0) {
+    const home = result.stdout.trim().split(':')[5]
+    if (home) return join(home, '.dsh-access-hub')
+  }
+  return DEFAULT_SERVICE_DATA_DIR
+}
 
 /**
  * 生成 systemd unit 文本。
@@ -33,6 +49,9 @@ export function renderUnit({ node, entry, user, envFile, dataDir, port }) {
   const capabilities = privileged
     ? 'AmbientCapabilities=CAP_NET_BIND_SERVICE\nCapabilityBoundingSet=CAP_NET_BIND_SERVICE\n'
     : ''
+  // 数据目录在用户 home 下时，ProtectHome=true 会把它变成不可访问，必须放开。
+  const underHome = dataDir === '/root' || dataDir.startsWith('/root/') || dataDir.startsWith('/home/')
+  const protectHome = underHome ? 'false' : 'true'
   return `[Unit]
 Description=DSH Access Hub
 Documentation=https://github.com/zhangxuran11/dsh-access/tree/main/hub
@@ -51,7 +70,7 @@ RestartSec=3
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ProtectHome=true
+ProtectHome=${protectHome}
 ReadWritePaths=${dataDir}
 LimitNOFILE=65535
 ${capabilities}

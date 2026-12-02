@@ -13,7 +13,7 @@ WebSocket。**单进程、零依赖**，账户存在一个 JSON 文件里。
 
 ```sh
 # 1. 免安装试用
-npx -y @sunshine-star/dsh-access-hub --port 8787 --data-dir ./data --password change-me
+npx -y @sunshine-star/dsh-access-hub --port 8787 --password change-me
 
 # 2. 全局安装
 npm i -g @sunshine-star/dsh-access-hub
@@ -33,7 +33,7 @@ dsh-access-hub --version
 ## 快速运行
 
 ```sh
-# 本机试用：明文 8787，数据写到 ./data，注册关闭
+# 本机试用：明文 8787，数据写到 ~/.dsh-access-hub，注册关闭
 dsh-access-hub --port 8787 --password change-me --register-code= --tunnel-port 0
 
 # 生产：hub 自己终止 TLS，公网只暴露 443
@@ -75,7 +75,7 @@ wss://<hub>/agent                                connector 出站 WebSocket（Be
 |---|---|---|---|
 | `--host` | `HUB_HOST` | `0.0.0.0` | 监听地址 |
 | `--port` | `HUB_HTTP_PORT` | `8787` | HTTP(S) 端口；生产可 443 |
-| `--data-dir` | `HUB_DATA_DIR` | `./data` | 账户数据目录（`accounts.json`），需可写 |
+| `--data-dir` | `HUB_DATA_DIR` | `~/.dsh-access-hub` | 账户数据目录（`accounts.json`），需可写 |
 | `--username` | `HUB_USERNAME` | `admin` | 引导账户用户名 |
 | `--password` | `HUB_PASSWORD` | `dsh-dev` | 引导账户密码（仅首次建号） |
 | `--register-code` | `HUB_REGISTER_CODE` | 空（关闭） | 网页注册邀请码；给了才开启注册 |
@@ -124,7 +124,7 @@ sudo dsh-access-hub install-service --port 443 \
 | 选项 | 说明 |
 |---|---|
 | `--user <name>` | 运行服务的用户；默认取 `sudo` 的调用者（root 直接跑时必须给） |
-| `--data-dir <dir>` | 数据目录，默认 `/var/lib/dsh-access-hub` |
+| `--data-dir <dir>` | 数据目录，默认 `~<运行用户>/.dsh-access-hub` |
 | `--host` / `--port` | 监听地址与端口，默认 `0.0.0.0` / `8787`，生产可 `443` |
 | `--unit-path` / `--env-path` | 覆盖 unit / env 路径 |
 | `--no-start` | 只设开机自启，不现在启动 |

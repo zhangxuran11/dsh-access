@@ -13,7 +13,7 @@ if (!globalInstall) process.exit(0)
 process.stdout.write(`
 [dsh-access-hub] 安装完成。常用操作：
 
-  手动运行        dsh-access-hub --port 8787 --data-dir ./data --password <初始密码>
+  手动运行        dsh-access-hub --port 8787 --password <初始密码>
   查看全部配置    dsh-access-hub --help
                   （命令行 --flag 优先，否则读同名环境变量：--port ↔ HUB_HTTP_PORT）
 
