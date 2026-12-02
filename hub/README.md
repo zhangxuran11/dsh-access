@@ -56,6 +56,8 @@ dsh-access-hub --https --port 443 \
 | 只给证书或只给私钥 | 启动报错，**不静默降级** |
 
 `--password` / `HUB_PASSWORD` 只在**首次启动**（`accounts.json` 不存在）时用来创建引导账户；
+默认值 `dsh-dev` 是公开已知的，**首次启动务必用 `--password` 指定强密码**（`install-service`
+会自动生成随机密码并打印）。已有账户时该参数不生效。
 `--secret` / `HUB_SECRET` 不固定的话每次重启都要重新登录。
 
 ## 路由

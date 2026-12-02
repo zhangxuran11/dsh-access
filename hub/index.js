@@ -223,12 +223,14 @@ function readTunnelPort(env, tlsEnabled) {
 export function readConfig(env = process.env) {
   const secretConfigured = Boolean(env.HUB_SECRET)
   const tls = readTls(env)
-  const password = env.HUB_PASSWORD ?? DEFAULT_PASSWORD
+  const passwordConfigured = typeof env.HUB_PASSWORD === 'string' && env.HUB_PASSWORD !== ''
+  const password = passwordConfigured ? env.HUB_PASSWORD : DEFAULT_PASSWORD
   return {
     host: env.HUB_HOST || '0.0.0.0',
     httpPort: parsePort(env.HUB_HTTP_PORT, DEFAULT_HTTP_PORT, 'HUB_HTTP_PORT'),
     tunnelPort: readTunnelPort(env, Boolean(tls)),
     password,
+    passwordConfigured,
     agentToken: env.HUB_AGENT_TOKEN ?? DEFAULT_AGENT_TOKEN,
     username: env.HUB_USERNAME || DEFAULT_USERNAME,
     registerCode: env.HUB_REGISTER_CODE ?? '',
@@ -348,6 +350,10 @@ const SERVICE_COMMANDS = new Set(['install-service', 'uninstall-service', 'print
 
 export async function main(env = process.env) {
   const config = readConfig(env)
+  if (!config.passwordConfigured) {
+    console.warn('[hub] 警告：未配置 HUB_PASSWORD，首次建号将使用默认密码 dsh-dev（公开已知）')
+    console.warn('[hub]       首次启动请用 --password 指定强密码；已有账户时该参数不生效')
+  }
   const hub = createHub({
     password: config.password,
     agentToken: config.agentToken,
