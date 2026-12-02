@@ -14,7 +14,7 @@
  */
 import { randomBytes } from 'node:crypto'
 import { readFileSync, realpathSync } from 'node:fs'
-import { homedir, userInfo } from 'node:os'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -29,11 +29,13 @@ import {
 import {
   DEFAULT_ENV_PATH,
   DEFAULT_SERVICE_DATA_DIR,
+  DEFAULT_SERVICE_USER,
   DEFAULT_UNIT_PATH,
   ensureServiceCommand,
+  ensureServiceUser,
   findServiceCommand,
   installService,
-  isRoot,
+  primaryGroup,
   renderUnit,
   SERVICE_COMMAND,
   uninstallService,
@@ -98,10 +100,11 @@ HTTP 与 HTTPS:
     --tls-key  /etc/letsencrypt/live/<domain>/privkey.pem
   它会生成 /etc/dsh-access-hub/hub.env（600，随机密码与 HUB_SECRET）、
   写 unit、systemctl enable --now，并打印首次登录账号密码。
+  服务默认以专用系统用户 dsh-access 运行（不存在则 useradd 创建），数据目录属主同步。
   ExecStart 使用 dsh-access-hub 命令；PATH 里没有时会在 /usr/local/bin 生成包装脚本。
 
   install-service 选项:
-    --user <name>          运行服务的用户，默认取 sudo 的调用者
+    --user <name>          运行服务的用户，默认 dsh-access（不存在则创建）
     --data-dir <dir>       默认 ${DEFAULT_SERVICE_DATA_DIR}
     --unit-path <path>     unit 路径，默认 ${DEFAULT_UNIT_PATH}
     --env-path <path>      env 路径，默认 ${DEFAULT_ENV_PATH}
@@ -302,7 +305,7 @@ function runServiceCommand(command, argv) {
   }
   const entry = fileURLToPath(import.meta.url)
   const node = process.execPath
-  const user = opts.user ?? process.env.SUDO_USER ?? (isRoot() ? undefined : userInfo().username)
+  const requestedUser = opts.user ?? DEFAULT_SERVICE_USER
   const dataDir = opts.dataDir ?? DEFAULT_SERVICE_DATA_DIR
   const port = opts.port ?? DEFAULT_HTTP_PORT
   const host = opts.host ?? '0.0.0.0'
@@ -313,7 +316,8 @@ function runServiceCommand(command, argv) {
     const serviceCommand = findServiceCommand() ?? SERVICE_COMMAND
     process.stdout.write(renderUnit({
       command: serviceCommand,
-      user: user ?? 'dsh-access',
+      user: requestedUser,
+      group: primaryGroup(requestedUser),
       envFile: envPath,
       dataDir,
       port,
@@ -325,7 +329,8 @@ function runServiceCommand(command, argv) {
     return 0
   }
 
-  if (!user) throw new Error('以 root 运行时需要 --user <运行服务的用户>')
+  const user = opts.dryRun ? requestedUser : ensureServiceUser(requestedUser)
+  const group = opts.dryRun ? requestedUser : primaryGroup(user)
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`端口无效: ${opts.port}`)
   const resolved = opts.dryRun
     ? { command: findServiceCommand() ?? SERVICE_COMMAND, created: false }
@@ -345,6 +350,7 @@ function runServiceCommand(command, argv) {
   installService({
     command: resolved.command,
     user,
+    group,
     port,
     host,
     dataDir,

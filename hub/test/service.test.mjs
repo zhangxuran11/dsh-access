@@ -6,7 +6,8 @@ import { renderUnit } from '../lib/service.js'
 
 const base = {
   command: '/usr/local/bin/dsh-access-hub',
-  user: 'ubuntu',
+  user: 'dsh-access',
+  group: 'dsh-access',
   envFile: '/etc/dsh-access-hub/hub.env',
   dataDir: '/var/lib/dsh-access-hub',
   port: 8787,
@@ -16,6 +17,8 @@ test('ExecStart 使用 dsh-access-hub 命令，而不是 node 路径', () => {
   const unit = renderUnit(base)
   assert.match(unit, /^ExecStart=\/usr\/local\/bin\/dsh-access-hub$/m)
   assert.doesNotMatch(unit, /^ExecStart=.*node/m)
+  assert.match(unit, /^User=dsh-access$/m)
+  assert.match(unit, /^Group=dsh-access$/m)
 })
 
 test('/var/lib 数据目录保留 ProtectHome=true；home 下的数据目录自动放开', () => {
