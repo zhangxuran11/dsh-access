@@ -960,7 +960,14 @@ export function createHttpServer({
     }
 
     const match = /^\/h\/([^/]+)(\/.*)?$/.exec(pathname)
-    if (match) return handleProxy(req, res, match, search)
+    if (match) {
+      // 必须带尾斜杠：页面里的相对路径（api/remote.mux、dsh-access/status）
+      // 以 document.baseURI 为基准，缺了斜杠会解析到上一层，插件/实时流会 404。
+      if (!match[2] || match[2] === '') {
+        return redirect(res, `/h/${match[1]}/${search}`, 308)
+      }
+      return handleProxy(req, res, match, search)
+    }
 
     return sendText(res, 404, '404 未找到')
   }

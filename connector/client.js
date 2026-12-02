@@ -181,7 +181,7 @@ window.__ModuleLoader__.load({
 
       const load = React.useCallback(async () => {
         try {
-          const value = await request('/dsh-access/status')
+          const value = await request('dsh-access/status')
           setStatus(value)
           setLoadError('')
           if (!filled.current && value?.hub?.config) {
@@ -226,7 +226,7 @@ window.__ModuleLoader__.load({
           if (token !== '') body.token = token
           const name = form.name.trim()
           if (name !== '') body.name = name
-          const value = await request('/dsh-access/hub/connect', { method: 'POST', body })
+          const value = await request('dsh-access/hub/connect', { method: 'POST', body })
           setStatus(previous => (previous ? { ...previous, hub: { ...previous.hub, ...value } } : previous))
           setForm(previous => ({ ...previous, token: '' }))
           setMessage({ kind: 'ok', text: t('saved') })
@@ -243,7 +243,7 @@ window.__ModuleLoader__.load({
         setBusy(forget ? 'forget' : 'disconnect')
         setMessage(null)
         try {
-          const value = await request('/dsh-access/hub/disconnect', {
+          const value = await request('dsh-access/hub/disconnect', {
             method: 'POST',
             body: forget ? { forget: true } : {},
           })
