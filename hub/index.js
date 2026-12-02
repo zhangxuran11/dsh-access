@@ -299,9 +299,6 @@ export function readConfig(env = process.env) {
   }
 }
 
-function displayHost(host) {
-  return host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host
-}
 
 /** POSIX shell 转义，用于打印可复制的 sudo 命令。 */
 function shellQuote(value) {
@@ -485,16 +482,26 @@ export async function main(env = process.env) {
     tunnelPort: config.tunnelPort,
     host: config.host,
   })
-  const visibleHost = displayHost(config.host)
+  const allInterfaces = config.host === '0.0.0.0' || config.host === '::'
+  const localHost = allInterfaces ? '127.0.0.1' : config.host
   const wsScheme = ports.protocol === 'https' ? 'wss' : 'ws'
-  console.log(`[hub] HTTP  监听 ${ports.protocol}://${visibleHost}:${ports.httpPort}（客户端登录/主机列表/代理）`)
-  console.log(`[hub] agent 通道 ${wsScheme}://${visibleHost}:${ports.httpPort}/agent（connector 出站 WebSocket）`)
+  if (allInterfaces) {
+    console.log(`[hub] HTTP  监听 ${config.host}:${ports.httpPort}（所有网卡，${ports.protocol.toUpperCase()}；客户端登录/主机列表/代理）`)
+    console.log(`[hub]       本机访问 ${ports.protocol}://${localHost}:${ports.httpPort}`)
+  } else {
+    console.log(`[hub] HTTP  监听 ${ports.protocol}://${config.host}:${ports.httpPort}（客户端登录/主机列表/代理）`)
+  }
+  console.log(`[hub] agent 通道 ${wsScheme}://${localHost}:${ports.httpPort}/agent（connector 出站 WebSocket）`)
+  if (allInterfaces && ports.protocol === 'http') {
+    console.warn('[hub] 警告：明文 HTTP 绑定在所有网卡，登录与 token 会明文传输；')
+    console.warn('[hub]       仅本机/反代可加 --host 127.0.0.1，公网请启用 TLS')
+  }
   const registration = config.registerCode
     ? '已配置（值不打印）'
     : '关闭（加 --register-code 开启）'
   console.log(`[hub] 账户  数据目录 ${config.dataDir}（accounts.json；注册${registration}）`)
   if (ports.tunnelPort !== null) {
-    console.log(`[hub] 隧道  监听 tcp://${visibleHost}:${ports.tunnelPort}（兼容本地测试，生产可不监听）`)
+    console.log(`[hub] 隧道  监听 tcp://${localHost}:${ports.tunnelPort}（兼容本地测试，生产可不监听）`)
   } else {
     console.log('[hub] 隧道  未监听 TCP（agent 只走 /agent；HUB_TUNNEL_PORT=<port> 可显式开启）')
   }
