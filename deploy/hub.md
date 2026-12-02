@@ -54,10 +54,10 @@ hub 零依赖、打包 40 KB，适合发到 npm 后用一条命令安装：
 
 ```sh
 # 免安装试用
-npx -y dsh-access-hub --port 8787 --data-dir /tmp/hub-data --password change-me
+npx -y @sunshine-star/dsh-access-hub --port 8787 --data-dir /tmp/hub-data --password change-me
 
 # 全局安装
-sudo npm i -g dsh-access-hub
+sudo npm i -g @sunshine-star/dsh-access-hub
 dsh-access-hub --port 443 --data-dir /var/lib/dsh-access-hub \
   --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \
   --tls-key /etc/letsencrypt/live/<domain>/privkey.pem \
@@ -67,19 +67,19 @@ dsh-access-hub --port 443 --data-dir /var/lib/dsh-access-hub \
 包内只有 `index.js` 与 `lib/`（`files` 已限制），没有测试和脚本。
 命令行参数与环境变量等价（`--port` ↔ `HUB_HTTP_PORT`），详见 `dsh-access-hub --help`。
 
-发布（维护者）：
+发布（维护者，包名 `@sunshine-star/dsh-access-hub`，`publishConfig.access=public`）：
 
 ```sh
 cd hub
 npm version patch        # 或 0.1.0
-npm publish              # 需要先 npm login；名称 dsh-access-hub 未被占用
+npm publish              # 需先 npm login；scope 必须是账号或组织 sunshine-star
 ```
 
-systemd 用全局安装时，`ExecStart` 指向 `/usr/local/lib/node_modules/dsh-access-hub/index.js`
+systemd 用全局安装时，`ExecStart` 指向 `/usr/local/lib/node_modules/@sunshine-star/dsh-access-hub/index.js`
 （shim 依赖 PATH 上有 node，在 `ProtectSystem=strict` 下不总是方便），例如：
 
 ```ini
-ExecStart=/usr/bin/node /usr/local/lib/node_modules/dsh-access-hub/index.js
+ExecStart=/usr/bin/node /usr/local/lib/node_modules/@sunshine-star/dsh-access-hub/index.js
 ```
 
 ## 4. 配置

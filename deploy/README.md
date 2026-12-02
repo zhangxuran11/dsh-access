@@ -19,9 +19,9 @@ hub 与隧道的部署物料。分两套：
 ## 最小步骤
 
 1. Ubuntu 22.04+ / Node ≥ 22
-2. 取代码：`git archive HEAD:hub` 解压到 `/opt/dsh-access-hub`，或 `npm i -g dsh-access-hub`
+2. 取代码：`git archive HEAD:hub` 解压到 `/opt/dsh-access-hub`，或 `npm i -g @sunshine-star/dsh-access-hub`
 3. 写 `/etc/dsh-access-hub/hub.env`（600），至少配 `HUB_PASSWORD`、`HUB_SECRET`、`HUB_DATA_DIR`
-4. 装 systemd 单元 → `enable --now`（npm 全局安装时 `ExecStart` 指向 `/usr/local/lib/node_modules/dsh-access-hub/index.js`）
+4. 装 systemd 单元 → `enable --now`（npm 全局安装时 `ExecStart` 指向 `/usr/local/lib/node_modules/@sunshine-star/dsh-access-hub/index.js`）
 5. `certbot certonly --standalone -d <domain>` → `HUB_HTTP_PORT=443` + `HUB_TLS_CERT/KEY`
 6. `curl https://<domain>/login` 返回 200；登录 `/account` 生成 connector token
 7. DSH 设置 → DSH Access 填 hub 地址与 token

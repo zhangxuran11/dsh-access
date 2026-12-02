@@ -1,5 +1,5 @@
 {
-  "name": "dsh-access-hub",
+  "name": "@sunshine-star/dsh-access-hub",
   "version": "0.1.0",
   "description": "DSH Access hub: login, host registry, and per-hostId HTTP/WebSocket proxy from clients to connectors.",
   "type": "module",
@@ -7,6 +7,9 @@
     "dsh-access-hub": "./index.js"
   },
   "main": "./index.js",
+  "publishConfig": {
+    "access": "public"
+  },
   "files": [
     "index.js",
     "lib"
