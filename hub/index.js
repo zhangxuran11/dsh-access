@@ -37,6 +37,7 @@ import {
   ensureServiceUser,
   findServiceCommand,
   installService,
+  isRoot,
   primaryGroup,
   renderUnit,
   SERVICE_COMMAND,
@@ -147,8 +148,9 @@ HTTP 与 HTTPS:
   服务默认以专用系统用户 dsh-access 运行（不存在则 useradd 创建），数据目录属主同步。
   ExecStart 使用 dsh-access-hub 命令；PATH 里没有时会在 /usr/local/bin 生成包装脚本。
 
-  用 nvm / 用户级 prefix 装的话 sudo 可能找不到命令，改用：
-    sudo env "PATH=$PATH" dsh-access-hub install-service ...
+  用 nvm / 用户级 prefix 装的话 sudo 可能找不到命令：直接运行
+    dsh-access-hub install-service ...
+  非 root 时会打印一条带绝对路径的 sudo 命令，复制执行即可。
 
   install-service 选项:
     --user <name>          运行服务的用户，默认 dsh-access（不存在则创建）
@@ -300,9 +302,15 @@ function displayHost(host) {
   return host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host
 }
 
+/** POSIX shell 转义，用于打印可复制的 sudo 命令。 */
+function shellQuote(value) {
+  const text = String(value)
+  if (/^[A-Za-z0-9_@%+=:,./-]+$/.test(text)) return text
+  return `'${text.replace(/'/g, `'\\''`)}'`
+}
+
 /** 解析 install-service / uninstall-service / print-unit 的参数。 */
-export function parseServiceArgs(argv) {
-  const opts = {}
+export function parseServiceArgs(argv) {  const opts = {}
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     const eq = arg.indexOf('=')
@@ -376,9 +384,15 @@ function runServiceCommand(command, argv) {
     return 0
   }
 
+  if (!opts.dryRun && !isRoot()) {
+    const quoted = argv.map(shellQuote).join(' ')
+    console.error('[hub] 需要 root：复制下面这条命令执行（绝对路径，不依赖 PATH）')
+    console.error(`  sudo "${node}" "${entry}" install-service${quoted ? ` ${quoted}` : ''}`)
+    return 2
+  }
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`端口无效: ${opts.port}`)
   const user = opts.dryRun ? requestedUser : ensureServiceUser(requestedUser)
   const group = opts.dryRun ? requestedUser : primaryGroup(user)
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`端口无效: ${opts.port}`)
   const resolved = opts.dryRun
     ? { command: findServiceCommand() ?? SERVICE_COMMAND, created: false }
     : ensureServiceCommand({ node, entry })

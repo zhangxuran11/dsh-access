@@ -120,8 +120,9 @@ sudo env "PATH=$PATH" dsh-access-hub install-service --port 443 \
 
 > `npm i -g` 只有 prefix 在系统目录（`npm config get prefix` 为 `/usr` 或 `/usr/local` 且当前用户
 > 无写权限）时才需要 `sudo`；nvm、`~/.npm-global` 这类用户级 prefix 直接装。
-> `install-service` 要写 systemd、创建用户，**始终需要 root**；用 `sudo env "PATH=$PATH"` 让 sudo
-> 也能找到用户级安装的命令。
+> `install-service` 要写 systemd、创建用户，**始终需要 root**；直接运行
+> `dsh-access-hub install-service ...`，非 root 时会打印一条带绝对路径的 `sudo` 命令，
+> 复制执行即可（不依赖 PATH）。
 
 它会：
 
