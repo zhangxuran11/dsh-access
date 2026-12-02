@@ -156,7 +156,11 @@ node connector/scripts/install.mjs --profile web --uninstall --purge
 ## 生效与启用
 
 安装只让插件“进树”，**不会自动开监听**（connector 的默认策略）。重启 `dsh web` 后到
-**设置 → dsh-access** 打开客户端监听与设备配对。
+**设置 → DSH Access**：
+
+- **Hub 服务器**：填主机、端口、显示名和 agent token，点「保存并连接」。token 只写不读，
+  留空表示沿用已保存的 token；「断开并忘记」会同时删除配置和凭证。
+- **客户端监听**：目前仍通过 `/dsh-access/{enable,disable}` 路由开启（面板只显示状态与指纹）。
 
 ## 仓库结构与发布
 

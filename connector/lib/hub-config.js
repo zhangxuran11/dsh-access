@@ -21,14 +21,22 @@ export const AGENT_TOKEN_REF = 'DSH_ACCESS_AGENT_TOKEN'
 export const DEFAULT_HUB_NAME = 'dsh-access-host'
 
 /**
- * 解析配置文件路径：`$DSH_PROFILE_DIR/dsh-access.hub.json`，否则 `~/.dsh/...`。
+ * 解析配置文件路径：优先插件拿到的 profile 目录，其次 `$DSH_PROFILE_DIR`，
+ * 最后退回 `~/.dsh`。
+ *
+ * `DSH_PROFILE_DIR` 是启动器给 shell 工具设置的，Host 进程可能继承到别的值
+ * （例如在 desktop 里再启动一个 web profile 时），所以运行中的插件必须优先用
+ * `profileContext.dir`。
  * @param env - 读取环境变量的映射，测试可注入。
- * @returns 绝对或相对（由环境变量决定）配置文件路径。
+ * @param profileDir - 当前 profile 目录（来自 profileContext），可省略。
+ * @returns 绝对路径。
  */
-export function resolveHubConfigPath(env = process.env) {
-  const profileDir = typeof env?.DSH_PROFILE_DIR === 'string' ? env.DSH_PROFILE_DIR.trim() : ''
-  return profileDir
-    ? join(profileDir, HUB_CONFIG_FILENAME)
+export function resolveHubConfigPath(env = process.env, profileDir = '') {
+  const fromService = typeof profileDir === 'string' ? profileDir.trim() : ''
+  const fromEnv = typeof env?.DSH_PROFILE_DIR === 'string' ? env.DSH_PROFILE_DIR.trim() : ''
+  const dir = fromService !== '' ? fromService : fromEnv
+  return dir
+    ? join(dir, HUB_CONFIG_FILENAME)
     : join(homedir(), '.dsh', HUB_CONFIG_FILENAME)
 }
 
@@ -67,10 +75,11 @@ export function normalizeHubConfig(raw) {
  * @param options.log - 警告日志出口。
  * @returns 规整后的配置或 null。
  */
-export async function readHubConfig({ path = resolveHubConfigPath(), log } = {}) {
+export async function readHubConfig({ path, profileDir, log } = {}) {
+  const file = path ?? resolveHubConfigPath(process.env, profileDir)
   let text
   try {
-    text = await readFile(path, 'utf8')
+    text = await readFile(file, 'utf8')
   } catch (error) {
     if (error?.code !== 'ENOENT') {
       log?.warn?.(`[dsh-access] 读取 hub 配置失败（按未配置处理）: ${error?.message ?? error}`)
@@ -100,7 +109,8 @@ export async function readHubConfig({ path = resolveHubConfigPath(), log } = {})
  * @param options.path - 覆盖默认路径（测试用）。
  * @returns 实际落盘的文档（含新 savedAt；降级时含 token）。
  */
-export async function writeHubConfig(config, { path = resolveHubConfigPath() } = {}) {
+export async function writeHubConfig(config, { path, profileDir } = {}) {
+  const file = path ?? resolveHubConfigPath(process.env, profileDir)
   const normalized = normalizeHubConfig({
     ...config,
     name: config?.name ?? DEFAULT_HUB_NAME,
@@ -120,11 +130,11 @@ export async function writeHubConfig(config, { path = resolveHubConfigPath() } =
     document.tokenInFile = true
   }
 
-  await mkdir(dirname(path), { recursive: true })
-  const temp = `${path}.${process.pid}.${Date.now()}.tmp`
+  await mkdir(dirname(file), { recursive: true })
+  const temp = `${file}.${process.pid}.${Date.now()}.tmp`
   try {
     await writeFile(temp, `${JSON.stringify(document, null, 2)}\n`, 'utf8')
-    await rename(temp, path)
+    await rename(temp, file)
   } catch (error) {
     await unlink(temp).catch(() => {})
     throw error
@@ -137,9 +147,10 @@ export async function writeHubConfig(config, { path = resolveHubConfigPath() } =
  * @param options.path - 覆盖默认路径（测试用）。
  * @param options.log - 警告日志出口。
  */
-export async function deleteHubConfig({ path = resolveHubConfigPath(), log } = {}) {
+export async function deleteHubConfig({ path, profileDir, log } = {}) {
+  const file = path ?? resolveHubConfigPath(process.env, profileDir)
   try {
-    await unlink(path)
+    await unlink(file)
     return { removed: true }
   } catch (error) {
     if (error?.code === 'ENOENT') return { removed: false }
@@ -252,11 +263,11 @@ export async function clearHubToken(ctx, { log = console } = {}) {
  * @param options.log - 警告日志出口。
  * @returns {{configRemoved: boolean, tokenCleared: boolean}}
  */
-export async function forgetHubConfig(ctx, { path = resolveHubConfigPath(), log = console } = {}) {
+export async function forgetHubConfig(ctx, { path, profileDir, log = console } = {}) {
   // 先读一次：降级 token 在配置文件里，删掉文件也算把它清掉了。
-  const saved = await readHubConfig({ path, log })
+  const saved = await readHubConfig({ path, profileDir, log })
   const token = await clearHubToken(ctx, { log })
-  const config = await deleteHubConfig({ path, log })
+  const config = await deleteHubConfig({ path, profileDir, log })
   return {
     configRemoved: config.removed,
     tokenCleared: token.cleared || (config.removed && saved?.tokenInFile === true),

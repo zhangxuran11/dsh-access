@@ -44,6 +44,17 @@ function fakeContext(credentials) {
   }
 }
 
+test('profileContext 目录优先于环境变量', () => {
+  const fromService = resolveHubConfigPath(
+    { DSH_PROFILE_DIR: 'E:\\tmp\\env-profile' },
+    'E:\\tmp\\service-profile',
+  )
+  assert.equal(fromService, join('E:\\tmp\\service-profile', HUB_CONFIG_FILENAME))
+
+  const blankService = resolveHubConfigPath({ DSH_PROFILE_DIR: 'E:\\tmp\\env-profile' }, '   ')
+  assert.equal(blankService, join('E:\\tmp\\env-profile', HUB_CONFIG_FILENAME))
+})
+
 test('路径优先用 DSH_PROFILE_DIR，空值退回 ~/.dsh', () => {
   const fromProfile = resolveHubConfigPath({ DSH_PROFILE_DIR: 'E:\\tmp\\profile' })
   assert.equal(fromProfile, join('E:\\tmp\\profile', HUB_CONFIG_FILENAME))
