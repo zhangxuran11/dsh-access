@@ -125,20 +125,23 @@ EOF
 
 ```sh
 npm i -g @sunshine-star/dsh-access-hub
-sudo env "PATH=$PATH" dsh-access-hub install-service --port 443 \
+# 非 root 默认装用户级：~/.config/systemd/user，数据 ~/.local/share/dsh-access-hub
+dsh-access-hub install-service --port 8080
+
+# 端口 <1024（443）或要系统级：
+sudo dsh-access-hub install-service --system --port 443 \
   --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \
   --tls-key /etc/letsencrypt/live/<domain>/privkey.pem
 ```
 
-生成 env（644，随机密码 + `HUB_SECRET`；已存在则复用）、写 unit、`enable --now`，并打印首次登录账号密码。
-服务默认以专用系统用户 `dsh-access` 运行（不存在则 `useradd --system` 创建），数据目录默认
-`/var/lib/dsh-access-hub` 且属主同步；unit 的 `ExecStart` 用 `dsh-access-hub` 命令，
-PATH 里没有时会在 `/usr/local/bin` 生成包装脚本。
-非 root 时直接运行 `dsh-access-hub install-service ...` 会在交互式终端自动 `sudo` 提权；
-无 TTY 或没有 sudo 时打印一条带绝对路径的命令，`--no-elevate` 可强制只打印。
+用户级：`systemctl --user enable --now`，并用 `loginctl enable-linger $USER` 保证开机启动
+（可能触发 polkit；失败会提示手动执行）。系统级：生成 env（644，随机密码 + `HUB_SECRET`；
+已存在则复用）、写 unit、`enable --now`，以专用用户 `dsh-access` 运行，数据默认
+`/var/lib/dsh-access-hub`。
 安装时会以服务用户身份对数据目录做写探测：不可写直接中止；数据目录在 tmpfs 上只告警
 （重启会丢账户，`HUB_ALLOW_TMPFS=1` 可关闭提示）。
-`--dry-run` 先看内容；`--user` 指定运行用户；`uninstall-service [--purge]` 移除。
+`--dry-run` 先看内容；`--force` 覆盖已有 unit；`uninstall-service [--purge] [--system]` 移除。
+安装时自动装服务：`DSH_ACCESS_HUB_AUTO_SERVICE=1 npm i -g @sunshine-star/dsh-access-hub`。
 
 ### 手工安装（源码部署或自定义路径）
 

@@ -38,12 +38,18 @@ import {
   ensureServiceUser,
   findServiceCommand,
   installService,
+  installUserService,
   isRoot,
   primaryGroup,
   renderUnit,
+  renderUserUnit,
   SERVICE_COMMAND,
   uninstallService,
+  uninstallUserService,
   UNIT_NAME,
+  USER_DATA_DIR,
+  USER_ENV_PATH,
+  USER_UNIT_PATH,
 } from './lib/service.js'
 
 /** 包版本，`--version` 用。 */
@@ -149,8 +155,10 @@ HTTP 与 HTTPS:
   服务默认以专用系统用户 dsh-access 运行（不存在则 useradd 创建），数据目录属主同步。
   ExecStart 使用 dsh-access-hub 命令；PATH 里没有时会在 /usr/local/bin 生成包装脚本。
 
-  直接运行 dsh-access-hub install-service 即可：非 root 时在交互式终端会自动
-  sudo 提权；无 TTY 或没有 sudo 时打印一条带绝对路径的命令供复制。
+  默认：root 装系统级；非 root 装用户级（~/.config/systemd/user，无需 sudo）。
+  端口 <1024 或要系统级：加 --system（需要 root，自动 sudo 提权）。
+    --user-level           用户级（~/.config/systemd/user，无需 sudo）
+    --system               系统级（/etc/systemd/system，需要 root）
     --no-elevate           不提权，只打印 sudo 命令
 
   install-service 选项:
@@ -300,6 +308,12 @@ export function readConfig(env = process.env) {
 }
 
 
+/** systemd ExecStart 参数转义（含空格时加引号）。 */
+function execQuote(value) {
+  const text = String(value)
+  return /[\s"']/.test(text) ? `"${text.replace(/"/g, '\\"')}"` : text
+}
+
 /** POSIX shell 转义，用于打印可复制的 sudo 命令。 */
 function shellQuote(value) {
   const text = String(value)
@@ -349,6 +363,8 @@ export function parseServiceArgs(argv) {  const opts = {}
       case '--unit-path': opts.unitPath = value(); break
       case '--env-path': opts.envPath = value(); break
       case '--no-start': opts.noStart = true; break
+      case '--user-level': opts.userLevel = true; break
+      case '--system': opts.system = true; break
       case '--force': opts.force = true; break
       case '--no-elevate': opts.noElevate = true; break
       case '--http': case '--https': opts.mode = flag.slice(2); break
@@ -367,6 +383,18 @@ export function parseServiceArgs(argv) {  const opts = {}
  * @param {string[]} argv
  * @returns {number} 退出码。
  */
+/** 需要 root 时：先尝试 sudo 提权，失败则打印可复制命令。 */
+function elevateOrHint(command, argv, node, entry, opts) {
+  if (opts.noElevate !== true) {
+    const code = elevate(command, argv, node, entry)
+    if (code !== null) return code
+  }
+  const quoted = argv.map(shellQuote).join(' ')
+  console.error(`[hub] ${command} 需要 root。复制下面这条命令执行（绝对路径，不依赖 PATH）：`)
+  console.error(`  sudo "${node}" "${entry}" ${command}${quoted ? ` ${quoted}` : ''}`)
+  return 2
+}
+
 function runServiceCommand(command, argv) {
   const opts = parseServiceArgs(argv)
   if (opts.help) {
@@ -375,43 +403,79 @@ function runServiceCommand(command, argv) {
   }
   const entry = fileURLToPath(import.meta.url)
   const node = process.execPath
+  const mode = opts.system === true ? 'system'
+    : opts.userLevel === true ? 'user'
+      : (isRoot() ? 'system' : 'user')
   const requestedUser = opts.user ?? DEFAULT_SERVICE_USER
-  const dataDir = resolve(opts.dataDir ?? DEFAULT_SERVICE_DATA_DIR)
+  const dataDir = resolve(opts.dataDir ?? (mode === 'user' ? USER_DATA_DIR : DEFAULT_SERVICE_DATA_DIR))
   const port = opts.port ?? DEFAULT_HTTP_PORT
   const host = opts.host ?? '0.0.0.0'
-  const unitPath = resolve(opts.unitPath ?? DEFAULT_UNIT_PATH)
-  const envPath = resolve(opts.envPath ?? DEFAULT_ENV_PATH)
-
-  const needsRoot = (command === 'install-service' || command === 'uninstall-service') && !opts.dryRun
-  if (needsRoot && !isRoot()) {
-    if (opts.noElevate !== true) {
-      const code = elevate(command, argv, node, entry)
-      if (code !== null) return code
-    }
-    const quoted = argv.map(shellQuote).join(' ')
-    console.error(`[hub] ${command} 需要 root。复制下面这条命令执行（绝对路径，不依赖 PATH）：`)
-    console.error(`  sudo "${node}" "${entry}" ${command}${quoted ? ` ${quoted}` : ''}`)
-    return 2
-  }
+  const unitPath = resolve(opts.unitPath ?? (mode === 'user' ? USER_UNIT_PATH : DEFAULT_UNIT_PATH))
+  const envPath = resolve(opts.envPath ?? (mode === 'user' ? USER_ENV_PATH : DEFAULT_ENV_PATH))
 
   if (command === 'print-unit') {
-    const serviceCommand = findServiceCommand() ?? SERVICE_COMMAND
-    process.stdout.write(renderUnit({
-      command: serviceCommand,
-      user: requestedUser,
-      group: primaryGroup(requestedUser),
-      envFile: envPath,
-      dataDir,
-      port,
-    }))
+    const serviceCommand = findServiceCommand() ?? `${execQuote(node)} ${execQuote(entry)}`
+    if (mode === 'user') {
+      process.stdout.write(renderUserUnit({ command: serviceCommand, envFile: envPath }))
+    } else {
+      process.stdout.write(renderUnit({
+        command: serviceCommand,
+        user: requestedUser,
+        group: primaryGroup(requestedUser),
+        envFile: envPath,
+        dataDir,
+        port,
+      }))
+    }
     return 0
   }
+
   if (command === 'uninstall-service') {
+    if (mode === 'user') {
+      uninstallUserService({ unitPath, envPath, purge: opts.purge === true, dryRun: opts.dryRun === true })
+      return 0
+    }
+    if (!opts.dryRun && !isRoot()) return elevateOrHint('uninstall-service', argv, node, entry, opts)
     uninstallService({ unitPath, envPath, purge: opts.purge === true, dryRun: opts.dryRun === true })
     return 0
   }
 
+  if (mode === 'system' && !opts.dryRun && !isRoot()) {
+    return elevateOrHint('install-service', argv, node, entry, opts)
+  }
+
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`端口无效: ${opts.port}`)
+  let tlsCert = opts.tlsCert
+  let tlsKey = opts.tlsKey
+  if (opts.mode === 'http') {
+    if (tlsCert || tlsKey) throw new Error('--http 不能与 --tls-cert/--tls-key 同时使用')
+    tlsCert = undefined
+    tlsKey = undefined
+  } else if (opts.mode === 'https') {
+    if (!tlsCert || !tlsKey) throw new Error('--https 需要 --tls-cert 与 --tls-key')
+  }
+
+  if (mode === 'user') {
+    const serviceCommand = findServiceCommand() ?? `${execQuote(node)} ${execQuote(entry)}`
+    installUserService({
+      command: serviceCommand,
+      port,
+      host,
+      dataDir,
+      username: opts.username,
+      password: opts.password,
+      secret: opts.secret,
+      tlsCert,
+      tlsKey,
+      unitPath,
+      envPath,
+      noStart: opts.noStart === true,
+      force: opts.force === true,
+      dryRun: opts.dryRun === true,
+    })
+    return 0
+  }
+
   const user = opts.dryRun ? requestedUser : ensureServiceUser(requestedUser)
   const group = opts.dryRun ? requestedUser : primaryGroup(user)
   const resolved = opts.dryRun
@@ -421,15 +485,6 @@ function runServiceCommand(command, argv) {
     process.stdout.write(`已创建服务命令 ${resolved.command}（指向当前安装）\n`)
   } else if (resolved.updated) {
     process.stdout.write(`已刷新服务命令 ${resolved.command}（指向当前安装）\n`)
-  }
-  let tlsCert = opts.tlsCert
-  let tlsKey = opts.tlsKey
-  if (opts.mode === 'http') {
-    if (tlsCert || tlsKey) throw new Error('--http 不能与 --tls-cert/--tls-key 同时使用')
-    tlsCert = undefined
-    tlsKey = undefined
-  } else if (opts.mode === 'https') {
-    if (!tlsCert || !tlsKey) throw new Error('--https 需要 --tls-cert 与 --tls-key')
   }
   if (/^\/(home|root)\//.test(node) || /^\/(home|root)\//.test(entry)) {
     console.error('[hub] 警告：node 或入口位于 /home 下，服务用户 dsh-access 可能无法访问；')
@@ -455,7 +510,6 @@ function runServiceCommand(command, argv) {
   })
   return 0
 }
-
 /** 内置子命令集合；其余参数走普通启动。 */
 const SERVICE_COMMANDS = new Set(['install-service', 'uninstall-service', 'print-unit'])
 
