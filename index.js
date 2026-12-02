@@ -72,6 +72,14 @@ export function apply(ctx) {
   }
 
   const log = ctx.get?.('logger') ?? console
+  /** 运行中的 profile 目录；优先于可能被父进程带进来的 DSH_PROFILE_DIR。 */
+  const profileDir = () => {
+    try {
+      return ctx.get?.('profileContext')?.dir
+    } catch {
+      return undefined
+    }
+  }
   const access = createAccess(ctx, { log })
   const hubLink = createAgentLink(ctx, { log })
   const approvalTimeoutMs = approvalTimeoutFromEnv()
@@ -107,7 +115,7 @@ export function apply(ctx) {
     const epoch = linkEpoch
     let saved
     try {
-      saved = await readHubConfig({ log })
+      saved = await readHubConfig({ log, profileDir: profileDir() })
     } catch (error) {
       log.warn?.('[dsh-access] 读取 hub 配置失败，跳过自动连接:', error)
       return
@@ -181,7 +189,7 @@ export function apply(ctx) {
   }
 
   ownerRoute('/dsh-access/status', async (req, res) => {
-    const saved = await readHubConfig({ log })
+    const saved = await readHubConfig({ log, profileDir: profileDir() })
     const link = hubLink.status()
     sendJson(res, 200, {
       ok: true,
@@ -194,6 +202,16 @@ export function apply(ctx) {
           // token 永远不出现在状态里。
           hub: saved ? `${saved.host}:${saved.port}` : link.hub,
           secure: saved?.secure ?? link.secure,
+          // 设置面板用它回填表单；token 只报告是否存在，不返回值。
+          config: saved
+            ? {
+              host: saved.host,
+              port: saved.port,
+              name: saved.name ?? null,
+              secure: saved.secure ?? null,
+              tokenInFile: saved.tokenInFile === true,
+            }
+            : null,
         },
       },
     })
@@ -209,7 +227,7 @@ export function apply(ctx) {
     }
 
     // 显式 connect 未带 token 时沿用已保存的 token，避免一次重连把凭证丢掉。
-    const previous = await readHubConfig({ log })
+    const previous = await readHubConfig({ log, profileDir: profileDir() })
     const requestedToken = typeof body.token === 'string' ? body.token : ''
     const token = requestedToken !== ''
       ? requestedToken
@@ -227,7 +245,7 @@ export function apply(ctx) {
       secure,
       token,
       tokenInFile: stored.tokenInFile,
-    })
+    }, { profileDir: profileDir() })
     log.info?.(
       `[dsh-access] 已保存 hub 配置 ${saved.host}:${saved.port}`
       + `${saved.secure === true ? '（wss）' : ''}`
@@ -252,7 +270,7 @@ export function apply(ctx) {
       sendJson(res, 200, { ok: true, value })
       return
     }
-    const forgotten = await forgetHubConfig(ctx, { log })
+    const forgotten = await forgetHubConfig(ctx, { log, profileDir: profileDir() })
     log.info?.('[dsh-access] 已断开 hub，并删除持久化配置与 token')
     sendJson(res, 200, { ok: true, value: { ...value, forgot: true, ...forgotten } })
   })
