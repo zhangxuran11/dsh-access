@@ -115,7 +115,8 @@ sudo dsh-access-hub install-service --port 443 \
 它会：
 
 - 生成 `/etc/dsh-access-hub/hub.env`（600，随机初始密码与 `HUB_SECRET`）
-- 写 `/etc/systemd/system/dsh-access-hub.service`
+- 写 `/etc/systemd/system/dsh-access-hub.service`（`ExecStart` 用 `dsh-access-hub` 命令；
+  PATH 里没有时在 `/usr/local/bin/dsh-access-hub` 生成包装脚本）
 - `systemctl daemon-reload && systemctl enable --now dsh-access-hub`
 - 打印首次登录的账号/密码（只显示一次，请立即保存）
 
@@ -124,7 +125,7 @@ sudo dsh-access-hub install-service --port 443 \
 | 选项 | 说明 |
 |---|---|
 | `--user <name>` | 运行服务的用户；默认取 `sudo` 的调用者（root 直接跑时必须给） |
-| `--data-dir <dir>` | 数据目录，默认 `~<运行用户>/.dsh-access-hub` |
+| `--data-dir <dir>` | 数据目录，默认 `/var/lib/dsh-access-hub` |
 | `--host` / `--port` | 监听地址与端口，默认 `0.0.0.0` / `8787`，生产可 `443` |
 | `--unit-path` / `--env-path` | 覆盖 unit / env 路径 |
 | `--no-start` | 只设开机自启，不现在启动 |

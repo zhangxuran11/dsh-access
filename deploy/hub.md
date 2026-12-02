@@ -80,8 +80,8 @@ npm view @sunshine-star/dsh-access-hub versions   # 等真实版本出现
 > 需要延迟 2FA 可以用 npm ≥ 12 的 `npm stage publish`，之后 `npm stage approve <id>`；
 > 注意 approve/reject 需要**账号级** 2FA，package-scoped 的 granular token 调用会返回 404。
 
-systemd 用全局安装时，`ExecStart` 指向 `/usr/local/lib/node_modules/@sunshine-star/dsh-access-hub/index.js`
-（shim 依赖 PATH 上有 node，在 `ProtectSystem=strict` 下不总是方便），例如：
+`install-service` 生成的 unit 用 `dsh-access-hub` 命令作为 `ExecStart`（PATH 里没有时会生成
+`/usr/local/bin/dsh-access-hub` 包装脚本）。手写 unit 时也可以直接指向 node 入口，例如：
 
 ```ini
 ExecStart=/usr/bin/node /usr/local/lib/node_modules/@sunshine-star/dsh-access-hub/index.js
@@ -131,7 +131,8 @@ sudo dsh-access-hub install-service --port 443 \
 ```
 
 生成 env（600，随机密码 + `HUB_SECRET`）、写 unit、`enable --now`，并打印首次登录账号密码。
-数据目录默认 `~<运行用户>/.dsh-access-hub`；要放到 `/var/lib` 加 `--data-dir /var/lib/dsh-access-hub`。
+数据目录默认 `/var/lib/dsh-access-hub`；unit 的 `ExecStart` 用 `dsh-access-hub` 命令，
+PATH 里没有时会在 `/usr/local/bin` 生成包装脚本。
 `--dry-run` 先看内容；`--user` 指定运行用户；`uninstall-service [--purge]` 移除。
 
 ### 手工安装（源码部署或自定义路径）

@@ -28,11 +28,14 @@ import {
 } from './lib/server.js'
 import {
   DEFAULT_ENV_PATH,
+  DEFAULT_SERVICE_DATA_DIR,
   DEFAULT_UNIT_PATH,
-  defaultServiceDataDir,
+  ensureServiceCommand,
+  findServiceCommand,
   installService,
   isRoot,
   renderUnit,
+  SERVICE_COMMAND,
   uninstallService,
   UNIT_NAME,
 } from './lib/service.js'
@@ -95,10 +98,11 @@ HTTP 与 HTTPS:
     --tls-key  /etc/letsencrypt/live/<domain>/privkey.pem
   它会生成 /etc/dsh-access-hub/hub.env（600，随机密码与 HUB_SECRET）、
   写 unit、systemctl enable --now，并打印首次登录账号密码。
+  ExecStart 使用 dsh-access-hub 命令；PATH 里没有时会在 /usr/local/bin 生成包装脚本。
 
   install-service 选项:
     --user <name>          运行服务的用户，默认取 sudo 的调用者
-    --data-dir <dir>       默认 ~<运行用户>/.dsh-access-hub
+    --data-dir <dir>       默认 ${DEFAULT_SERVICE_DATA_DIR}
     --unit-path <path>     unit 路径，默认 ${DEFAULT_UNIT_PATH}
     --env-path <path>      env 路径，默认 ${DEFAULT_ENV_PATH}
     --https / --http       同上面的语义
@@ -299,14 +303,21 @@ function runServiceCommand(command, argv) {
   const entry = fileURLToPath(import.meta.url)
   const node = process.execPath
   const user = opts.user ?? process.env.SUDO_USER ?? (isRoot() ? undefined : userInfo().username)
-  const dataDir = opts.dataDir ?? defaultServiceDataDir(user ?? 'root')
+  const dataDir = opts.dataDir ?? DEFAULT_SERVICE_DATA_DIR
   const port = opts.port ?? DEFAULT_HTTP_PORT
   const host = opts.host ?? '0.0.0.0'
   const unitPath = opts.unitPath ?? DEFAULT_UNIT_PATH
   const envPath = opts.envPath ?? DEFAULT_ENV_PATH
 
   if (command === 'print-unit') {
-    process.stdout.write(renderUnit({ node, entry, user: user ?? 'dsh-access', envFile: envPath, dataDir, port }))
+    const serviceCommand = findServiceCommand() ?? SERVICE_COMMAND
+    process.stdout.write(renderUnit({
+      command: serviceCommand,
+      user: user ?? 'dsh-access',
+      envFile: envPath,
+      dataDir,
+      port,
+    }))
     return 0
   }
   if (command === 'uninstall-service') {
@@ -316,6 +327,12 @@ function runServiceCommand(command, argv) {
 
   if (!user) throw new Error('以 root 运行时需要 --user <运行服务的用户>')
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`端口无效: ${opts.port}`)
+  const resolved = opts.dryRun
+    ? { command: findServiceCommand() ?? SERVICE_COMMAND, created: false }
+    : ensureServiceCommand({ node, entry })
+  if (resolved.created) {
+    process.stdout.write(`已创建服务命令 ${resolved.command}（指向当前安装）\n`)
+  }
   let tlsCert = opts.tlsCert
   let tlsKey = opts.tlsKey
   if (opts.mode === 'http') {
@@ -326,8 +343,7 @@ function runServiceCommand(command, argv) {
     if (!tlsCert || !tlsKey) throw new Error('--https 需要 --tls-cert 与 --tls-key')
   }
   installService({
-    node,
-    entry,
+    command: resolved.command,
     user,
     port,
     host,
