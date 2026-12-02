@@ -119,7 +119,7 @@ EOF
 
 完整示例见 [hub.env.example](hub.env.example)。
 
-## 5. systemd
+## 5. systemd 与开机自启
 
 安装 [dsh-access-hub.service](dsh-access-hub.service)：
 
@@ -131,6 +131,34 @@ sudo journalctl -u dsh-access-hub -f
 ```
 
 单元里 `AmbientCapabilities=CAP_NET_BIND_SERVICE` 让非 root 用户绑 443；用反代监听 8787 时删掉这两行。
+
+### 开机自启
+
+`enable --now` = **设开机自启** + **立即启动**。只做其中一件时：
+
+```sh
+sudo systemctl enable dsh-access-hub       # 开机自启（创建 multi-user.target.wants 链接）
+sudo systemctl start dsh-access-hub        # 立刻启动
+sudo systemctl is-enabled dsh-access-hub   # enabled / disabled
+sudo systemctl is-active dsh-access-hub    # active / failed
+sudo systemctl disable dsh-access-hub      # 取消开机自启（不停止当前进程）
+```
+
+两个机制互补：
+
+- `[Install] WantedBy=multi-user.target` + `enable`：**机器重启**后自动拉起；
+- `Restart=always` + `RestartSec=3`：**进程崩溃/被 OOM 杀掉**后 3 秒重拉。
+
+改完 unit 或 `/etc/dsh-access-hub/hub.env` 后：
+
+```sh
+sudo systemctl daemon-reload      # 只有 unit 文件改了需要
+sudo systemctl restart dsh-access-hub
+systemctl is-enabled dsh-access-hub
+```
+
+开机日志：`journalctl -u dsh-access-hub -b`（本次启动）或 `--since today`。
+端口被占导致起不来时，`Restart=always` 会每 3 秒重试，`journalctl` 里能看到 `EADDRINUSE`。
 
 ## 6. TLS：两种选一种
 

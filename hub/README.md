@@ -95,6 +95,20 @@ systemd、TLS 两种方案、防火墙、备份、升级回滚见 [deploy/hub.md
 单元模板 [deploy/dsh-access-hub.service](../deploy/dsh-access-hub.service)、
 环境模板 [deploy/hub.env.example](../deploy/hub.env.example)。
 
+开机自启（unit 已带 `WantedBy=multi-user.target`）：
+
+```sh
+sudo cp deploy/dsh-access-hub.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dsh-access-hub   # 开机自启 + 立即启动
+systemctl is-enabled dsh-access-hub          # enabled
+systemctl is-active dsh-access-hub           # active
+journalctl -u dsh-access-hub -b              # 本次开机日志
+```
+
+`enable` 管机器重启，unit 里的 `Restart=always` 管进程崩溃后自动拉起；改过 unit 或 env 后
+`sudo systemctl daemon-reload && sudo systemctl restart dsh-access-hub`。
+
 ## 测试
 
 ```sh
