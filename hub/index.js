@@ -13,6 +13,7 @@
  * 协议见 contracts/v1/mux-mvp.md。
  */
 import { randomBytes } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
 import {
   accessSync, constants, mkdirSync, readFileSync, realpathSync, rmSync, statfsSync, writeFileSync,
 } from 'node:fs'
@@ -148,9 +149,9 @@ HTTP 与 HTTPS:
   服务默认以专用系统用户 dsh-access 运行（不存在则 useradd 创建），数据目录属主同步。
   ExecStart 使用 dsh-access-hub 命令；PATH 里没有时会在 /usr/local/bin 生成包装脚本。
 
-  用 nvm / 用户级 prefix 装的话 sudo 可能找不到命令：直接运行
-    dsh-access-hub install-service ...
-  非 root 时会打印一条带绝对路径的 sudo 命令，复制执行即可。
+  直接运行 dsh-access-hub install-service 即可：非 root 时在交互式终端会自动
+  sudo 提权；无 TTY 或没有 sudo 时打印一条带绝对路径的命令供复制。
+    --no-elevate           不提权，只打印 sudo 命令
 
   install-service 选项:
     --user <name>          运行服务的用户，默认 dsh-access（不存在则创建）
@@ -309,6 +310,22 @@ function shellQuote(value) {
   return `'${text.replace(/'/g, `'\\''`)}'`
 }
 
+/**
+ * 用 sudo 重新执行当前命令（交互式终端才会尝试，避免脚本里挂住）。
+ * @param command - 子命令名。
+ * @param argv - 子命令参数。
+ * @param node - node 绝对路径。
+ * @param entry - 入口绝对路径。
+ * @returns 子进程退出码；无法提权返回 null。
+ */
+function elevate(command, argv, node, entry) {
+  if (process.platform === 'win32') return null
+  if (!process.stdin.isTTY) return null
+  if (spawnSync('sudo', ['--version'], { stdio: 'ignore' }).status !== 0) return null
+  const result = spawnSync('sudo', [node, entry, command, ...argv], { stdio: 'inherit' })
+  return result.status ?? 1
+}
+
 /** 解析 install-service / uninstall-service / print-unit 的参数。 */
 export function parseServiceArgs(argv) {  const opts = {}
   for (let i = 0; i < argv.length; i++) {
@@ -336,6 +353,7 @@ export function parseServiceArgs(argv) {  const opts = {}
       case '--env-path': opts.envPath = value(); break
       case '--no-start': opts.noStart = true; break
       case '--force': opts.force = true; break
+      case '--no-elevate': opts.noElevate = true; break
       case '--http': case '--https': opts.mode = flag.slice(2); break
       case '--purge': opts.purge = true; break
       case '--dry-run': opts.dryRun = true; break
@@ -367,6 +385,18 @@ function runServiceCommand(command, argv) {
   const unitPath = opts.unitPath ?? DEFAULT_UNIT_PATH
   const envPath = opts.envPath ?? DEFAULT_ENV_PATH
 
+  const needsRoot = (command === 'install-service' || command === 'uninstall-service') && !opts.dryRun
+  if (needsRoot && !isRoot()) {
+    if (opts.noElevate !== true) {
+      const code = elevate(command, argv, node, entry)
+      if (code !== null) return code
+    }
+    const quoted = argv.map(shellQuote).join(' ')
+    console.error(`[hub] ${command} 需要 root。复制下面这条命令执行（绝对路径，不依赖 PATH）：`)
+    console.error(`  sudo "${node}" "${entry}" ${command}${quoted ? ` ${quoted}` : ''}`)
+    return 2
+  }
+
   if (command === 'print-unit') {
     const serviceCommand = findServiceCommand() ?? SERVICE_COMMAND
     process.stdout.write(renderUnit({
@@ -384,12 +414,6 @@ function runServiceCommand(command, argv) {
     return 0
   }
 
-  if (!opts.dryRun && !isRoot()) {
-    const quoted = argv.map(shellQuote).join(' ')
-    console.error('[hub] 需要 root：复制下面这条命令执行（绝对路径，不依赖 PATH）')
-    console.error(`  sudo "${node}" "${entry}" install-service${quoted ? ` ${quoted}` : ''}`)
-    return 2
-  }
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`端口无效: ${opts.port}`)
   const user = opts.dryRun ? requestedUser : ensureServiceUser(requestedUser)
   const group = opts.dryRun ? requestedUser : primaryGroup(user)
@@ -409,6 +433,10 @@ function runServiceCommand(command, argv) {
     tlsKey = undefined
   } else if (opts.mode === 'https') {
     if (!tlsCert || !tlsKey) throw new Error('--https 需要 --tls-cert 与 --tls-key')
+  }
+  if (/^\/(home|root)\//.test(node) || /^\/(home|root)\//.test(entry)) {
+    console.error('[hub] 警告：node 或入口位于 /home 下，服务用户 dsh-access 可能无法访问；')
+    console.error('[hub]       建议用系统 node（apt install nodejs）或安装到 /usr/local 等系统路径')
   }
   installService({
     command: resolved.command,

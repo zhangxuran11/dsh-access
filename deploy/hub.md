@@ -134,8 +134,8 @@ sudo env "PATH=$PATH" dsh-access-hub install-service --port 443 \
 服务默认以专用系统用户 `dsh-access` 运行（不存在则 `useradd --system` 创建），数据目录默认
 `/var/lib/dsh-access-hub` 且属主同步；unit 的 `ExecStart` 用 `dsh-access-hub` 命令，
 PATH 里没有时会在 `/usr/local/bin` 生成包装脚本。
-非 root 时直接运行 `dsh-access-hub install-service ...` 会打印一条带绝对路径的 sudo 命令；
-也可以用 `sudo env "PATH=$PATH" dsh-access-hub install-service ...`。
+非 root 时直接运行 `dsh-access-hub install-service ...` 会在交互式终端自动 `sudo` 提权；
+无 TTY 或没有 sudo 时打印一条带绝对路径的命令，`--no-elevate` 可强制只打印。
 安装时会以服务用户身份对数据目录做写探测：不可写直接中止；数据目录在 tmpfs 上只告警
 （重启会丢账户，`HUB_ALLOW_TMPFS=1` 可关闭提示）。
 `--dry-run` 先看内容；`--user` 指定运行用户；`uninstall-service [--purge]` 移除。
