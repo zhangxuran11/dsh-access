@@ -110,7 +110,7 @@ EOF
 | 变量 | 说明 |
 |---|---|
 | `HUB_PASSWORD` / `HUB_USERNAME` | **仅首次启动**用来创建引导账户；之后改这里不会改账号 |
-| `HUB_REGISTER_CODE` | 网页注册邀请码；空字符串 = 关闭注册（默认等于 `HUB_PASSWORD`，很危险） |
+| `HUB_REGISTER_CODE` | 网页注册邀请码；留空 = 关闭注册（默认关闭） |
 | `HUB_SECRET` | 会话 cookie 签名密钥；不固定的话每次重启都要重新登录 |
 | `HUB_DATA_DIR` | `accounts.json` 所在目录，必须可写 |
 | `HUB_TLS_CERT` / `HUB_TLS_KEY` | 两个都给才启用 HTTPS；只给一个会启动失败 |

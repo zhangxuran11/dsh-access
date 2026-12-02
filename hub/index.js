@@ -75,7 +75,7 @@ const USAGE = `dsh-access-hub ${VERSION} —— DSH Access 公网 hub
   --data-dir <dir>         HUB_DATA_DIR，默认 ./data
   --username <name>        HUB_USERNAME，引导账户，默认 admin
   --password <pass>        HUB_PASSWORD，仅首次启动建号时使用
-  --register-code <code>   HUB_REGISTER_CODE，网页注册邀请码；空字符串=关闭注册
+  --register-code <code>   HUB_REGISTER_CODE，网页注册邀请码；默认关闭，给了才开启
   --secret <hex>           HUB_SECRET，会话 cookie 签名；不固定则重启掉登录
   --tunnel-port <port>     HUB_TUNNEL_PORT，0 关闭兼容用的裸 TCP 隧道
   -v, --version            打印版本
@@ -231,7 +231,7 @@ export function readConfig(env = process.env) {
     password,
     agentToken: env.HUB_AGENT_TOKEN ?? DEFAULT_AGENT_TOKEN,
     username: env.HUB_USERNAME || DEFAULT_USERNAME,
-    registerCode: env.HUB_REGISTER_CODE ?? password,
+    registerCode: env.HUB_REGISTER_CODE ?? '',
     dataDir: env.HUB_DATA_DIR || DEFAULT_DATA_DIR,
     secret: secretConfigured ? Buffer.from(env.HUB_SECRET, 'utf8') : randomBytes(32),
     secretConfigured,
@@ -368,7 +368,10 @@ export async function main(env = process.env) {
   const wsScheme = ports.protocol === 'https' ? 'wss' : 'ws'
   console.log(`[hub] HTTP  监听 ${ports.protocol}://${visibleHost}:${ports.httpPort}（客户端登录/主机列表/代理）`)
   console.log(`[hub] agent 通道 ${wsScheme}://${visibleHost}:${ports.httpPort}/agent（connector 出站 WebSocket）`)
-  console.log(`[hub] 账户  数据目录 ${config.dataDir}（accounts.json；注册邀请码${config.registerCode ? '已配置' : '未配置=注册关闭'}）`)
+  const registration = config.registerCode
+    ? '已配置（值不打印）'
+    : '关闭（加 --register-code 开启）'
+  console.log(`[hub] 账户  数据目录 ${config.dataDir}（accounts.json；注册${registration}）`)
   if (ports.tunnelPort !== null) {
     console.log(`[hub] 隧道  监听 tcp://${visibleHost}:${ports.tunnelPort}（兼容本地测试，生产可不监听）`)
   } else {

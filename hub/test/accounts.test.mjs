@@ -527,7 +527,7 @@ test('未登录的 API 都回 401（me/tokens/revoke）', async () => {
 test('配置：HUB_DATA_DIR / HUB_USERNAME / HUB_REGISTER_CODE 的默认值与覆盖', () => {
   const defaults = readConfig({ HUB_PASSWORD: 'pw' })
   assert.equal(defaults.username, 'admin')
-  assert.equal(defaults.registerCode, 'pw', '邀请码缺省等于 HUB_PASSWORD')
+  assert.equal(defaults.registerCode, '', '默认关闭注册')
   assert.equal(defaults.dataDir, './data')
 
   const custom = readConfig({

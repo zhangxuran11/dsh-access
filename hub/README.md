@@ -76,7 +76,7 @@ wss://<hub>/agent                                connector 出站 WebSocket（Be
 | `--data-dir` | `HUB_DATA_DIR` | `./data` | 账户数据目录（`accounts.json`），需可写 |
 | `--username` | `HUB_USERNAME` | `admin` | 引导账户用户名 |
 | `--password` | `HUB_PASSWORD` | `dsh-dev` | 引导账户密码（仅首次建号） |
-| `--register-code` | `HUB_REGISTER_CODE` | 等于密码 | 网页注册邀请码；空字符串关闭注册 |
+| `--register-code` | `HUB_REGISTER_CODE` | 空（关闭） | 网页注册邀请码；给了才开启注册 |
 | `--secret` | `HUB_SECRET` | 随机 | 会话 cookie 签名密钥；不固定则重启掉登录 |
 | `--tls-cert` / `--tls-key` | `HUB_TLS_CERT` / `HUB_TLS_KEY` | 无 | 两个都给才启用 HTTPS；只给一个启动失败 |
 | `--tunnel-port` | `HUB_TUNNEL_PORT` | 无 TLS 时 `8788`，有 TLS 不监听 | 兼容裸 TCP 隧道；`0` 明确关闭 |
