@@ -29,7 +29,6 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const PKG_PATH = resolve(HERE, '..', 'package.json')
 const PKG = existsSync(PKG_PATH) ? JSON.parse(readFileSync(PKG_PATH, 'utf8')) : undefined
 const NAME = PKG?.name ?? 'dsh-access-connector'
-const VERSION = PKG?.version
 /** Standalone mirror that hosts this package at its root; override for a fork. */
 const DEFAULT_REPO = process.env.DSH_ACCESS_CONNECTOR_REPO
   ?? 'github:zhangxuran11/dsh-access-connector'
@@ -202,6 +201,17 @@ function readManifest(home, profile) {
   }
 }
 
+/** Version actually present in the profile (not the one this script ships with). */
+function installedVersion(home, profile) {
+  const file = join(profileDir(home, profile), 'node_modules', NAME, 'package.json')
+  if (!existsSync(file)) return undefined
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')).version
+  } catch {
+    return undefined
+  }
+}
+
 function verify(home, profile) {
   const manifest = readManifest(home, profile)
   if (!manifest) {
@@ -211,7 +221,9 @@ function verify(home, profile) {
   const dependency = manifest.dependencies?.[NAME]
   const bundle = manifest.dsh?.profile?.bundles?.includes(NAME) ?? false
   if (dependency && bundle) {
-    process.stdout.write(`installed: ${NAME}@${VERSION ?? '?'} in profile "${profile}" (spec: ${dependency})\n`)
+    process.stdout.write(
+      `installed: ${NAME}@${installedVersion(home, profile) ?? '?'} in profile "${profile}" (spec: ${dependency})\n`,
+    )
     return true
   }
   const missing = [!dependency && 'dependency', !bundle && 'dsh.profile.bundles entry'].filter(Boolean)
