@@ -70,16 +70,15 @@ dsh-access-hub --port 443 --data-dir /var/lib/dsh-access-hub \
 发布（维护者，包名 `@sunshine-star/dsh-access-hub`，`publishConfig.access=public`）：
 
 ```sh
-npm i -g npm@12          # staged publishing 需要 npm >= 12
 cd hub
-npm stage publish .      # 输出 stage id；新包会先出现 0.0.0-stage 占位版
-npm stage approve <id>   # 需要 2FA；批准后真实版本才对外可见
+npm publish              # 需先 npm login；首次发布会先出现 0.0.0-stage 占位版
+npm view @sunshine-star/dsh-access-hub versions   # 等真实版本出现
 ```
 
-> npm 的 **staged publishing**：新包第一次发布会先公开一个空的 `0.0.0-stage` 占位版本，
-> 真实版本处于 `validating` → 需要维护者 `npm stage approve`（2FA）后才发布。
-> 批准前 `npx @sunshine-star/dsh-access-hub` 装到的是占位包，不能用。
-> `npm stage list` 查看状态；`npm stage reject <id>` 丢弃。
+> npm 的 **staged publishing**：新包首次发布后 registry 先公开一个空的 `0.0.0-stage` 占位版，
+> 真实版本在 `validating` 阶段不可见；验证通过后自动发布（本次 0.1.0 约 3 分钟）。
+> 需要延迟 2FA 可以用 npm ≥ 12 的 `npm stage publish`，之后 `npm stage approve <id>`；
+> 注意 approve/reject 需要**账号级** 2FA，package-scoped 的 granular token 调用会返回 404。
 
 systemd 用全局安装时，`ExecStart` 指向 `/usr/local/lib/node_modules/@sunshine-star/dsh-access-hub/index.js`
 （shim 依赖 PATH 上有 node，在 `ProtectSystem=strict` 下不总是方便），例如：
