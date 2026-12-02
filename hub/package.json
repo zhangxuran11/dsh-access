@@ -1,6 +1,6 @@
 {
   "name": "@sunshine-star/dsh-access-hub",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DSH Access hub: login, host registry, and per-hostId HTTP/WebSocket proxy from clients to connectors.",
   "type": "module",
   "bin": {
