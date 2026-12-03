@@ -350,7 +350,8 @@ if (args.version) {
         }]))
 
         void mainWindow.loadURL(cfg.hub)
-        if (args.settings === true) openSettings()
+        const explicitHub = typeof args.hub === 'string'
+        if (args.settings === true || (args.connect !== true && !explicitHub)) openSettings()
         console.log(`[${APP_NAME}] 已打开 ${cfg.hub}（配置 ${file}）`)
 
         app.on('window-all-closed', () => app.quit())

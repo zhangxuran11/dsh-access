@@ -39,13 +39,8 @@ dsh-access-pc --hub http://10.168.1.185:8080
 npx -y @sunshine-star/dsh-access-pc --hub http://10.168.1.185:8080
 ```
 
-安装时可顺便创建桌面图标（Windows 桌面 + 开始菜单；Linux 应用菜单 + 桌面）：
-
-```bash
-DSH_ACCESS_PC_SHORTCUT=1 npm i -g @sunshine-star/dsh-access-pc
-```
-
-装完也可以手动创建：
+`npm i -g` 全局安装会**默认创建**桌面图标 + 开始菜单（Windows；Linux 为应用菜单 + 桌面）。
+不想创建：`DSH_ACCESS_PC_NO_SHORTCUT=1 npm i -g ...`；装完也可以手动：
 
 ```bash
 dsh-access-pc --create-shortcut           # 桌面 + 开始菜单
@@ -57,6 +52,7 @@ dsh-access-pc --create-shortcut --desktop # 只建桌面
 
 ## 设置 Hub 地址
 
+- **启动时会自动弹出设置窗口**（预填当前地址），改完点“保存并连接”；`--connect` 直接连接、不弹设置；
 - 进入界面后按 **Ctrl+,**（macOS 为 Cmd+,）或菜单“导航 → 设置 Hub 地址…”；
 - 也可以在“右键菜单 → 设置 Hub 地址…”里打开；
 - 启动参数 `--settings` 会在打开界面时直接弹出设置；
