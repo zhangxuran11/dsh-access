@@ -3,7 +3,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppConfig } from '../common/AppConfig';
 import { Session } from '../common/Session';
-import { ChatMessage, SessionRow } from '../common/SessionModels';
+import { ChatMessage, SessionGroup, SessionRow } from '../common/SessionModels';
 import { HubApiError } from './HubApi';
 
 /**
@@ -185,6 +185,19 @@ class SessionListItem {
   blank: boolean = false;
   agentAvailable: boolean = false;
   projections: Projections | null = null;
+  origin: string = '';
+}
+
+class WorkspaceListItem {
+  workspaceId: string = '';
+  title: string = '';
+  path: string = '';
+  sessionIds: string[] | null = null;
+}
+
+class WorkspaceListValue {
+  items: WorkspaceListItem[] | null = null;
+  archivedSessionIds: string[] | null = null;
 }
 
 class SessionListValue {
@@ -203,6 +216,12 @@ export class SessionEventsPage {
 }
 
 // ---------------------------------------------------------------- 工具函数
+
+/** 取路径最后一段（工作区标题兜底）。 */
+function baseName(p: string): string {
+  const parts: string[] = p.split(/[\\/]/);
+  return parts.length > 0 && parts[parts.length - 1].length > 0 ? parts[parts.length - 1] : p;
+}
 
 /** 把 message.content 里的 text 片段拼起来（reasoning 等其它片段忽略）。 */
 function partsText(parts: WireContentPart[] | null): string {
@@ -411,6 +430,89 @@ export function eventToChatMessage(event: Object | null): ChatMessage | null {
 
 export class SessionApi {
   /** POST /h/<hostId>/api/session/list */
+  /** 按工作区分组；过滤子代理、空白、已归档会话。 */
+  static async listSessionGroups(hostId: string): Promise<SessionGroup[]> {
+    const wsValue: Object = await postRpc(hostId, 'workspace/list', new ListArgs());
+    const slValue: Object = await postRpc(hostId, 'session/list', new ListArgs());
+    const ws: WorkspaceListValue = wsValue as WorkspaceListValue;
+    const sl: SessionListValue = slValue as SessionListValue;
+
+    const owner: Map<string, string> = new Map();
+    const titles: Map<string, string> = new Map();
+    const wsItems: WorkspaceListItem[] | null = ws ? ws.items : null;
+    if (wsItems !== null && wsItems !== undefined) {
+      for (let i = 0; i < wsItems.length; i++) {
+        const w: WorkspaceListItem = wsItems[i];
+        const title: string = w.title.length > 0 ? w.title : baseName(w.path);
+        titles.set(w.workspaceId, title);
+        const ids: string[] | null = w.sessionIds;
+        if (ids !== null && ids !== undefined) {
+          for (let j = 0; j < ids.length; j++) {
+            owner.set(ids[j], w.workspaceId);
+          }
+        }
+      }
+    }
+
+    const archived: Set<string> = new Set();
+    const archivedIds: string[] | null = ws ? ws.archivedSessionIds : null;
+    if (archivedIds !== null && archivedIds !== undefined) {
+      for (let i = 0; i < archivedIds.length; i++) {
+        archived.add(archivedIds[i]);
+      }
+    }
+
+    const groups: Map<string, SessionGroup> = new Map();
+    const items: SessionListItem[] | null = sl ? sl.items : null;
+    if (items !== null && items !== undefined) {
+      for (let i = 0; i < items.length; i++) {
+        const item: SessionListItem = items[i];
+        if (item.sessionId === undefined || item.sessionId.length === 0) {
+          continue;
+        }
+        if (item.origin === 'subagent' || item.blank === true || archived.has(item.sessionId)) {
+          continue;
+        }
+        const wid: string = owner.get(item.sessionId) ?? '';
+        let group: SessionGroup | undefined = groups.get(wid);
+        if (group === undefined) {
+          group = new SessionGroup();
+          group.workspaceId = wid;
+          group.workspaceTitle = wid.length > 0 ? (titles.get(wid) ?? wid) : '未分组';
+          groups.set(wid, group);
+        }
+        const row: SessionRow = new SessionRow();
+        row.sessionId = item.sessionId;
+        row.updatedAt = item.updatedAt ? item.updatedAt : 0;
+        row.running = item.running === true;
+        row.workspaceId = wid;
+        row.workspaceTitle = group.workspaceTitle;
+        row.origin = item.origin;
+        const projections: Projections | null = item.projections;
+        if (projections !== null && projections !== undefined) {
+          const values: ProjectionValues | null = projections.values;
+          if (values !== null && values !== undefined && typeof values.title === 'string' && values.title.length > 0) {
+            row.title = values.title;
+          }
+        }
+        group.rows.push(row);
+      }
+    }
+
+    const result: SessionGroup[] = [];
+    groups.forEach((group: SessionGroup) => {
+      group.rows.sort((a: SessionRow, b: SessionRow) => b.updatedAt - a.updatedAt);
+      result.push(group);
+    });
+    result.sort((a: SessionGroup, b: SessionGroup) => {
+      if (a.workspaceTitle < b.workspaceTitle) {
+        return -1;
+      }
+      return a.workspaceTitle > b.workspaceTitle ? 1 : 0;
+    });
+    return result;
+  }
+
   static async listSessions(hostId: string): Promise<SessionRow[]> {
     const value: Object = await postRpc(hostId, 'session/list', new ListArgs());
     const payload: SessionListValue = value as SessionListValue;

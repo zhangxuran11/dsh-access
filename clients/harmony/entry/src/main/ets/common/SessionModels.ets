@@ -11,6 +11,18 @@ export class SessionRow {
   /** 毫秒时间戳。 */
   updatedAt: number = 0;
   running: boolean = false;
+  /** 所属工作区；空串表示未分组。 */
+  workspaceId: string = '';
+  workspaceTitle: string = '';
+  /** session.list 的 origin；'subagent' 的子代理会话不显示。 */
+  origin: string = '';
+}
+
+/** 按工作区分组的会话列表。 */
+export class SessionGroup {
+  workspaceId: string = '';
+  workspaceTitle: string = '';
+  rows: SessionRow[] = [];
 }
 
 /** 会话内容里的一条消息。工具调用只保留工具名 + 一行摘要，不做完整渲染。 */
