@@ -19,8 +19,8 @@ export class ChatNavParams {
   title: string = '';
 }
 
-/** 会话内容 -> 插件视图（ArkWeb 内嵌 hub 的 /h/<hostId>/）。 */
-export class PluginNavParams {
+/** 会话内容 -> 原生视图（ArkWeb 内嵌 hub 的 /h/<hostId>/）。 */
+export class NativeViewNavParams {
   hostId: string = '';
   hostName: string = '';
 }

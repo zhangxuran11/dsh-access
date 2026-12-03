@@ -1,7 +1,7 @@
 import { router } from '@kit.ArkUI';
 import { Session } from '../common/Session';
 import { ChatMessage, formatTime } from '../common/SessionModels';
-import { ChatNavParams, PluginNavParams } from '../common/NavParams';
+import { ChatNavParams, NativeViewNavParams } from '../common/NavParams';
 import { EVENTS_MAX_MESSAGES, SessionApi, SessionEventsPage, eventToChatMessage, recordsToChatMessages } from '../services/SessionApi';
 import { MuxClient, MuxEvent } from '../services/MuxClient';
 import { ApprovalApi, ApprovalItem } from '../services/ApprovalApi';
@@ -471,16 +471,16 @@ struct Chat {
     }, 60);
   }
 
-  /** 打开 ArkWeb 内嵌的插件视图（hub 的 /h/<hostId>/）。 */
-  private openPluginView(): void {
+  /** 打开 ArkWeb 内嵌的原生视图（hub 的 /h/<hostId>/）。 */
+  private openNativeView(): void {
     if (this.hostId.length === 0) {
-      this.errorText = '缺少 hostId，无法打开插件视图';
+      this.errorText = '缺少 hostId，无法打开原生视图';
       return;
     }
-    const params: PluginNavParams = new PluginNavParams();
+    const params: NativeViewNavParams = new NativeViewNavParams();
     params.hostId = this.hostId;
     params.hostName = this.hostName;
-    router.pushUrl({ url: 'pages/PluginView', params: params });
+    router.pushUrl({ url: 'pages/NativeView', params: params });
   }
 
   private send(): void {
@@ -581,14 +581,14 @@ struct Chat {
         .layoutWeight(1)
         .margin({ left: 4 })
 
-        Button('插件视图')
+        Button('原生视图')
           .fontSize(12)
           .height(32)
           .margin({ left: 6 })
           .backgroundColor('#2B4CFF')
           .fontColor('#F4F7FF')
           .onClick(() => {
-            this.openPluginView();
+            this.openNativeView();
           })
 
         Button('刷新')

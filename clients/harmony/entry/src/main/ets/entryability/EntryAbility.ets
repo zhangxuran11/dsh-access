@@ -5,6 +5,7 @@ import { RouteIntent } from '../common/RouteIntent';
 import { ApprovalMonitor } from '../services/ApprovalMonitor';
 import { BackgroundKeeper } from '../services/BackgroundKeeper';
 import { NotificationService } from '../services/NotificationService';
+import { NativeViewCache } from '../common/NativeViewCache';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'DSHAccess';
@@ -45,6 +46,11 @@ export default class EntryAbility extends UIAbility {
         hilog.info(DOMAIN, TAG, 'notification permission: %{public}s', granted ? 'granted' : 'not granted');
       });
     });
+  }
+
+  onMemoryLevel(level: AbilityConstant.MemoryLevel): void {
+    NativeViewCache.onMemoryLevel(level);
+    hilog.info(DOMAIN, TAG, 'memory level: %{public}d, cached native views: %{public}d', level, NativeViewCache.size());
   }
 
   onWindowStageDestroy(): void {

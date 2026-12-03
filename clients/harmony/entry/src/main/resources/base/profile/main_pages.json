@@ -5,6 +5,6 @@
     "pages/Hosts",
     "pages/Sessions",
     "pages/Chat",
-    "pages/PluginView"
+    "pages/NativeView"
   ]
 }
