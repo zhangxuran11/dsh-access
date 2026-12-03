@@ -124,6 +124,7 @@ if (args.version) {
       })
 
       app.whenReady().then(() => {
+        if (process.platform === 'linux') app.setDesktopName('dsh-access-pc.desktop')
         const dir = configDir()
         const { cfg, file } = loadConfig(dir)
         if (typeof args.hub === 'string') cfg.hub = args.hub
