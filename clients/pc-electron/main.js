@@ -46,6 +46,10 @@ function configDir() {
   return path.join(app.getPath('appData'), 'dsh-access')
 }
 
+// 尽早把 userData 指向配置目录：单实例锁、缓存、Crashpad 都写在里面，
+// 避免默认 %APPDATA% 在受限环境（容器/沙箱）下不可写导致启动即崩。
+app.setPath('userData', path.join(configDir(), 'electron-profile'))
+
 /** 读取与 Go 客户端共享的 config.json。 */
 function loadConfig(dir) {
   const file = path.join(dir, 'config.json')
@@ -121,9 +125,6 @@ if (args.version) {
         if (typeof args.hub === 'string') cfg.hub = args.hub
         if (typeof args.window === 'string') cfg.window = args.window.replace('x', ',')
         saveConfig(file, cfg)
-
-        // 独立 profile：登录态与用户日常浏览器隔离。
-        app.setPath('userData', path.join(dir, 'electron-profile'))
 
         const [width, height] = cfg.window.split(',').map(Number)
         mainWindow = new BrowserWindow({
