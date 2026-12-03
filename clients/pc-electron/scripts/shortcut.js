@@ -19,11 +19,27 @@ const iconIco = path.join(appDir, 'assets', 'icon.ico')
 const iconPng = path.join(appDir, 'assets', 'icon.png')
 
 function electronBinary() {
+  // npm 先跑本包 postinstall、再跑 electron 的下载脚本，此时 require('electron')
+  // 可能还没有 path.txt，返回 undefined；直接按标准布局给出预期路径。
+  const expected = path.join(
+    appDir,
+    'node_modules',
+    'electron',
+    'dist',
+    process.platform === 'win32'
+      ? 'electron.exe'
+      : process.platform === 'darwin'
+        ? path.join('Electron.app', 'Contents', 'MacOS', 'Electron')
+        : 'electron',
+  )
+  if (fs.existsSync(expected)) return expected
   try {
-    return require('electron')
-  } catch (error) {
-    throw new Error(`找不到 Electron：${error.message}`)
+    const resolved = require('electron')
+    if (typeof resolved === 'string' && resolved) return resolved
+  } catch {
+    // 忽略：用预期路径
   }
+  return expected
 }
 
 function desktopDir() {
