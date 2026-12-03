@@ -9,13 +9,13 @@
 //   - 支持 Windows / Linux / macOS；
 //   - 支持 --hub / --check / --version，并复用 ~/.dsh-access 或
 //     %APPDATA%\dsh-access\config.json 里的配置（与 Go 客户端同一份）。
-const { app, BrowserWindow, Menu, clipboard, shell, dialog } = require('electron')
+const { app, BrowserWindow, Menu, clipboard, ipcMain, shell, dialog } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
 
 const APP_NAME = 'dsh-access-pc'
-const DEFAULT_HUB = 'https://xrzhang.online'
+const DEFAULT_HUB = 'http://127.0.0.1:8080'
 const DEFAULT_WINDOW = '1440,900'
 
 // 虚拟机/远程桌面/受限显卡环境下，硬件加速常常导致进程在 ready 前崩溃。
@@ -130,8 +130,58 @@ if (args.version) {
         if (args['multi-window'] === true) cfg.singleWindow = false
         saveConfig(file, cfg)
 
-        const hubPrefix = cfg.hub.replace(/\/$/, '')
+        const hubPrefix = () => cfg.hub.replace(/\/$/, '')
         const singleWindow = cfg.singleWindow === true
+        let settingsWindow = null
+        function openSettings() {
+          if (settingsWindow && !settingsWindow.isDestroyed()) {
+            settingsWindow.focus()
+            return
+          }
+          settingsWindow = new BrowserWindow({
+            width: 480,
+            height: 250,
+            parent: mainWindow,
+            modal: false,
+            resizable: false,
+            minimizable: false,
+            maximizable: false,
+            fullscreenable: false,
+            title: '设置 Hub 地址',
+            backgroundColor: '#0b1220',
+            autoHideMenuBar: true,
+            webPreferences: {
+              preload: path.join(__dirname, 'settings-preload.js'),
+              contextIsolation: true,
+              nodeIntegration: false,
+              sandbox: true,
+            },
+          })
+          void settingsWindow.loadFile(path.join(__dirname, 'settings.html'))
+          settingsWindow.on('closed', () => { settingsWindow = null })
+        }
+
+        ipcMain.handle('settings:get', () => cfg.hub)
+        ipcMain.handle('settings:save', (_event, value) => {
+          const hub = String(value ?? '').trim().replace(/\/$/, '')
+          let parsed
+          try {
+            parsed = new URL(hub)
+          } catch {
+            throw new Error('地址格式不正确，需要 http:// 或 https://')
+          }
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            throw new Error('只支持 http/https 地址')
+          }
+          cfg.hub = hub
+          saveConfig(file, cfg)
+          if (mainWindow && !mainWindow.isDestroyed()) void mainWindow.loadURL(cfg.hub)
+          if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close()
+          return true
+        })
+        ipcMain.on('settings:cancel', () => {
+          if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close()
+        })
 
         // 站内链接：默认新窗口（独立于打开者）；--single-window 时在同一窗口加载。
         const HOST_BUTTON_ID = '__dsh_access_back'
@@ -162,6 +212,7 @@ if (args.version) {
         app.on('web-contents-created', (_event, contents) => {
           // 右键菜单：导航、链接、编辑、检查元素。
           contents.on('context-menu', (_event, params) => {
+            if (contents.getURL().startsWith('file://')) return
             const window = BrowserWindow.fromWebContents(contents)
             if (!window || window.isDestroyed()) return
             const items = [
@@ -176,6 +227,7 @@ if (args.version) {
                 enabled: Boolean(contents.navigationHistory?.canGoBack?.()),
                 click: () => contents.navigationHistory?.goBack?.(),
               },
+              { label: '设置 Hub 地址…', click: () => openSettings() },
               { label: '刷新', click: () => contents.reload() },
               { type: 'separator' },
             ]
@@ -205,12 +257,18 @@ if (args.version) {
           contents.on('did-navigate-in-page', () => installHostBackButton(contents))
           // 单窗口模式下没有浏览器工具栏，Alt+← 用来回主机列表。
           contents.on('before-input-event', (event, input) => {
-            if (input.type !== 'keyDown' || !input.alt || input.key !== 'ArrowLeft') return
+            if (input.type !== 'keyDown') return
+            if ((input.control || input.meta) && input.key === ',') {
+              event.preventDefault()
+              openSettings()
+              return
+            }
+            if (!input.alt || input.key !== 'ArrowLeft') return
             event.preventDefault()
             if (contents.navigationHistory?.canGoBack?.()) contents.navigationHistory.goBack()
           })
           contents.setWindowOpenHandler(({ url }) => {
-            if (!url.startsWith(hubPrefix)) {
+            if (!url.startsWith(hubPrefix())) {
               void shell.openExternal(url)
               return { action: 'deny' }
             }
@@ -259,7 +317,11 @@ if (args.version) {
             title: '无法打开 hub',
             message: `加载失败：${description}（${code}）`,
             detail: `${url}\n\n请检查网络、hub 地址与证书。配置文件：${file}`,
-            buttons: ['知道了'],
+            buttons: ['设置 Hub 地址…', '知道了'],
+            defaultId: 0,
+            cancelId: 1,
+          }).then(result => {
+            if (result.response === 0) openSettings()
           })
           console.error(`[${APP_NAME}] 加载失败 ${code} ${description} ${url}`)
         })
@@ -277,6 +339,7 @@ if (args.version) {
           submenu: [
             { label: '返回', accelerator: 'Alt+Left', click: goBack },
             { label: '主机列表', accelerator: 'Alt+H', click: goHome },
+            { label: '设置 Hub 地址…', accelerator: 'CmdOrCtrl+,', click: openSettings },
             { type: 'separator' },
             { role: 'reload' },
             { role: 'forceReload' },
@@ -287,6 +350,7 @@ if (args.version) {
         }]))
 
         void mainWindow.loadURL(cfg.hub)
+        if (args.settings === true) openSettings()
         console.log(`[${APP_NAME}] 已打开 ${cfg.hub}（配置 ${file}）`)
 
         app.on('window-all-closed', () => app.quit())

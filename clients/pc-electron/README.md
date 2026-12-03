@@ -16,8 +16,9 @@ PC 客户端外壳：把 hub 的控制台（即 dsh web 本体）装进一个**�
 ```bash
 cd clients/pc-electron
 npm install           # 首次，下载 Electron（国内可用 ELECTRON_MIRROR 镜像）
-npm start             # 打开窗口
-npm start -- --hub https://xrzhang.online
+npm start             # 打开窗口（默认 hub: http://127.0.0.1:8080）
+npm start -- --hub http://10.168.1.185:8080
+npm start -- --settings   # 直接打开 Hub 地址设置
 node_modules/.bin/electron . --check     # 只验 hub 可达，不开窗口
 ```
 
@@ -53,6 +54,16 @@ dsh-access-pc --create-shortcut --desktop # 只建桌面
 
 包内含 Electron（约 100MB）；国内可设
 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 加速下载。
+
+## 设置 Hub 地址
+
+- 进入界面后按 **Ctrl+,**（macOS 为 Cmd+,）或菜单“导航 → 设置 Hub 地址…”；
+- 也可以在“右键菜单 → 设置 Hub 地址…”里打开；
+- 启动参数 `--settings` 会在打开界面时直接弹出设置；
+- 设置窗口会从配置文件加载当前值（首次默认 `http://127.0.0.1:8080`），保存后写入配置并立即连接新地址；
+- hub 加载失败时，错误对话框也提供“设置 Hub 地址…”按钮。
+
+配置文件：Windows `%APPDATA%\dsh-access\config.json`，Linux `~/.config/dsh-access/config.json`。
 
 ## 窗口行为
 
