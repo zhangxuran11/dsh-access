@@ -28,6 +28,19 @@ node_modules/.bin/electron . --check     # 只验 hub 可达，不开窗口
 
 可用 `DSH_ACCESS_CONFIG_DIR` 覆盖（便携模式）。浏览器/Electron 的 `userData` 放在同目录下的 `electron-profile/`，与日常浏览器隔离。
 
+## 从 npm 安装
+
+```bash
+npm i -g @sunshine-star/dsh-access-pc
+dsh-access-pc --hub http://10.168.1.185:8080
+
+# 或免安装（首次会下载 Electron）
+npx -y @sunshine-star/dsh-access-pc --hub http://10.168.1.185:8080
+```
+
+包内含 Electron（约 100MB）；国内可设
+`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 加速下载。
+
 ## 窗口行为
 
 - **默认单窗口**：点“打开”在同一个窗口加载 DSH 页面；主机页**右侧边缘有悬浮“←”按钮**，点击回主机列表
