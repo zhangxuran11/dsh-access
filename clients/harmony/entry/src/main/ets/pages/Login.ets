@@ -2,6 +2,8 @@ import { router } from '@kit.ArkUI';
 import { AppConfig } from '../common/AppConfig';
 import { RouteIntent } from '../common/RouteIntent';
 import { HubApi, HubApiError } from '../services/HubApi';
+import { SavedAccount, SavedCredentials } from '../common/SavedAccount';
+import { userAuth } from '@kit.UserAuthenticationKit';
 
 /**
  * 登录页：用户名 + 密码，登录成功后进入主机列表。
@@ -15,9 +17,52 @@ struct Login {
   @State busy: boolean = false;
   @State errorText: string = '';
   @State hub: string = AppConfig.getHubBaseUrl();
+  private restoreStarted: boolean = false;
 
   onPageShow(): void {
     this.hub = AppConfig.getHubBaseUrl();
+    if (!this.restoreStarted) {
+      this.restoreStarted = true;
+      this.restoreSaved();
+    }
+  }
+
+  /** 自动填充上次登录的账号密码；有凭据时先做人脸/指纹认证。 */
+  private async restoreSaved(): Promise<void> {
+    const saved: SavedCredentials | null = await SavedAccount.load();
+    if (!saved) {
+      return;
+    }
+    const passed: boolean = await this.authenticate();
+    if (!passed) {
+      return;
+    }
+    this.username = saved.username;
+    this.password = saved.password;
+  }
+
+  private authenticate(): Promise<boolean> {
+    return new Promise<boolean>((resolve: (value: boolean) => void) => {
+      try {
+        const authParam: userAuth.AuthParam = {
+          challenge: new Uint8Array([]),
+          authType: [userAuth.UserAuthType.FACE, userAuth.UserAuthType.FINGERPRINT],
+          authTrustLevel: userAuth.AuthTrustLevel.ATL2,
+        };
+        const widget: userAuth.WidgetParam = { title: '验证身份以自动填充账号密码' };
+        const instance: userAuth.UserAuthInstance = userAuth.getUserAuthInstance(authParam, widget);
+        const callback: userAuth.IAuthCallback = {
+          onResult: (result: userAuth.UserAuthResult) => {
+            resolve(result.result === userAuth.UserAuthResultCode.SUCCESS);
+          },
+        };
+        instance.on('result', callback);
+        instance.start();
+      } catch (error) {
+        console.error('biometric auth failed: ' + JSON.stringify(error));
+        resolve(false);
+      }
+    });
   }
 
   private back(): void {
@@ -37,6 +82,7 @@ struct Login {
     this.errorText = '';
     HubApi.login(username, this.password)
       .then(() => {
+        SavedAccount.save(username, this.password);
         this.password = '';
         if (RouteIntent.hasPending()) {
           RouteIntent.openPending().then((opened: boolean) => {
@@ -105,6 +151,9 @@ struct Login {
       .margin({ top: 4, bottom: 24 })
 
       TextInput({ placeholder: '用户名', text: this.username })
+        .focusable(true)
+        .enableAutoFill(false)
+        .defaultFocus(true)
         .height(48)
         .width('100%')
         .backgroundColor('#141B31')
@@ -118,6 +167,8 @@ struct Login {
         })
 
       TextInput({ placeholder: '密码', text: this.password })
+        .focusable(true)
+        .enableAutoFill(false)
         .type(InputType.Password)
         .height(48)
         .width('100%')

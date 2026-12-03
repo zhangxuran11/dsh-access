@@ -18,6 +18,12 @@
 
 图标与桌面端一致，使用盾牌：`AppScope/resources/base/media/app_icon.png`、`entry/src/main/resources/base/media/{app_icon,icon,startIcon}.png`。
 
+## 横屏与登录填充
+
+- 屏幕方向：`auto_rotation`（跟随重力自动横竖屏）。
+- 登录页自动填充：登录成功后把账号密码写入 Asset Store（系统安全存储）；再次进入登录页时先拉起**人脸 + 指纹合并认证**（`authType: [FACE, FINGERPRINT]`，无单独指纹按钮），通过后自动填入账号密码。
+- 不使用系统密码保险箱的自动填充面板（`enableAutoFill(false)`），避免与上面的认证重复弹窗。
+
 ## 1. 构建
 
 ### 1.1 命令

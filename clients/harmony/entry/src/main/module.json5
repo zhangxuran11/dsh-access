@@ -18,6 +18,9 @@
       },
       {
         "name": "ohos.permission.KEEP_BACKGROUND_RUNNING"
+      },
+      {
+        "name": "ohos.permission.ACCESS_BIOMETRIC"
       }
     ],
     "metadata": [
@@ -29,6 +32,7 @@
     "abilities": [
       {
         "name": "EntryAbility",
+          "orientation": "auto_rotation",
         "srcEntry": "./ets/entryability/EntryAbility.ets",
         "description": "$string:EntryAbility_desc",
         "icon": "$media:app_icon",
