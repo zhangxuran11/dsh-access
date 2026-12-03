@@ -30,10 +30,9 @@ node_modules/.bin/electron . --check     # 只验 hub 可达，不开窗口
 
 ## 窗口行为
 
-- 站内链接默认在**新窗口**打开（hub 的“打开”是 `target=_blank`）：账号/主机列表窗口保留，方便切换主机；
-- 新窗口**独立于打开者**：关掉账号页不会连带关掉已打开的 DSH 窗口（`outlivesOpener`）；
-- 想让所有页面都在同一个窗口：`npm start -- --single-window`（或配置 `"singleWindow": true`），
-  同窗口内可用 `Alt+←` 回到主机列表；
+- **默认单窗口**：点“打开”在同一个窗口加载 DSH 页面，`Alt+←` 回到主机列表；
+- 需要账号页与多个 DSH 页并存：`npm start -- --multi-window`（或配置 `"singleWindow": false`），
+  新窗口独立于打开者，关掉账号页不会连带关掉已打开的 DSH 窗口（`outlivesOpener`）；
 - 站外链接交给系统浏览器。
 
 ## 与 Go 客户端的关系

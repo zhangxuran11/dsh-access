@@ -53,7 +53,7 @@ app.setPath('userData', path.join(configDir(), 'electron-profile'))
 /** 读取与 Go 客户端共享的 config.json。 */
 function loadConfig(dir) {
   const file = path.join(dir, 'config.json')
-  let cfg = { hub: DEFAULT_HUB, window: DEFAULT_WINDOW }
+  let cfg = { hub: DEFAULT_HUB, window: DEFAULT_WINDOW, singleWindow: true }
   try {
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
     if (typeof parsed.hub === 'string' && parsed.hub) cfg.hub = parsed.hub
@@ -126,6 +126,7 @@ if (args.version) {
         if (typeof args.hub === 'string') cfg.hub = args.hub
         if (typeof args.window === 'string') cfg.window = args.window.replace('x', ',')
         if (args['single-window'] === true) cfg.singleWindow = true
+        if (args['multi-window'] === true) cfg.singleWindow = false
         saveConfig(file, cfg)
 
         const hubPrefix = cfg.hub.replace(/\/$/, '')
@@ -133,6 +134,12 @@ if (args.version) {
 
         // 站内链接：默认新窗口（独立于打开者）；--single-window 时在同一窗口加载。
         app.on('web-contents-created', (_event, contents) => {
+          // 单窗口模式下没有浏览器工具栏，Alt+← 用来回主机列表。
+          contents.on('before-input-event', (event, input) => {
+            if (input.type !== 'keyDown' || !input.alt || input.key !== 'ArrowLeft') return
+            event.preventDefault()
+            if (contents.navigationHistory?.canGoBack?.()) contents.navigationHistory.goBack()
+          })
           contents.setWindowOpenHandler(({ url }) => {
             if (!url.startsWith(hubPrefix)) {
               void shell.openExternal(url)
