@@ -23,6 +23,7 @@ const DEFAULT_WINDOW = '1440,900'
 app.disableHardwareAcceleration()
 if (process.platform === 'win32') app.setAppUserModelId('com.sunshine-star.dsh-access')
 app.setName('dsh-access-pc')
+app.commandLine.appendSwitch('class', 'dsh-access-pc')
 
 /** 解析 --key value 形式的参数。 */
 function parseArgs(argv) {
