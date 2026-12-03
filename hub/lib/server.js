@@ -113,7 +113,7 @@ function loginPage(error, username = '') {
     <input id="password" name="password" type="password" autocomplete="current-password" required>
     <button type="submit">登录</button>
   </form>
-  <p class="auth-links">还没有账户？<a href="/register">用邀请码注册</a></p>
+  <p class="auth-links">还没有账户？<a href="/register">注册账户</a></p>
 </main>`)
 }
 
