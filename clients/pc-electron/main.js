@@ -132,9 +132,10 @@ if (args.version) {
 
         const hubPrefix = () => cfg.hub.replace(/\/$/, '')
         const singleWindow = cfg.singleWindow === true
-        const showStart = () => {
+        const showStart = error => {
           if (!mainWindow || mainWindow.isDestroyed()) return
-          void mainWindow.loadFile(path.join(__dirname, 'start.html'))
+          const options = error ? { query: { error: String(error).slice(0, 200) } } : undefined
+          void mainWindow.loadFile(path.join(__dirname, 'start.html'), options)
         }
 
         const fromStartPage = event => String(event.senderFrame?.url ?? '').startsWith('file://')
@@ -288,17 +289,18 @@ if (args.version) {
         })
 
         // 加载失败时给出可读提示，而不是白屏。
-        mainWindow.webContents.on('did-fail-load', (_event, code, description, url) => {
+        mainWindow.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
+          if (isMainFrame === false) return
+          if (code === -3) return // 主动导航取消
+          // 连接失败：先回到连接页（可编辑地址），再弹提示。
+          showStart(`${description}（${code}）`)
           void dialog.showMessageBox(mainWindow, {
             type: 'error',
-            title: '无法打开 hub',
-            message: `加载失败：${description}（${code}）`,
-            detail: `${url}\n\n请检查网络、hub 地址与证书。配置文件：${file}`,
-            buttons: ['设置 Hub 地址…', '知道了'],
+            title: '无法连接 Hub',
+            message: `连接失败：${description}（${code}）`,
+            detail: `${url}\n\n请检查地址与网络，修改后重试。`,
+            buttons: ['返回连接页'],
             defaultId: 0,
-            cancelId: 1,
-          }).then(result => {
-            if (result.response === 0) showStart()
           })
           console.error(`[${APP_NAME}] 加载失败 ${code} ${description} ${url}`)
         })

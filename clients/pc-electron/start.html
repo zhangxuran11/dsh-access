@@ -57,6 +57,8 @@
     const input = document.getElementById('hub')
     const err = document.getElementById('err')
     const button = document.getElementById('connect')
+    const failed = new URLSearchParams(location.search).get('error')
+    if (failed) err.textContent = '连接失败：' + failed
     window.start.get().then(value => {
       input.value = value || ''
       input.focus()
