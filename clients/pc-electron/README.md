@@ -50,14 +50,12 @@ dsh-access-pc --create-shortcut --desktop # 只建桌面
 包内含 Electron（约 100MB）；国内可设
 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 加速下载。
 
-## 设置 Hub 地址
+## 连接 Hub
 
-- **启动时会自动弹出设置窗口**（预填当前地址），改完点“保存并连接”；`--connect` 直接连接、不弹设置；
-- 进入界面后按 **Ctrl+,**（macOS 为 Cmd+,）或菜单“导航 → 设置 Hub 地址…”；
-- 也可以在“右键菜单 → 设置 Hub 地址…”里打开；
-- 启动参数 `--settings` 会在打开界面时直接弹出设置；
-- 设置窗口会从配置文件加载当前值（首次默认 `http://127.0.0.1:8080`），保存后写入配置并立即连接新地址；
-- hub 加载失败时，错误对话框也提供“设置 Hub 地址…”按钮。
+- 启动先显示**“连接 Hub”整页**（不是弹窗），输入框从配置文件加载当前值，首次默认 `http://127.0.0.1:8080`；
+- 确认地址后点“连接”，进入 hub 的登录界面；
+- 进入后按 **Ctrl+,** 或菜单“导航 → 设置 Hub 地址…”回到该页；
+- `--connect` 跳过连接页直接连；`--hub <url>` 指定地址并直接连。
 
 配置文件：Windows `%APPDATA%\dsh-access\config.json`，Linux `~/.config/dsh-access/config.json`。
 

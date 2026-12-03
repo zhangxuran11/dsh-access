@@ -1,6 +1,6 @@
 {
   "name": "@sunshine-star/dsh-access-pc",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "DSH Access PC client (Electron shell around the hub console)",
   "main": "main.js",
   "bin": {
@@ -8,13 +8,14 @@
   },
   "files": [
     "main.js",
-    "settings.html",
-    "settings-preload.js",
+    "start.html",
+    "start-preload.js",
     "bin",
     "scripts/start.js",
     "scripts/doctor.js",
     "scripts/shortcut.js",
     "scripts/postinstall.js",
+    "assets",
     "README.md"
   ],
   "scripts": {

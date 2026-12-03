@@ -5,7 +5,8 @@ import { HubApi, HubApiError } from '../services/HubApi';
 
 /** 开发版：登录页预填默认密码，并在首次进入页面时自动提交一次登录。 */
 const AUTO_LOGIN: boolean = true;
-const DEFAULT_PASSWORD: string = 'dsh-dev';
+const DEFAULT_PASSWORD: string = 'Ig83mw1POTocHLFej0Dv';
+const DEFAULT_USERNAME: string = 'ubuntu';
 
 /**
  * 自动登录只在本次进程内尝试一次：
@@ -42,7 +43,7 @@ struct Index {
     }
     this.busy = true;
     this.errorText = '';
-    HubApi.login(this.password)
+    HubApi.login(DEFAULT_USERNAME, this.password)
       .then(() => {
         this.password = '';
         // 冷启动点审批通知：登录成功后补跳到对应会话；跳不了再回主机列表。

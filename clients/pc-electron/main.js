@@ -132,37 +132,18 @@ if (args.version) {
 
         const hubPrefix = () => cfg.hub.replace(/\/$/, '')
         const singleWindow = cfg.singleWindow === true
-        let settingsWindow = null
-        function openSettings() {
-          if (settingsWindow && !settingsWindow.isDestroyed()) {
-            settingsWindow.focus()
-            return
-          }
-          settingsWindow = new BrowserWindow({
-            width: 480,
-            height: 250,
-            parent: mainWindow,
-            modal: false,
-            resizable: false,
-            minimizable: false,
-            maximizable: false,
-            fullscreenable: false,
-            title: '设置 Hub 地址',
-            backgroundColor: '#0b1220',
-            autoHideMenuBar: true,
-            webPreferences: {
-              preload: path.join(__dirname, 'settings-preload.js'),
-              contextIsolation: true,
-              nodeIntegration: false,
-              sandbox: true,
-            },
-          })
-          void settingsWindow.loadFile(path.join(__dirname, 'settings.html'))
-          settingsWindow.on('closed', () => { settingsWindow = null })
+        const showStart = () => {
+          if (!mainWindow || mainWindow.isDestroyed()) return
+          void mainWindow.loadFile(path.join(__dirname, 'start.html'))
         }
 
-        ipcMain.handle('settings:get', () => cfg.hub)
-        ipcMain.handle('settings:save', (_event, value) => {
+        const fromStartPage = event => String(event.senderFrame?.url ?? '').startsWith('file://')
+        ipcMain.handle('start:get', event => {
+          if (!fromStartPage(event)) throw new Error('forbidden')
+          return cfg.hub
+        })
+        ipcMain.handle('start:connect', (event, value) => {
+          if (!fromStartPage(event)) throw new Error('forbidden')
           const hub = String(value ?? '').trim().replace(/\/$/, '')
           let parsed
           try {
@@ -176,14 +157,9 @@ if (args.version) {
           cfg.hub = hub
           saveConfig(file, cfg)
           if (mainWindow && !mainWindow.isDestroyed()) void mainWindow.loadURL(cfg.hub)
-          if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close()
           return true
         })
-        ipcMain.on('settings:cancel', () => {
-          if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close()
-        })
 
-        // 站内链接：默认新窗口（独立于打开者）；--single-window 时在同一窗口加载。
         const HOST_BUTTON_ID = '__dsh_access_back'
         const installHostBackButton = contents => {
           let url
@@ -227,7 +203,7 @@ if (args.version) {
                 enabled: Boolean(contents.navigationHistory?.canGoBack?.()),
                 click: () => contents.navigationHistory?.goBack?.(),
               },
-              { label: '设置 Hub 地址…', click: () => openSettings() },
+              { label: '设置 Hub 地址…', click: () => showStart() },
               { label: '刷新', click: () => contents.reload() },
               { type: 'separator' },
             ]
@@ -260,7 +236,7 @@ if (args.version) {
             if (input.type !== 'keyDown') return
             if ((input.control || input.meta) && input.key === ',') {
               event.preventDefault()
-              openSettings()
+              showStart()
               return
             }
             if (!input.alt || input.key !== 'ArrowLeft') return
@@ -300,9 +276,11 @@ if (args.version) {
           minWidth: 960,
           minHeight: 640,
           title: 'DSH Access',
+          icon: path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
           backgroundColor: '#0b1220',
           autoHideMenuBar: true,
           webPreferences: {
+            preload: path.join(__dirname, 'start-preload.js'),
             contextIsolation: true,
             nodeIntegration: false,
             sandbox: true,
@@ -320,7 +298,7 @@ if (args.version) {
             defaultId: 0,
             cancelId: 1,
           }).then(result => {
-            if (result.response === 0) openSettings()
+            if (result.response === 0) showStart()
           })
           console.error(`[${APP_NAME}] 加载失败 ${code} ${description} ${url}`)
         })
@@ -338,7 +316,7 @@ if (args.version) {
           submenu: [
             { label: '返回', accelerator: 'Alt+Left', click: goBack },
             { label: '主机列表', accelerator: 'Alt+H', click: goHome },
-            { label: '设置 Hub 地址…', accelerator: 'CmdOrCtrl+,', click: openSettings },
+            { label: '设置 Hub 地址…', accelerator: 'CmdOrCtrl+,', click: showStart },
             { type: 'separator' },
             { role: 'reload' },
             { role: 'forceReload' },
@@ -348,9 +326,12 @@ if (args.version) {
           ],
         }]))
 
-        void mainWindow.loadURL(cfg.hub)
         const explicitHub = typeof args.hub === 'string'
-        if (args.settings === true || (args.connect !== true && !explicitHub)) openSettings()
+        if (args.connect === true || explicitHub) {
+          void mainWindow.loadURL(cfg.hub)
+        } else {
+          showStart()
+        }
         console.log(`[${APP_NAME}] 已打开 ${cfg.hub}（配置 ${file}）`)
 
         app.on('window-all-closed', () => app.quit())

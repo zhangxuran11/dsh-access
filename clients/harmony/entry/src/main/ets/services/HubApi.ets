@@ -25,9 +25,11 @@ class HostsPayload {
 
 /** POST /api/login 的请求体。 */
 class LoginRequest {
+  username: string;
   password: string;
 
-  constructor(password: string) {
+  constructor(username: string, password: string) {
+    this.username = username;
     this.password = password;
   }
 }
@@ -158,10 +160,10 @@ export class HubApi {
    * 该接口成功返回 200 + Set-Cookie，不产生 3xx，避免
    * @ohos.net.http 在 maxRedirects=0 时直接报 2300047。
    */
-  static async login(password: string): Promise<void> {
+  static async login(username: string, password: string): Promise<void> {
     const url: string = AppConfig.getHubBaseUrl() + '/api/login';
     const request = http.createHttp();
-    const body: string = JSON.stringify(new LoginRequest(password));
+    const body: string = JSON.stringify(new LoginRequest(username, password));
     try {
       logInfo('POST ' + url);
       const response: http.HttpResponse = await request.request(url, {

@@ -15,6 +15,8 @@ const path = require('node:path')
 
 const APP_NAME = 'DSH Access'
 const appDir = path.join(__dirname, '..')
+const iconIco = path.join(appDir, 'assets', 'icon.ico')
+const iconPng = path.join(appDir, 'assets', 'icon.png')
 
 function electronBinary() {
   // npm 先跑本包 postinstall、再跑 electron 的下载脚本，此时 require('electron')
@@ -58,6 +60,7 @@ $sc = $ws.CreateShortcut($env:SHORTCUT_LNK)
 $sc.TargetPath = $env:SHORTCUT_TARGET
 $sc.Arguments = $env:SHORTCUT_ARGS
 $sc.WorkingDirectory = $env:SHORTCUT_WD
+$sc.IconLocation = $env:SHORTCUT_ICON
 $sc.Description = 'DSH Access - remote DSH client'
 $sc.Save()
 `
@@ -67,6 +70,7 @@ $sc.Save()
     SHORTCUT_TARGET: electronBinary(),
     SHORTCUT_ARGS: `"${appDir}"`,
     SHORTCUT_WD: appDir,
+    SHORTCUT_ICON: iconIco,
   }
   const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
     env,
@@ -83,6 +87,7 @@ Type=Application
 Name=${APP_NAME}
 Comment=Remote DSH client
 Exec="${electron}" "${appDir}"
+Icon=${iconPng}
 Terminal=false
 Categories=Network;RemoteAccess;
 StartupWMClass=dsh-access-pc
