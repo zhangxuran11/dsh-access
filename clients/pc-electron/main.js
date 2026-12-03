@@ -9,7 +9,7 @@
 //   - 支持 Windows / Linux / macOS；
 //   - 支持 --hub / --check / --version，并复用 ~/.dsh-access 或
 //     %APPDATA%\dsh-access\config.json 里的配置（与 Go 客户端同一份）。
-const { app, BrowserWindow, shell, dialog } = require('electron')
+const { app, BrowserWindow, Menu, shell, dialog } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
@@ -193,6 +193,28 @@ if (args.version) {
           })
           console.error(`[${APP_NAME}] 加载失败 ${code} ${description} ${url}`)
         })
+
+        const goHome = () => {
+          if (mainWindow && !mainWindow.isDestroyed()) void mainWindow.loadURL(cfg.hub)
+        }
+        const goBack = () => {
+          const target = BrowserWindow.getFocusedWindow() ?? mainWindow
+          const history = target?.webContents?.navigationHistory
+          if (history?.canGoBack?.()) history.goBack()
+        }
+        Menu.setApplicationMenu(Menu.buildFromTemplate([{
+          label: '导航',
+          submenu: [
+            { label: '返回', accelerator: 'Alt+Left', click: goBack },
+            { label: '主机列表', accelerator: 'Alt+H', click: goHome },
+            { type: 'separator' },
+            { role: 'reload' },
+            { role: 'forceReload' },
+            { role: 'toggleDevTools' },
+            { type: 'separator' },
+            { role: 'quit' },
+          ],
+        }]))
 
         void mainWindow.loadURL(cfg.hub)
         console.log(`[${APP_NAME}] 已打开 ${cfg.hub}（配置 ${file}）`)
