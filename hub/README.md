@@ -109,25 +109,17 @@ wss://<hub>/agent                                connector 出站 WebSocket（Be
 
 ## 部署到服务器（systemd）
 
-### 开机自启（默认用户级，无需 sudo）
+### 开机自启（默认系统级，自动提权）
 
 ```sh
 npm i -g @sunshine-star/dsh-access-hub
-dsh-access-hub install-service --port 8080
+dsh-access-hub install-service --port 443 \
+  --tls-cert /etc/letsencrypt/live/<domain>/fullchain.pem \
+  --tls-key /etc/letsencrypt/live/<domain>/privkey.pem
 ```
 
-非 root 默认装**用户级** unit：
-
-- 写 `~/.config/systemd/user/dsh-access-hub.service`，数据在 `~/.local/share/dsh-access-hub`；
-- `systemctl --user enable --now`，并用 `loginctl enable-linger $USER` 保证开机启动
-  （可能触发 polkit 授权；失败时会提示你手动执行）；
-- 端口 <1024（如 443）普通用户绑不了：用 `sudo dsh-access-hub install-service --system`；
-- 安装时直接自动装服务：`DSH_ACCESS_HUB_AUTO_SERVICE=1 npm i -g @sunshine-star/dsh-access-hub`。
-
-> `npm i -g` 只有 prefix 在系统目录（`/usr`、`/usr/local` 且无写权限）时才需要 `sudo`；
-> nvm、`~/.npm-global` 这类用户级 prefix 直接装。
-
-`--system`（需要 root，会自动提权）会：
+非 root 运行时会在交互式终端自动 `sudo` 提权；无 TTY 或无 sudo 时打印一条带绝对路径、
+可直接复制的命令（不依赖 root 的 PATH）。它会：
 
 - 创建专用系统用户 `dsh-access`（已存在则跳过），数据目录属主设为它
 - 生成 `/etc/dsh-access-hub/hub.env`（644，随机初始密码与 `HUB_SECRET`；已存在则复用）
@@ -140,9 +132,10 @@ dsh-access-hub install-service --port 8080
 
 | 选项 | 说明 |
 |---|---|
-| `--user-level` / `--system` | 强制用户级 / 系统级；默认非 root 用户级、root 系统级 |
-| `--user <name>` | 仅 `--system`：运行服务的用户，默认 `dsh-access`（不存在时创建） |
-| `--data-dir <dir>` | 数据目录；用户级默认 `~/.local/share/dsh-access-hub`，系统级 `/var/lib/dsh-access-hub` |
+| `--system` | 系统级（默认）；需要 root，非 root 会自动提权 |
+| `--user-level` | 用户级替代（`~/.config/systemd/user`，无需 sudo；端口需 ≥1024） |
+| `--user <name>` | 仅系统级：运行服务的用户，默认 `dsh-access`（不存在时创建） |
+| `--data-dir <dir>` | 数据目录；系统级默认 `/var/lib/dsh-access-hub`，用户级 `~/.local/share/dsh-access-hub` |
 | `--host` / `--port` | 监听地址与端口，默认 `0.0.0.0` / `8787` |
 | `--unit-path` / `--env-path` | 覆盖 unit / env 路径 |
 | `--no-start` | 只设开机自启，不现在启动 |
@@ -152,13 +145,12 @@ dsh-access-hub install-service --port 8080
 移除：
 
 ```sh
-dsh-access-hub uninstall-service           # 用户级：停用并删 unit，保留 env 与数据
-dsh-access-hub uninstall-service --purge   # 连 env 一起删（数据目录仍保留）
-sudo dsh-access-hub uninstall-service --system   # 系统级
+sudo dsh-access-hub uninstall-service          # 停用并删 unit，保留 env 与数据
+sudo dsh-access-hub uninstall-service --purge  # 连 env 一起删（数据目录仍保留）
 ```
 
 > 默认不自动写 systemd——安装包不等于授权改系统服务，CI/容器里静默写入也会出问题。
-> 需要安装即启用时显式设 `DSH_ACCESS_HUB_AUTO_SERVICE=1`。
+> 需要安装即启用时显式设 `DSH_ACCESS_HUB_AUTO_SERVICE=1 sudo npm i -g ...`。
 
 ### 手工安装 / 源码部署
 

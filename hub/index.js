@@ -155,8 +155,9 @@ HTTP 与 HTTPS:
   服务默认以专用系统用户 dsh-access 运行（不存在则 useradd 创建），数据目录属主同步。
   ExecStart 使用 dsh-access-hub 命令；PATH 里没有时会在 /usr/local/bin 生成包装脚本。
 
-  默认：root 装系统级；非 root 装用户级（~/.config/systemd/user，无需 sudo）。
-  端口 <1024 或要系统级：加 --system（需要 root，自动 sudo 提权）。
+  默认装系统级（/etc/systemd/system，创建 dsh-access 用户，数据 /var/lib/dsh-access-hub）。
+  非 root 时自动 sudo 提权；无 TTY 或无 sudo 时打印一条可复制的命令。
+  想免 root 用 --user-level（~/.config/systemd/user，端口需 >=1024）。
     --user-level           用户级（~/.config/systemd/user，无需 sudo）
     --system               系统级（/etc/systemd/system，需要 root）
     --no-elevate           不提权，只打印 sudo 命令
@@ -403,9 +404,7 @@ function runServiceCommand(command, argv) {
   }
   const entry = fileURLToPath(import.meta.url)
   const node = process.execPath
-  const mode = opts.system === true ? 'system'
-    : opts.userLevel === true ? 'user'
-      : (isRoot() ? 'system' : 'user')
+  const mode = opts.userLevel === true ? 'user' : 'system'
   const requestedUser = opts.user ?? DEFAULT_SERVICE_USER
   const dataDir = resolve(opts.dataDir ?? (mode === 'user' ? USER_DATA_DIR : DEFAULT_SERVICE_DATA_DIR))
   const port = opts.port ?? DEFAULT_HTTP_PORT
