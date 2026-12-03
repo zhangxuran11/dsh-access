@@ -10,6 +10,14 @@
 
 ---
 
+## 启动流程
+
+1. **连接页**：输入/确认 Hub 地址（保存到 preferences，重启后仍在；默认 `http://127.0.0.1:8080`）；
+2. 点“连接”进入**登录页**；
+3. 登录页左上角“←”返回连接页修改地址；登录成功进入主机列表。
+
+图标与桌面端一致，使用盾牌：`AppScope/resources/base/media/app_icon.png`、`entry/src/main/resources/base/media/{app_icon,icon,startIcon}.png`。
+
 ## 1. 构建
 
 ### 1.1 命令

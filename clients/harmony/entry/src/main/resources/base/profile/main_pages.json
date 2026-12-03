@@ -1,6 +1,7 @@
 {
   "src": [
     "pages/Index",
+    "pages/Login",
     "pages/Hosts",
     "pages/Sessions",
     "pages/Chat",

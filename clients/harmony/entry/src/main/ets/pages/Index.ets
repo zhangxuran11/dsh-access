@@ -1,90 +1,81 @@
 import { router } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
 import { AppConfig } from '../common/AppConfig';
-import { RouteIntent } from '../common/RouteIntent';
-import { HubApi, HubApiError } from '../services/HubApi';
+import { HubStore } from '../common/HubStore';
 
-/** 开发版：登录页预填默认密码，并在首次进入页面时自动提交一次登录。 */
-const AUTO_LOGIN: boolean = true;
-const DEFAULT_PASSWORD: string = 'Ig83mw1POTocHLFej0Dv';
-const DEFAULT_USERNAME: string = 'ubuntu';
-
-/**
- * 自动登录只在本次进程内尝试一次：
- * 避免登录失败后循环重试，也避免从主机列表「退出」回到登录页时又被自动登回去。
- */
-let autoLoginAttempted: boolean = false;
+function normalizeHub(input: string): string {
+  const value: string = input.trim();
+  if (!/^https?:\/\//i.test(value)) {
+    return '';
+  }
+  return value.endsWith('/') ? value.substring(0, value.length - 1) : value;
+}
 
 /**
- * 登录页：密码输入 + 登录按钮。
- * 登录成功后跳转到主机列表页（pages/Hosts）。
+ * 连接页：先确认 hub 地址，再进入登录页（与 pc-electron 逻辑一致）。
  */
 @Entry
 @Component
 struct Index {
-  @State password: string = DEFAULT_PASSWORD;
+  @State hub: string = AppConfig.DEFAULT_HUB_BASE_URL;
   @State busy: boolean = false;
   @State errorText: string = '';
 
-  onPageShow(): void {
-    if (!AUTO_LOGIN || autoLoginAttempted) {
-      return;
-    }
-    autoLoginAttempted = true;
-    this.submit();
+  aboutToAppear(): void {
+    const context = getContext(this) as common.UIAbilityContext;
+    HubStore.load(context).then((value: string) => {
+      this.hub = value;
+    });
   }
 
-  private submit(): void {
+  private connect(): void {
     if (this.busy) {
       return;
     }
-    if (this.password.length === 0) {
-      this.errorText = '请输入访问密码';
+    const normalized: string = normalizeHub(this.hub);
+    if (normalized.length === 0) {
+      this.errorText = '地址格式不正确，需要 http:// 或 https://';
       return;
     }
     this.busy = true;
     this.errorText = '';
-    HubApi.login(DEFAULT_USERNAME, this.password)
+    const context = getContext(this) as common.UIAbilityContext;
+    HubStore.save(context, normalized)
       .then(() => {
-        this.password = '';
-        // 冷启动点审批通知：登录成功后补跳到对应会话；跳不了再回主机列表。
-        if (RouteIntent.hasPending()) {
-          RouteIntent.openPending().then((opened: boolean) => {
-            if (!opened) {
-              router.pushUrl({ url: 'pages/Hosts' });
-            }
-          });
-          return;
-        }
-        router.pushUrl({ url: 'pages/Hosts' });
-      })
-      .catch((error: HubApiError) => {
-        this.errorText = error.message;
-      })
-      .finally(() => {
         this.busy = false;
+        router.pushUrl({ url: 'pages/Login' });
+      })
+      .catch(() => {
+        this.busy = false;
+        this.errorText = '保存失败，请重试';
       });
   }
 
   build() {
     Column() {
-      Text('DSH Access')
-        .fontSize(32)
+      Text('DSH ACCESS')
+        .fontSize(12)
+        .fontColor('#7C9CFF')
+        .letterSpacing(2)
+        .width('100%')
+      Text('连接 Hub')
+        .fontSize(30)
         .fontWeight(FontWeight.Bold)
         .fontColor('#E8ECF7')
         .width('100%')
-      Text('登录 Hub')
-        .fontSize(18)
+        .margin({ top: 6 })
+      Text('确认服务器地址后点“连接”，进入登录界面。')
+        .fontSize(14)
         .fontColor('#94A0BD')
         .width('100%')
-        .margin({ top: 6 })
-      Text(AppConfig.getHubBaseUrl())
-        .fontSize(12)
-        .fontColor('#5B6B93')
-        .width('100%')
-        .margin({ top: 4, bottom: 28 })
+        .margin({ top: 6, bottom: 24 })
 
-      TextInput({ placeholder: '访问密码', text: this.password })
-        .type(InputType.Password)
+      Text('Hub 地址')
+        .fontSize(13)
+        .fontColor('#C7CFE4')
+        .width('100%')
+        .margin({ bottom: 6 })
+      TextInput({ placeholder: 'http://127.0.0.1:8080', text: this.hub })
         .height(48)
         .width('100%')
         .backgroundColor('#141B31')
@@ -93,33 +84,33 @@ struct Index {
         .borderRadius(10)
         .padding({ left: 12, right: 12 })
         .onChange((value: string) => {
-          this.password = value;
+          this.hub = value;
         })
         .onSubmit(() => {
-          this.submit();
+          this.connect();
         })
 
       if (this.errorText.length > 0) {
         Text(this.errorText)
-          .fontSize(14)
+          .fontSize(13)
           .fontColor('#FF8D8D')
           .width('100%')
-          .margin({ top: 12 })
+          .margin({ top: 10 })
       }
 
-      Button(this.busy ? '登录中…' : '登录')
+      Button(this.busy ? '连接中…' : '连接')
         .width('100%')
         .height(46)
         .fontSize(17)
-        .margin({ top: 20 })
+        .margin({ top: 18 })
         .enabled(!this.busy)
         .onClick(() => {
-          this.submit();
+          this.connect();
         })
 
       Blank()
 
-      Text(AUTO_LOGIN ? '开发版自动登录，密码默认 dsh-dev' : '密码默认 dsh-dev（hub 侧 DEFAULT_PASSWORD）')
+      Text('之后可在登录页按左上角“←”回到这里修改地址')
         .fontSize(11)
         .fontColor('#5B6B93')
         .width('100%')
