@@ -300,7 +300,6 @@ if (args.version) {
           minWidth: 960,
           minHeight: 640,
           title: 'DSH Access',
-          icon: path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
           backgroundColor: '#0b1220',
           autoHideMenuBar: true,
           webPreferences: {
