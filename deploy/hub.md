@@ -136,6 +136,7 @@ dsh-access-hub install-service --port 443 \
 安装时会以服务用户身份对数据目录做写探测：不可写直接中止；数据目录在 tmpfs 上只告警
 （重启会丢账户，`HUB_ALLOW_TMPFS=1` 可关闭提示）。
 `--dry-run` 先看内容；`--force` 覆盖已有 unit；`uninstall-service [--purge]` 移除。
+要开放网页注册：`dsh-access-hub install-service --register-code <code>`（已有 env 会更新该行并重启服务；空字符串=关闭）。
 免 root 替代：`dsh-access-hub install-service --user-level`（用户级 unit，端口需 ≥1024）。
 安装时自动装服务：`DSH_ACCESS_HUB_AUTO_SERVICE=1 sudo npm i -g @sunshine-star/dsh-access-hub`。
 

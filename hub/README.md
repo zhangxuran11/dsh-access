@@ -137,6 +137,7 @@ dsh-access-hub install-service --port 443 \
 | `--user <name>` | 仅系统级：运行服务的用户，默认 `dsh-access`（不存在时创建） |
 | `--data-dir <dir>` | 数据目录；系统级默认 `/var/lib/dsh-access-hub`，用户级 `~/.local/share/dsh-access-hub` |
 | `--host` / `--port` | 监听地址与端口，默认 `0.0.0.0` / `8787` |
+| `--register-code <code>` | 开放网页注册（写入 env 的 `HUB_REGISTER_CODE`；空字符串=关闭） |
 | `--unit-path` / `--env-path` | 覆盖 unit / env 路径 |
 | `--no-start` | 只设开机自启，不现在启动 |
 | `--force` | 覆盖已存在的 unit 与 env（默认复用已有 env；数据目录不动） |

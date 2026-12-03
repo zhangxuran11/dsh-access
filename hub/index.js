@@ -158,6 +158,7 @@ HTTP 与 HTTPS:
   默认装系统级（/etc/systemd/system，创建 dsh-access 用户，数据 /var/lib/dsh-access-hub）。
   非 root 时自动 sudo 提权；无 TTY 或无 sudo 时打印一条可复制的命令。
   想免 root 用 --user-level（~/.config/systemd/user，端口需 >=1024）。
+    --register-code <code> 开启网页注册（写入 hub.env 的 HUB_REGISTER_CODE；空=关闭）
     --user-level           用户级（~/.config/systemd/user，无需 sudo）
     --system               系统级（/etc/systemd/system，需要 root）
     --no-elevate           不提权，只打印 sudo 命令
@@ -365,6 +366,7 @@ export function parseServiceArgs(argv) {  const opts = {}
       case '--env-path': opts.envPath = value(); break
       case '--no-start': opts.noStart = true; break
       case '--user-level': opts.userLevel = true; break
+      case '--register-code': opts.registerCode = value(); break
       case '--system': opts.system = true; break
       case '--force': opts.force = true; break
       case '--no-elevate': opts.noElevate = true; break
@@ -464,6 +466,7 @@ function runServiceCommand(command, argv) {
       username: opts.username,
       password: opts.password,
       secret: opts.secret,
+      registerCode: opts.registerCode,
       tlsCert,
       tlsKey,
       unitPath,
@@ -499,6 +502,7 @@ function runServiceCommand(command, argv) {
     username: opts.username,
     password: opts.password,
     secret: opts.secret,
+    registerCode: opts.registerCode,
     tlsCert,
     tlsKey,
     unitPath,

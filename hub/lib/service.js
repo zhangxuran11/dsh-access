@@ -212,7 +212,7 @@ WantedBy=multi-user.target
  * @param {object} options
  * @returns {string}
  */
-export function renderEnv({ host = '0.0.0.0', port = 8787, dataDir, password, secret, username = 'admin', tlsCert, tlsKey }) {
+export function renderEnv({ host = '0.0.0.0', port = 8787, dataDir, password, secret, username = 'admin', tlsCert, tlsKey, registerCode = '' }) {
   const lines = [
     '# 由 dsh-access-hub install-service 生成；权限 600',
     `HUB_HOST=${host}`,
@@ -220,7 +220,7 @@ export function renderEnv({ host = '0.0.0.0', port = 8787, dataDir, password, se
     `HUB_DATA_DIR=${dataDir}`,
     `HUB_USERNAME=${username}`,
     `HUB_PASSWORD=${password}`,
-    'HUB_REGISTER_CODE=',
+    `HUB_REGISTER_CODE=${registerCode}`,
     `HUB_SECRET=${secret}`,
     'HUB_TUNNEL_PORT=0',
   ]
@@ -272,6 +272,22 @@ function probeWritableAs(user, dir) {
   return false
 }
 
+/** 修改 env 文件里的一个 KEY（不存在则追加）。 */
+export function patchEnvValue(file, key, value) {
+  const text = readFileSync(file, 'utf8')
+  const lines = text.split('\n')
+  let found = false
+  const next = lines.map(line => {
+    if (new RegExp('^\\s*' + key + '\\s*=').test(line)) {
+      found = true
+      return `${key}=${value}`
+    }
+    return line
+  })
+  if (!found) next.push(`${key}=${value}`)
+  writeFileSync(file, next.join('\n'), { mode: 0o644 })
+}
+
 /**
  * 安装并启用 systemd 服务。
  * @param {object} options
@@ -320,7 +336,7 @@ WantedBy=default.target
 export function installUserService(options) {
   const {
     command, port, host = '0.0.0.0', dataDir = USER_DATA_DIR,
-    username = 'admin', tlsCert, tlsKey,
+    username = 'admin', tlsCert, tlsKey, registerCode,
     unitPath = USER_UNIT_PATH, envPath = USER_ENV_PATH,
     noStart = false, force = false, dryRun = false,
   } = options
@@ -346,7 +362,7 @@ export function installUserService(options) {
   const secret = options.secret ?? randomBytes(32).toString('hex')
   const unit = renderUserUnit({ command, envFile: envPath })
   const env = reuseEnv ? null : renderEnv({
-    host, port: effectivePort, dataDir: effectiveDataDir, password, secret, username, tlsCert, tlsKey,
+    host, port: effectivePort, dataDir: effectiveDataDir, password, secret, username, tlsCert, tlsKey, registerCode,
   })
   process.stdout.write(
     `unit: ${unitPath}（用户级）\nenv:  ${envPath}${reuseEnv ? '（已存在，复用）' : ''}\n`
@@ -364,8 +380,17 @@ export function installUserService(options) {
     chmodSync(envPath, 0o644)
   }
   writeFileSync(unitPath, unit, { mode: 0o644 })
+  let envUpdated = false
+  if (reuseEnv && registerCode !== undefined) {
+    patchEnvValue(envPath, 'HUB_REGISTER_CODE', registerCode)
+    envUpdated = true
+  }
   run('systemctl', ['--user', 'daemon-reload'])
   run('systemctl', ['--user', 'enable', ...(noStart ? [] : ['--now']), UNIT_NAME])
+  if (envUpdated && !noStart) {
+    run('systemctl', ['--user', 'restart', UNIT_NAME])
+    process.stdout.write('已更新 HUB_REGISTER_CODE 并重启服务\n')
+  }
   const user = process.env.USER || userInfo().username
   let linger = false
   const show = spawnSync('loginctl', ['show-user', user, '-p', 'Linger', '--value'], { encoding: 'utf8' })
@@ -438,7 +463,7 @@ function parseEnvFile(file) {
 export function installService(options) {
   const {
     command, user, group = user, port, host = '0.0.0.0', dataDir,
-    username = 'admin', tlsCert, tlsKey,
+    username = 'admin', tlsCert, tlsKey, registerCode,
     unitPath = DEFAULT_UNIT_PATH, envPath = DEFAULT_ENV_PATH,
     noStart = false, force = false, dryRun = false,
   } = options
@@ -473,7 +498,7 @@ export function installService(options) {
   })
   const env = reuseEnv
     ? null
-    : renderEnv({ host, port: effectivePort, dataDir: effectiveDataDir, password, secret, username, tlsCert, tlsKey })
+    : renderEnv({ host, port: effectivePort, dataDir: effectiveDataDir, password, secret, username, tlsCert, tlsKey, registerCode })
 
   process.stdout.write(
     `unit: ${unitPath}\nenv:  ${envPath}${reuseEnv ? '（已存在，复用）' : ''}\n`
@@ -508,8 +533,17 @@ export function installService(options) {
   }
   writeFileSync(unitPath, unit, { mode: 0o644 })
 
+  let envUpdated = false
+  if (reuseEnv && registerCode !== undefined) {
+    patchEnvValue(envPath, 'HUB_REGISTER_CODE', registerCode)
+    envUpdated = true
+  }
   run('systemctl', ['daemon-reload'])
   run('systemctl', ['enable', ...(noStart ? [] : ['--now']), UNIT_NAME])
+  if (envUpdated && !noStart) {
+    run('systemctl', ['restart', UNIT_NAME])
+    process.stdout.write('已更新 HUB_REGISTER_CODE 并重启服务\n')
+  }
   const enabled = run('systemctl', ['is-enabled', UNIT_NAME]).trim() === 'enabled'
   const active = noStart ? 'inactive (--no-start)' : run('systemctl', ['is-active', UNIT_NAME]).trim()
   process.stdout.write(`\nenabled: ${enabled}\nactive:  ${active}\n`)

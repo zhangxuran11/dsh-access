@@ -2,7 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { renderUnit } from '../lib/service.js'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { patchEnvValue, renderEnv, renderUnit } from '../lib/service.js'
 
 const base = {
   command: '/usr/local/bin/dsh-access-hub',
@@ -32,4 +36,14 @@ test('不生成 ProtectHome：避免把 home 下的数据目录盖成空 tmpfs',
 test('小于 1024 的端口授予绑定特权端口能力', () => {
   assert.match(renderUnit({ ...base, port: 443 }), /AmbientCapabilities=CAP_NET_BIND_SERVICE/)
   assert.doesNotMatch(renderUnit({ ...base, port: 8787 }), /AmbientCapabilities/)
+})
+
+test('renderEnv 写入注册码；patchEnvValue 可更新已有 env', async t => {
+  assert.match(renderEnv({ dataDir: '/tmp/x', password: 'p', secret: 's', registerCode: 'abc' }), /^HUB_REGISTER_CODE=abc$/m)
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-hub-env-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = join(dir, 'hub.env')
+  await writeFile(file, 'HUB_HTTP_PORT=8080\nHUB_REGISTER_CODE=\n')
+  patchEnvValue(file, 'HUB_REGISTER_CODE', 'xyz')
+  assert.match(await readFile(file, 'utf8'), /^HUB_REGISTER_CODE=xyz$/m)
 })
