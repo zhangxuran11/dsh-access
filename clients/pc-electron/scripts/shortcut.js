@@ -87,7 +87,7 @@ Type=Application
 Name=${APP_NAME}
 Comment=Remote DSH client
 Exec="${electron}" "${appDir}"
-Icon=${iconPng}
+Icon=dsh-access-pc
 Terminal=false
 Categories=Network;RemoteAccess;
 StartupWMClass=dsh-access-pc
@@ -102,8 +102,29 @@ function markTrusted(file) {
   }
 }
 
+function installLinuxIcon() {
+  const home = os.homedir()
+  const sizes = [
+    [256, path.join(appDir, 'assets', 'icon-256.png')],
+    [512, path.join(appDir, 'assets', 'icon-512.png')],
+  ]
+  for (const [size, source] of sizes) {
+    if (!fs.existsSync(source)) continue
+    const target = path.join(home, '.local', 'share', 'icons', 'hicolor', `${size}x${size}`, 'apps', 'dsh-access-pc.png')
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.copyFileSync(source, target)
+    fs.chmodSync(target, 0o644)
+  }
+  try {
+    spawnSync('gtk-update-icon-cache', ['-f', '-t', path.join(home, '.local', 'share', 'icons', 'hicolor')], { stdio: 'ignore' })
+  } catch {
+    // 忽略
+  }
+}
+
 function createLinuxEntry(targetPath) {
   fs.mkdirSync(path.dirname(targetPath), { recursive: true })
+  installLinuxIcon()
   fs.writeFileSync(targetPath, desktopEntry())
   fs.chmodSync(targetPath, 0o755)
   markTrusted(targetPath)
