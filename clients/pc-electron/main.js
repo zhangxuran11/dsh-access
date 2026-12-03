@@ -58,6 +58,7 @@ function loadConfig(dir) {
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
     if (typeof parsed.hub === 'string' && parsed.hub) cfg.hub = parsed.hub
     if (typeof parsed.window === 'string' && parsed.window) cfg.window = parsed.window
+    if (typeof parsed.singleWindow === 'boolean') cfg.singleWindow = parsed.singleWindow
   } catch {
     // 文件不存在或损坏：用默认值，下次启动会写回。
   }
@@ -113,7 +114,7 @@ if (args.version) {
       })
     } else {
       app.on('second-instance', () => {
-        if (mainWindow) {
+        if (mainWindow && !mainWindow.isDestroyed()) {
           if (mainWindow.isMinimized()) mainWindow.restore()
           mainWindow.focus()
         }
@@ -124,7 +125,39 @@ if (args.version) {
         const { cfg, file } = loadConfig(dir)
         if (typeof args.hub === 'string') cfg.hub = args.hub
         if (typeof args.window === 'string') cfg.window = args.window.replace('x', ',')
+        if (args['single-window'] === true) cfg.singleWindow = true
         saveConfig(file, cfg)
+
+        const hubPrefix = cfg.hub.replace(/\/$/, '')
+        const singleWindow = cfg.singleWindow === true
+
+        // 站内链接：默认新窗口（独立于打开者）；--single-window 时在同一窗口加载。
+        app.on('web-contents-created', (_event, contents) => {
+          contents.setWindowOpenHandler(({ url }) => {
+            if (!url.startsWith(hubPrefix)) {
+              void shell.openExternal(url)
+              return { action: 'deny' }
+            }
+            if (singleWindow) {
+              void contents.loadURL(url)
+              return { action: 'deny' }
+            }
+            return {
+              action: 'allow',
+              // 关键：关闭账号/列表窗口时，不连带关掉已打开的 DSH 窗口。
+              outlivesOpener: true,
+              overrideBrowserWindowOptions: {
+                autoHideMenuBar: true,
+                backgroundColor: '#0b1220',
+                webPreferences: {
+                  contextIsolation: true,
+                  nodeIntegration: false,
+                  sandbox: true,
+                },
+              },
+            }
+          })
+        })
 
         const [width, height] = cfg.window.split(',').map(Number)
         mainWindow = new BrowserWindow({
@@ -140,13 +173,6 @@ if (args.version) {
             nodeIntegration: false,
             sandbox: true,
           },
-        })
-
-        // 站内链接留在窗口，外部链接交给系统浏览器。
-        mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-          if (url.startsWith(cfg.hub)) return { action: 'allow' }
-          void shell.openExternal(url)
-          return { action: 'deny' }
         })
 
         // 加载失败时给出可读提示，而不是白屏。
