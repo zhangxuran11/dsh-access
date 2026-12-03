@@ -22,6 +22,7 @@ const DEFAULT_WINDOW = '1440,900'
 // 客户端只渲染一个网页，软件渲染足够，先关掉更稳。
 app.disableHardwareAcceleration()
 if (process.platform === 'win32') app.setAppUserModelId('com.sunshine-star.dsh-access')
+app.setName('dsh-access-pc')
 
 /** 解析 --key value 形式的参数。 */
 function parseArgs(argv) {
@@ -143,6 +144,7 @@ if (args.version) {
           if (!fromStartPage(event)) throw new Error('forbidden')
           return cfg.hub
         })
+        ipcMain.on('app:show-start', () => showStart())
         ipcMain.handle('start:connect', (event, value) => {
           if (!fromStartPage(event)) throw new Error('forbidden')
           const hub = String(value ?? '').trim().replace(/\/$/, '')
@@ -182,6 +184,31 @@ if (args.version) {
               backdropFilter: 'blur(6px)',
             })
             button.addEventListener('click', () => { location.href = '/hosts' })
+            document.body.appendChild(button)
+          })()`, true).catch(() => {})
+        }
+
+        const LOGIN_BACK_ID = '__dsh_connect_back'
+        const installLoginBackButton = contents => {
+          let url
+          try { url = new URL(contents.getURL()) } catch { return }
+          if (url.pathname !== '/login' && url.pathname !== '/login/') return
+          contents.executeJavaScript(`(() => {
+            if (document.getElementById('${LOGIN_BACK_ID}')) return
+            const button = document.createElement('button')
+            button.id = '${LOGIN_BACK_ID}'
+            button.type = 'button'
+            button.title = '返回连接页'
+            button.textContent = String.fromCharCode(8592)
+            Object.assign(button.style, {
+              position: 'fixed', left: '10px', top: '50%', transform: 'translateY(-50%)',
+              width: '38px', height: '38px', borderRadius: '19px',
+              border: '1px solid rgba(124,156,255,.55)', background: 'rgba(20,27,49,.88)',
+              color: '#e8ecf7', fontSize: '18px', lineHeight: '1', cursor: 'pointer',
+              zIndex: '2147483647', boxShadow: '0 6px 20px rgba(0,0,0,.35)',
+              backdropFilter: 'blur(6px)',
+            })
+            button.addEventListener('click', () => { window.start?.back?.() })
             document.body.appendChild(button)
           })()`, true).catch(() => {})
         }
@@ -230,8 +257,8 @@ if (args.version) {
             Menu.buildFromTemplate(items).popup({ window })
           })
 
-          contents.on('did-finish-load', () => installHostBackButton(contents))
-          contents.on('did-navigate-in-page', () => installHostBackButton(contents))
+          contents.on('did-finish-load', () => { installHostBackButton(contents); installLoginBackButton(contents) })
+          contents.on('did-navigate-in-page', () => { installHostBackButton(contents); installLoginBackButton(contents) })
           // 单窗口模式下没有浏览器工具栏，Alt+← 用来回主机列表。
           contents.on('before-input-event', (event, input) => {
             if (input.type !== 'keyDown') return

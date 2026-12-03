@@ -94,10 +94,19 @@ StartupWMClass=dsh-access-pc
 `
 }
 
+function markTrusted(file) {
+  try {
+    spawnSync('gio', ['set', file, 'metadata::trusted', 'true'], { stdio: 'ignore' })
+  } catch {
+    // 没有 gio 或非 GNOME 环境，忽略。
+  }
+}
+
 function createLinuxEntry(targetPath) {
   fs.mkdirSync(path.dirname(targetPath), { recursive: true })
   fs.writeFileSync(targetPath, desktopEntry())
   fs.chmodSync(targetPath, 0o755)
+  markTrusted(targetPath)
   return targetPath
 }
 
@@ -116,11 +125,17 @@ function createShortcuts({ desktop = true, menu = true } = {}) {
     const base = path.join(os.homedir(), '.local', 'share', 'applications')
     const entry = path.join(base, 'dsh-access-pc.desktop')
     created.push(createLinuxEntry(entry))
+    try {
+      spawnSync('update-desktop-database', [base], { stdio: 'ignore' })
+    } catch {
+      // 忽略
+    }
     if (desktop) {
       const desktopPath = path.join(desktopDir(), 'dsh-access-pc.desktop')
       try {
         fs.copyFileSync(entry, desktopPath)
         fs.chmodSync(desktopPath, 0o755)
+        markTrusted(desktopPath)
         created.push(desktopPath)
       } catch {
         // 没有桌面目录就只留应用菜单项。

@@ -1,6 +1,6 @@
 {
   "name": "@sunshine-star/dsh-access-pc",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "DSH Access PC client (Electron shell around the hub console)",
   "main": "main.js",
   "bin": {
