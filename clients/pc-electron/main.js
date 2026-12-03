@@ -133,7 +133,34 @@ if (args.version) {
         const singleWindow = cfg.singleWindow === true
 
         // 站内链接：默认新窗口（独立于打开者）；--single-window 时在同一窗口加载。
+        const HOST_BUTTON_ID = '__dsh_access_back'
+        const installHostBackButton = contents => {
+          let url
+          try { url = new URL(contents.getURL()) } catch { return }
+          if (!url.pathname.startsWith('/h/')) return
+          contents.executeJavaScript(`(() => {
+            if (document.getElementById('${HOST_BUTTON_ID}')) return
+            const button = document.createElement('button')
+            button.id = '${HOST_BUTTON_ID}'
+            button.type = 'button'
+            button.title = '返回主机列表'
+            button.textContent = String.fromCharCode(8592)
+            Object.assign(button.style, {
+              position: 'fixed', right: '10px', top: '50%', transform: 'translateY(-50%)',
+              width: '38px', height: '38px', borderRadius: '19px',
+              border: '1px solid rgba(124,156,255,.55)', background: 'rgba(20,27,49,.88)',
+              color: '#e8ecf7', fontSize: '18px', lineHeight: '1', cursor: 'pointer',
+              zIndex: '2147483647', boxShadow: '0 6px 20px rgba(0,0,0,.35)',
+              backdropFilter: 'blur(6px)',
+            })
+            button.addEventListener('click', () => { location.href = '/hosts' })
+            document.body.appendChild(button)
+          })()`, true).catch(() => {})
+        }
+
         app.on('web-contents-created', (_event, contents) => {
+          contents.on('did-finish-load', () => installHostBackButton(contents))
+          contents.on('did-navigate-in-page', () => installHostBackButton(contents))
           // 单窗口模式下没有浏览器工具栏，Alt+← 用来回主机列表。
           contents.on('before-input-event', (event, input) => {
             if (input.type !== 'keyDown' || !input.alt || input.key !== 'ArrowLeft') return

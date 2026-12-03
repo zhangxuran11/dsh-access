@@ -30,7 +30,8 @@ node_modules/.bin/electron . --check     # 只验 hub 可达，不开窗口
 
 ## 窗口行为
 
-- **默认单窗口**：点“打开”在同一个窗口加载 DSH 页面；`Alt+←` 返回、`Alt+H` 回主机列表
+- **默认单窗口**：点“打开”在同一个窗口加载 DSH 页面；主机页**右侧边缘有悬浮“←”按钮**，点击回主机列表
+  （`Alt+←` 返回、`Alt+H` 也回主机列表）
   （菜单栏默认隐藏，按一下 `Alt` 可显示“导航”菜单）；
 - 需要账号页与多个 DSH 页并存：`npm start -- --multi-window`（或配置 `"singleWindow": false`），
   新窗口独立于打开者，关掉账号页不会连带关掉已打开的 DSH 窗口（`outlivesOpener`）；
