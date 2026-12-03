@@ -9,7 +9,7 @@
 //   - 支持 Windows / Linux / macOS；
 //   - 支持 --hub / --check / --version，并复用 ~/.dsh-access 或
 //     %APPDATA%\dsh-access\config.json 里的配置（与 Go 客户端同一份）。
-const { app, BrowserWindow, Menu, shell, dialog } = require('electron')
+const { app, BrowserWindow, Menu, clipboard, shell, dialog } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
@@ -159,6 +159,47 @@ if (args.version) {
         }
 
         app.on('web-contents-created', (_event, contents) => {
+          // 右键菜单：导航、链接、编辑、检查元素。
+          contents.on('context-menu', (_event, params) => {
+            const window = BrowserWindow.fromWebContents(contents)
+            if (!window || window.isDestroyed()) return
+            const items = [
+              {
+                label: '主机列表',
+                click: () => {
+                  if (mainWindow && !mainWindow.isDestroyed()) void mainWindow.loadURL(cfg.hub)
+                },
+              },
+              {
+                label: '返回',
+                enabled: Boolean(contents.navigationHistory?.canGoBack?.()),
+                click: () => contents.navigationHistory?.goBack?.(),
+              },
+              { label: '刷新', click: () => contents.reload() },
+              { type: 'separator' },
+            ]
+            if (params.linkURL) {
+              items.push({ label: '在浏览器中打开链接', click: () => { void shell.openExternal(params.linkURL) } })
+              items.push({ label: '复制链接地址', click: () => { clipboard.writeText(params.linkURL) } })
+              items.push({ type: 'separator' })
+            }
+            if (params.isEditable) {
+              items.push(
+                { role: 'cut', label: '剪切' },
+                { role: 'copy', label: '复制' },
+                { role: 'paste', label: '粘贴' },
+                { role: 'selectAll', label: '全选' },
+              )
+            } else if (params.selectionText) {
+              items.push({ role: 'copy', label: '复制' })
+            } else {
+              items.push({ label: '复制页面地址', click: () => { clipboard.writeText(contents.getURL()) } })
+            }
+            items.push({ type: 'separator' })
+            items.push({ label: '检查元素', click: () => contents.inspectElement(params.x, params.y) })
+            Menu.buildFromTemplate(items).popup({ window })
+          })
+
           contents.on('did-finish-load', () => installHostBackButton(contents))
           contents.on('did-navigate-in-page', () => installHostBackButton(contents))
           // 单窗口模式下没有浏览器工具栏，Alt+← 用来回主机列表。
