@@ -8,6 +8,11 @@
 const { spawn } = require('node:child_process')
 const path = require('node:path')
 
+if (process.argv.includes('--create-shortcut')) {
+  const { main } = require('../scripts/shortcut.js')
+  process.exit(main(process.argv.slice(2)))
+}
+
 const electronPath = require('electron')
 const appDir = path.join(__dirname, '..')
 const env = { ...process.env }

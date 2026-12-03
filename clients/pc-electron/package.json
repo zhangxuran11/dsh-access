@@ -1,6 +1,6 @@
 {
   "name": "@sunshine-star/dsh-access-pc",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "DSH Access PC client (Electron shell around the hub console)",
   "main": "main.js",
   "bin": {
@@ -11,12 +11,16 @@
     "bin",
     "scripts/start.js",
     "scripts/doctor.js",
+    "scripts/shortcut.js",
+    "scripts/postinstall.js",
+    "assets",
     "README.md"
   ],
   "scripts": {
     "start": "node scripts/start.js",
     "check": "node scripts/start.js --check",
-    "doctor": "node scripts/doctor.js"
+    "doctor": "node scripts/doctor.js",
+    "postinstall": "node scripts/postinstall.js"
   },
   "dependencies": {
     "electron": "^33.2.0"

@@ -38,6 +38,19 @@ dsh-access-pc --hub http://10.168.1.185:8080
 npx -y @sunshine-star/dsh-access-pc --hub http://10.168.1.185:8080
 ```
 
+安装时可顺便创建桌面图标（Windows 桌面 + 开始菜单；Linux 应用菜单 + 桌面）：
+
+```bash
+DSH_ACCESS_PC_SHORTCUT=1 npm i -g @sunshine-star/dsh-access-pc
+```
+
+装完也可以手动创建：
+
+```bash
+dsh-access-pc --create-shortcut           # 桌面 + 开始菜单
+dsh-access-pc --create-shortcut --desktop # 只建桌面
+```
+
 包内含 Electron（约 100MB）；国内可设
 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 加速下载。
 
