@@ -117,20 +117,20 @@ function loginPage(error, username = '') {
 </main>`)
 }
 
-function registerPage(error, username = '') {
+function registerPage(error, username = '', needInvite = true) {
   return page('注册', `
 <main class="narrow">
   <p class="eyebrow">DSH Access</p>
   <h1>注册账户</h1>
-  <p class="sub">注册需要邀请码。账户只属于你：你的主机和连接 token 对其他账户不可见。</p>
+  <p class="sub">${needInvite ? '注册需要邀请码。' : '开放注册，无需邀请码。'}账户只属于你：你的主机和连接 token 对其他账户不可见。</p>
   ${error ? `<p class="alert" role="alert">${escapeHtml(error)}</p>` : ''}
   <form method="post" action="/register">
     <label for="username">用户名</label>
     <input id="username" name="username" type="text" autocomplete="username" minlength="2" maxlength="32" value="${escapeHtml(username)}" required autofocus>
     <label for="password">密码（至少 ${PASSWORD_MIN_LENGTH} 位）</label>
     <input id="password" name="password" type="password" autocomplete="new-password" minlength="${PASSWORD_MIN_LENGTH}" required>
-    <label for="invite">邀请码</label>
-    <input id="invite" name="invite" type="password" autocomplete="off" required>
+    ${needInvite ? '<label for="invite">邀请码</label>' : ''}
+    ${needInvite ? '<input id="invite" name="invite" type="password" autocomplete="off" required>' : ''}
     <button type="submit">注册并登录</button>
   </form>
   <p class="auth-links">已有账户？<a href="/login">去登录</a></p>
@@ -543,6 +543,7 @@ export function createHttpServer({
   dataDir = null,
   username = DEFAULT_USERNAME,
   registerCode = undefined,
+  openRegistration = false,
 } = {}) {
   if (!tunnel) throw new Error('createHttpServer 需要 tunnel')
   if (tls && (!tls.cert || !tls.key)) {
@@ -563,6 +564,7 @@ export function createHttpServer({
   const expectedRegisterCode = registerCode === undefined
     ? String(password)
     : String(registerCode)
+  const registrationOpen = openRegistration || Boolean(expectedRegisterCode)
   const handleAgentUpgrade = createAgentWsHandler({
     tunnel,
     authenticate: token => store.authenticateToken(token),
@@ -642,8 +644,8 @@ export function createHttpServer({
   async function handleRegister(req, res) {
     if (req.method === 'GET') {
       if (currentAccount(req)) return redirect(res, '/account')
-      const open = Boolean(expectedRegisterCode)
-      return sendHtml(res, 200, registerPage(open ? '' : '注册未开放：管理员没有配置邀请码。'))
+      const open = registrationOpen
+      return sendHtml(res, 200, registerPage(open ? '' : '注册未开放：管理员没有配置邀请码。', '', !openRegistration))
     }
     if (req.method !== 'POST') {
       return sendText(res, 405, '405 Method Not Allowed', { allow: 'GET, POST' })
@@ -662,7 +664,7 @@ export function createHttpServer({
     const passwordInput = form.get('password') ?? ''
     const inviteInput = form.get('invite') ?? ''
 
-    if (!expectedRegisterCode || !safeStringEqual(inviteInput, expectedRegisterCode)) {
+    if (!openRegistration && (!expectedRegisterCode || !safeStringEqual(inviteInput, expectedRegisterCode))) {
       return sendHtml(res, 400, registerPage('邀请码不正确，无法注册。', usernameInput))
     }
     if (!USERNAME_PATTERN.test(usernameInput)) {
@@ -1038,6 +1040,7 @@ export function createHub({
   agentToken = DEFAULT_AGENT_TOKEN,
   username = DEFAULT_USERNAME,
   registerCode = undefined,
+  openRegistration = false,
   dataDir = null,
   secret = randomBytes(32),
   log = console.log,
@@ -1050,6 +1053,7 @@ export function createHub({
     bootstrapPassword: password,
     bootstrapAgentToken: agentToken,
     registerCode,
+    openRegistration,
     log,
   })
   const ready = accounts.init()
@@ -1070,6 +1074,7 @@ export function createHub({
     accounts,
     username,
     registerCode,
+    openRegistration,
   })
   const protocol = tls?.cert && tls?.key ? 'https' : 'http'
   let started = false

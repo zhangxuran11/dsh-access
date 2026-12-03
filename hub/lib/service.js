@@ -212,7 +212,7 @@ WantedBy=multi-user.target
  * @param {object} options
  * @returns {string}
  */
-export function renderEnv({ host = '0.0.0.0', port = 8787, dataDir, password, secret, username = 'admin', tlsCert, tlsKey, registerCode = '' }) {
+export function renderEnv({ host = '0.0.0.0', port = 8787, dataDir, password, secret, username = 'admin', tlsCert, tlsKey, registerCode = '', openRegistration = false }) {
   const lines = [
     '# 由 dsh-access-hub install-service 生成；权限 600',
     `HUB_HOST=${host}`,
@@ -220,7 +220,8 @@ export function renderEnv({ host = '0.0.0.0', port = 8787, dataDir, password, se
     `HUB_DATA_DIR=${dataDir}`,
     `HUB_USERNAME=${username}`,
     `HUB_PASSWORD=${password}`,
-    `HUB_REGISTER_CODE=${registerCode}`,
+    `HUB_REGISTER_CODE=${openRegistration ? '' : registerCode}`,
+    `HUB_OPEN_REGISTRATION=${openRegistration ? '1' : '0'}`,
     `HUB_SECRET=${secret}`,
     'HUB_TUNNEL_PORT=0',
   ]
@@ -336,7 +337,7 @@ WantedBy=default.target
 export function installUserService(options) {
   const {
     command, port, host = '0.0.0.0', dataDir = USER_DATA_DIR,
-    username = 'admin', tlsCert, tlsKey, registerCode,
+    username = 'admin', tlsCert, tlsKey, registerCode, openRegistration = false,
     unitPath = USER_UNIT_PATH, envPath = USER_ENV_PATH,
     noStart = false, force = false, dryRun = false,
   } = options
@@ -362,7 +363,7 @@ export function installUserService(options) {
   const secret = options.secret ?? randomBytes(32).toString('hex')
   const unit = renderUserUnit({ command, envFile: envPath })
   const env = reuseEnv ? null : renderEnv({
-    host, port: effectivePort, dataDir: effectiveDataDir, password, secret, username, tlsCert, tlsKey, registerCode,
+    host, port: effectivePort, dataDir: effectiveDataDir, password, secret, username, tlsCert, tlsKey, registerCode, openRegistration,
   })
   process.stdout.write(
     `unit: ${unitPath}（用户级）\nenv:  ${envPath}${reuseEnv ? '（已存在，复用）' : ''}\n`
@@ -381,8 +382,14 @@ export function installUserService(options) {
   }
   writeFileSync(unitPath, unit, { mode: 0o644 })
   let envUpdated = false
-  if (reuseEnv && registerCode !== undefined) {
-    patchEnvValue(envPath, 'HUB_REGISTER_CODE', registerCode)
+  if (reuseEnv && (registerCode !== undefined || openRegistration === true)) {
+    if (openRegistration === true) {
+      patchEnvValue(envPath, 'HUB_REGISTER_CODE', '')
+      patchEnvValue(envPath, 'HUB_OPEN_REGISTRATION', '1')
+    } else {
+      patchEnvValue(envPath, 'HUB_REGISTER_CODE', registerCode)
+      patchEnvValue(envPath, 'HUB_OPEN_REGISTRATION', '0')
+    }
     envUpdated = true
   }
   run('systemctl', ['--user', 'daemon-reload'])
@@ -463,7 +470,7 @@ function parseEnvFile(file) {
 export function installService(options) {
   const {
     command, user, group = user, port, host = '0.0.0.0', dataDir,
-    username = 'admin', tlsCert, tlsKey, registerCode,
+    username = 'admin', tlsCert, tlsKey, registerCode, openRegistration = false,
     unitPath = DEFAULT_UNIT_PATH, envPath = DEFAULT_ENV_PATH,
     noStart = false, force = false, dryRun = false,
   } = options
@@ -498,7 +505,7 @@ export function installService(options) {
   })
   const env = reuseEnv
     ? null
-    : renderEnv({ host, port: effectivePort, dataDir: effectiveDataDir, password, secret, username, tlsCert, tlsKey, registerCode })
+    : renderEnv({ host, port: effectivePort, dataDir: effectiveDataDir, password, secret, username, tlsCert, tlsKey, registerCode, openRegistration })
 
   process.stdout.write(
     `unit: ${unitPath}\nenv:  ${envPath}${reuseEnv ? '（已存在，复用）' : ''}\n`
@@ -534,8 +541,14 @@ export function installService(options) {
   writeFileSync(unitPath, unit, { mode: 0o644 })
 
   let envUpdated = false
-  if (reuseEnv && registerCode !== undefined) {
-    patchEnvValue(envPath, 'HUB_REGISTER_CODE', registerCode)
+  if (reuseEnv && (registerCode !== undefined || openRegistration === true)) {
+    if (openRegistration === true) {
+      patchEnvValue(envPath, 'HUB_REGISTER_CODE', '')
+      patchEnvValue(envPath, 'HUB_OPEN_REGISTRATION', '1')
+    } else {
+      patchEnvValue(envPath, 'HUB_REGISTER_CODE', registerCode)
+      patchEnvValue(envPath, 'HUB_OPEN_REGISTRATION', '0')
+    }
     envUpdated = true
   }
   run('systemctl', ['daemon-reload'])

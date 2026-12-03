@@ -134,6 +134,7 @@ const USAGE = `dsh-access-hub ${VERSION} —— DSH Access 公网 hub
   --username <name>        HUB_USERNAME，引导账户，默认 admin
   --password <pass>        HUB_PASSWORD，仅首次启动建号时使用
   --register-code <code>   HUB_REGISTER_CODE，网页注册邀请码；默认关闭，给了才开启
+  --open-register          开放网页注册，无需邀请码（HUB_OPEN_REGISTRATION=1）
   --secret <hex>           HUB_SECRET，会话 cookie 签名；不固定则重启掉登录
   --tunnel-port <port>     HUB_TUNNEL_PORT，0 关闭兼容用的裸 TCP 隧道
   -v, --version            打印版本
@@ -159,6 +160,7 @@ HTTP 与 HTTPS:
   非 root 时自动 sudo 提权；无 TTY 或无 sudo 时打印一条可复制的命令。
   想免 root 用 --user-level（~/.config/systemd/user，端口需 >=1024）。
     --register-code <code> 开启网页注册（写入 hub.env 的 HUB_REGISTER_CODE；空=关闭）
+    --open-register        开放网页注册，无需邀请码（写入 HUB_OPEN_REGISTRATION=1）
     --user-level           用户级（~/.config/systemd/user，无需 sudo）
     --system               系统级（/etc/systemd/system，需要 root）
     --no-elevate           不提权，只打印 sudo 命令
@@ -204,6 +206,7 @@ export function parseCli(argv) {
     const inline = eq === -1 ? undefined : arg.slice(eq + 1)
     if (flag === '-h' || flag === '--help') { help = true; continue }
     if (flag === '-v' || flag === '--version') { version = true; continue }
+    if (flag === '--open-register') { env.HUB_OPEN_REGISTRATION = '1'; continue }
     if (flag === '--http' || flag === '--https') {
       if (mode !== undefined && mode !== flag.slice(2)) throw new Error('--http 与 --https 不能同时使用')
       mode = flag.slice(2)
@@ -302,6 +305,7 @@ export function readConfig(env = process.env) {
     agentToken: env.HUB_AGENT_TOKEN ?? DEFAULT_AGENT_TOKEN,
     username: env.HUB_USERNAME || DEFAULT_USERNAME,
     registerCode: env.HUB_REGISTER_CODE ?? '',
+    openRegistration: env.HUB_OPEN_REGISTRATION === '1',
     dataDir: env.HUB_DATA_DIR || DEFAULT_DATA_DIR,
     secret: secretConfigured ? Buffer.from(env.HUB_SECRET, 'utf8') : randomBytes(32),
     secretConfigured,
@@ -367,6 +371,7 @@ export function parseServiceArgs(argv) {  const opts = {}
       case '--no-start': opts.noStart = true; break
       case '--user-level': opts.userLevel = true; break
       case '--register-code': opts.registerCode = value(); break
+      case '--open-register': opts.openRegister = true; break
       case '--system': opts.system = true; break
       case '--force': opts.force = true; break
       case '--no-elevate': opts.noElevate = true; break
@@ -467,6 +472,7 @@ function runServiceCommand(command, argv) {
       password: opts.password,
       secret: opts.secret,
       registerCode: opts.registerCode,
+      openRegistration: opts.openRegister === true,
       tlsCert,
       tlsKey,
       unitPath,
@@ -503,6 +509,7 @@ function runServiceCommand(command, argv) {
     password: opts.password,
     secret: opts.secret,
     registerCode: opts.registerCode,
+    openRegistration: opts.openRegister === true,
     tlsCert,
     tlsKey,
     unitPath,
@@ -528,6 +535,7 @@ export async function main(env = process.env) {
     agentToken: config.agentToken,
     username: config.username,
     registerCode: config.registerCode,
+    openRegistration: config.openRegistration,
     dataDir: config.dataDir,
     secret: config.secret,
     tls: config.tls,
@@ -553,9 +561,11 @@ export async function main(env = process.env) {
     console.warn('[hub] 警告：明文 HTTP 绑定在所有网卡，登录与 token 会明文传输；')
     console.warn('[hub]       仅本机/反代可加 --host 127.0.0.1，公网请启用 TLS')
   }
-  const registration = config.registerCode
-    ? '已配置（值不打印）'
-    : '关闭（加 --register-code 开启）'
+  const registration = config.openRegistration
+    ? '开放（无需邀请码）'
+    : config.registerCode
+      ? '已配置（值不打印）'
+      : '关闭（加 --open-register 或 --register-code 开启）'
   console.log(`[hub] 账户  数据目录 ${config.dataDir}（accounts.json；注册${registration}）`)
   if (ports.tunnelPort !== null) {
     console.log(`[hub] 隧道  监听 tcp://${localHost}:${ports.tunnelPort}（兼容本地测试，生产可不监听）`)
