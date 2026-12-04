@@ -50,6 +50,20 @@ dsh-access-pc --create-shortcut --desktop # 只建桌面
 包内含 Electron（约 100MB）；国内可设
 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` 加速下载。
 
+### pnpm 安装
+
+pnpm 10 默认拦截依赖的安装脚本，Electron 的下载脚本不跑就会报
+`Electron failed to install correctly`。装完执行一次：
+
+```bash
+pnpm approve-builds      # 勾选 electron
+# 或者
+pnpm rebuild electron
+```
+
+新版 `dsh-access-pc` 启动时如果发现 Electron 不完整，会自动执行一次
+`node_modules/electron/install.js` 补装；仍然失败才提示上面两条命令。
+
 ## 连接 Hub
 
 - 启动先显示**“连接 Hub”整页**（不是弹窗），输入框从配置文件加载当前值，首次默认 `http://127.0.0.1:8080`；
