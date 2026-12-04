@@ -6,7 +6,7 @@ import { Session } from './Session';
 
 const LOG_DOMAIN: number = 0x0A13;
 const LOG_TAG: string = 'NativeViewCache';
-const MAX_SLOTS: number = 3;
+const MAX_SLOTS: number = 1;
 const LOAD_TIMEOUT_MS: number = 20000;
 
 function logInfo(message: string): void {
@@ -196,8 +196,19 @@ function nativeWebBuilder(slot: NativeSlot) {
     .onControllerAttached(() => {
       slot.start();
     })
+    .onPageBegin((event: OnPageBeginEvent) => {
+      logInfo('page begin ' + event.url);
+    })
     .onPageEnd((event: OnPageEndEvent) => {
       slot.onPageEnd(event.url);
+    })
+    .onConsole((event: OnConsoleEvent): boolean => {
+      try {
+        hilog.info(LOG_DOMAIN, 'NativeViewWeb', '%{public}s', event.message.getMessage());
+      } catch (error) {
+        logError('console log failed');
+      }
+      return false;
     })
     .onErrorReceive((event: OnErrorReceiveEvent) => {
       slot.onError(event.request, event.error);
@@ -239,7 +250,10 @@ export class NativeViewCache {
     } else {
       slot.lastAccess = Date.now();
       logInfo('reuse slot ' + key);
+      return slot;
     }
+    // 只保留一个活动 Web：旧视图的 WebSocket 先销毁，避免多个 DSH 客户端互相顶掉。
+    NativeViewCache.disposeOthers(key);
     NativeViewCache.evictIfNeeded();
     return slot;
   }
@@ -253,6 +267,23 @@ export class NativeViewCache {
 
   static size(): number {
     return NativeViewCache.slots.size;
+  }
+
+  private static disposeOthers(keepKey: string): void {
+    const keys: string[] = [];
+    NativeViewCache.slots.forEach((slot: NativeSlot, key: string) => {
+      if (key !== keepKey) {
+        keys.push(key);
+      }
+    });
+    for (let i = 0; i < keys.length; i++) {
+      const slot: NativeSlot | undefined = NativeViewCache.slots.get(keys[i]);
+      if (slot) {
+        slot.dispose();
+        NativeViewCache.slots.delete(keys[i]);
+        logInfo('disposed slot ' + keys[i]);
+      }
+    }
   }
 
   private static evictIfNeeded(): void {
