@@ -42,6 +42,16 @@ struct NativeView {
     this.sync();
   }
 
+  onPageShow(): void {
+    if (this.slot) {
+      setTimeout(() => {
+        if (this.slot) {
+          this.slot.reconnect();
+        }
+      }, 250);
+    }
+  }
+
   aboutToDisappear(): void {
     if (this.slot) {
       this.slot.listener = null;

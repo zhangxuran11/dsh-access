@@ -114,6 +114,50 @@ export class NativeSlot {
     }
   }
 
+  /** 复用缓存页面时，主动触发页面自身的在线事件/重连按钮；仍异常则兜底刷新。 */
+  reconnect(): void {
+    if (!this.builder) {
+      return;
+    }
+    const js: string = `(() => {
+      try {
+        window.dispatchEvent(new Event('online'));
+        const wanted = ['连接异常，刷新重试', '连接异常，点击立即重连', '连接中断，正在重试，点击立即重连'];
+        const nodes = Array.from(document.querySelectorAll('button, [role="button"]'));
+        for (const node of nodes) {
+          const text = (node.textContent || '').replace(/\\s/g, '');
+          for (const word of wanted) {
+            if (text.includes(word.replace(/\\s/g, ''))) {
+              node.click();
+              return 'clicked';
+            }
+          }
+        }
+      } catch (error) {
+        return 'error';
+      }
+      setTimeout(() => {
+        try {
+          if (document.body && (document.body.innerText || '').indexOf('连接异常') >= 0) {
+            location.reload();
+          }
+        } catch (error) {
+        }
+      }, 2500);
+      return 'none';
+    })()`;
+    try {
+      this.controller.runJavaScript(js).then((result: string) => {
+        logInfo('reconnect attempt: ' + result);
+      }).catch((error: BusinessError) => {
+        logError('reconnect failed: ' + error.message);
+      });
+    } catch (error) {
+      const businessError: BusinessError = error as BusinessError;
+      logError('reconnect exception: ' + businessError.message);
+    }
+  }
+
   retry(): void {
     this.started = false;
     this.loading = true;
