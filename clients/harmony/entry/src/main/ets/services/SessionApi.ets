@@ -64,6 +64,7 @@ class SessionAddress {
 class PageRequest {
   address: SessionAddress = new SessionAddress();
   maxMessages: number = EVENTS_MAX_MESSAGES;
+  beforeSeq?: number;
 }
 
 class PageArgs {
@@ -520,10 +521,13 @@ export class SessionApi {
   }
 
   /** POST /h/<hostId>/api/session/events：拉最近 maxMessages 条消息（含附带事件）。 */
-  static async loadEvents(hostId: string, sessionId: string, maxMessages: number): Promise<SessionEventsPage> {
+  static async loadEvents(hostId: string, sessionId: string, maxMessages: number, beforeSeq: number = 0): Promise<SessionEventsPage> {
     const args: PageArgs = new PageArgs();
     args.request.address.sessionId = sessionId;
     args.request.maxMessages = maxMessages;
+    if (beforeSeq > 0) {
+      args.request.beforeSeq = beforeSeq;
+    }
 
     const value: Object = await postRpc(hostId, 'session/events', args);
     const payload: EventsValue = value as EventsValue;

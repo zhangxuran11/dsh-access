@@ -31,6 +31,14 @@ function isToolRole(role: string): boolean {
   return role === 'tool' || role === 'tool-result';
 }
 
+/** 列表里的一项：普通消息，或一组可折叠的 AI 过程。 */
+class ChatEntry {
+  kind: string = 'message';
+  key: string = '';
+  message: ChatMessage = new ChatMessage();
+  tools: ChatMessage[] = [];
+}
+
 /**
  * 会话内容页：POST /h/<hostId>/api/session/events 拉历史，POST session/prompt 发消息。
  *
@@ -74,6 +82,12 @@ struct Chat {
   private pending: ChatMessage[] = [];
   private pendingCounter: number = 0;
   private scroller: Scroller = new Scroller();
+  @State entries: ChatEntry[] = [];
+  @State hasMore: boolean = false;
+  @State loadingOlder: boolean = false;
+  @State expandedProcess: Set<string> = new Set();
+  private firstVisibleIndex: number = 0;
+  private initialized: boolean = false;
 
   aboutToAppear(): void {
     const raw: Object = router.getParams();
@@ -243,8 +257,10 @@ struct Chat {
         !(item.role === 'user' && item.text === message.text));
       this.messages = this.messages.filter((item: ChatMessage) =>
         !(item.pending && item.role === 'user' && item.text === message.text));
+    this.rebuildEntries();
     }
     this.messages = this.messages.concat([message]);
+    this.rebuildEntries();
     this.loading = false;
     this.errorText = '';
     this.scrollToBottom();
@@ -290,6 +306,7 @@ struct Chat {
       next.push(draft);
     }
     this.messages = next;
+    this.rebuildEntries();
     this.scrollToBottom();
   }
 
@@ -302,6 +319,7 @@ struct Chat {
     this.draftAttempt = '';
     this.draftText = '';
     this.messages = this.messages.filter((item: ChatMessage) => item.key !== key);
+    this.rebuildEntries();
   }
 
   private refresh(): void {
@@ -450,6 +468,8 @@ struct Chat {
     const grew: boolean = merged.length > this.messages.length;
     this.lastSignature = signature;
     this.messages = merged;
+    this.hasMore = page.hasMore;
+    this.rebuildEntries();
     // HTTP 页的 seq 集合也登记下来，WS 增量到达时据此去重。
     this.streamSeqs = new Set<number>();
     for (let i = 0; i < merged.length; i++) {
@@ -463,6 +483,104 @@ struct Chat {
     if (first || grew) {
       this.scrollToBottom();
     }
+    setTimeout(() => {
+      this.initialized = true;
+    }, 800);
+  }
+
+  private rebuildEntries(): void {
+    const list: ChatEntry[] = [];
+    for (let i = 0; i < this.messages.length; i++) {
+      const message: ChatMessage = this.messages[i];
+      if (isToolRole(message.role)) {
+        let last: ChatEntry | null = list.length > 0 ? list[list.length - 1] : null;
+        if (last !== null && last.kind === 'process') {
+          last.tools.push(message);
+        } else {
+          const entry: ChatEntry = new ChatEntry();
+          entry.kind = 'process';
+          entry.key = 'process-' + message.key;
+          entry.tools.push(message);
+          list.push(entry);
+        }
+      } else {
+        const entry: ChatEntry = new ChatEntry();
+        entry.kind = 'message';
+        entry.key = message.key;
+        entry.message = message;
+        list.push(entry);
+      }
+    }
+    this.entries = list;
+  }
+
+  private toggleProcess(key: string): void {
+    const next: Set<string> = new Set();
+    this.expandedProcess.forEach((item: string) => {
+      if (item !== key) {
+        next.add(item);
+      }
+    });
+    if (!this.expandedProcess.has(key)) {
+      next.add(key);
+    }
+    this.expandedProcess = next;
+  }
+
+  /** 上滑到顶：按 beforeSeq 拉更早的历史，拼到列表前面。 */
+  private loadOlder(): void {
+    if (!this.hasMore || this.loadingOlder || this.messages.length === 0) {
+      return;
+    }
+    let oldest: number = 0;
+    for (let i = 0; i < this.messages.length; i++) {
+      if (this.messages[i].seq > 0) {
+        oldest = this.messages[i].seq;
+        break;
+      }
+    }
+    if (oldest <= 0) {
+      this.hasMore = false;
+      return;
+    }
+    this.loadingOlder = true;
+    const beforeCount: number = this.messages.length;
+    SessionApi.loadEvents(this.hostId, this.sessionId, EVENTS_MAX_MESSAGES, oldest)
+      .then((page: SessionEventsPage) => {
+        const merged: ChatMessage[] = [];
+        const seen: Set<string> = new Set();
+        for (let i = 0; i < page.messages.length; i++) {
+          const item: ChatMessage = page.messages[i];
+          if (!seen.has(item.key)) {
+            seen.add(item.key);
+            merged.push(item);
+          }
+        }
+        for (let i = 0; i < this.messages.length; i++) {
+          const item: ChatMessage = this.messages[i];
+          if (!seen.has(item.key)) {
+            seen.add(item.key);
+            merged.push(item);
+          }
+        }
+        const added: number = merged.length - beforeCount;
+        this.messages = merged;
+        this.hasMore = page.hasMore;
+        this.rebuildEntries();
+        this.headerSubtitle = (this.hostName.length > 0 ? this.hostName : this.hostId)
+          + (this.hasMore ? ' · 上滑加载更早' : ' · 已加载全部');
+        if (added > 0) {
+          setTimeout(() => {
+            this.scroller.scrollToIndex(this.firstVisibleIndex + added, false, ScrollAlign.START);
+          }, 30);
+        }
+      })
+      .catch((error: HubApiError) => {
+        this.errorText = error.message;
+      })
+      .finally(() => {
+        this.loadingOlder = false;
+      });
   }
 
   private scrollToBottom(): void {
@@ -755,55 +873,122 @@ struct Chat {
         .justifyContent(FlexAlign.Center)
       } else {
         List({ space: 8, scroller: this.scroller }) {
-          ForEach(this.messages, (message: ChatMessage) => {
+          if (this.hasMore) {
             ListItem() {
               Row() {
-                Column() {
-                  Row() {
-                    Text(roleLabel(message.role))
-                      .fontSize(11)
-                      .fontColor(message.role === 'user' ? '#C9D6FF' : '#7C9CFF')
-                    Text(formatTime(message.time))
-                      .fontSize(11)
-                      .fontColor(message.role === 'user' ? '#C9D6FF' : '#5B6B93')
-                      .margin({ left: 8 })
-                    if (message.pending) {
-                      Text('发送中…')
-                        .fontSize(11)
-                        .fontColor('#C9D6FF')
-                        .margin({ left: 8 })
-                    }
-                  }
-                  .width('100%')
-                  .justifyContent(FlexAlign.Start)
-
-                  Text(isToolRole(message.role) && message.toolName.length > 0
-                    ? message.toolName + ' · ' + message.text
-                    : message.text)
-                    .fontSize(isToolRole(message.role) ? 12 : 15)
-                    .fontColor(this.textColor(message))
-                    .lineHeight(isToolRole(message.role) ? 17 : 22)
-                    .textAlign(TextAlign.Start)
-                    .width('100%')
-                    .margin({ top: 4 })
-                    .copyOption(CopyOptions.LocalDevice)
+                if (this.loadingOlder) {
+                  LoadingProgress()
+                    .width(16)
+                    .height(16)
+                    .color('#7C9CFF')
                 }
-                .alignItems(HorizontalAlign.Start)
-                .padding(12)
-                .borderRadius(12)
-                .backgroundColor(this.bubbleColor(message))
-                .constraintSize({ maxWidth: '88%' })
+                Text(this.loadingOlder ? '加载更早消息…' : '上滑加载更早消息')
+                  .fontSize(12)
+                  .fontColor('#5B6B93')
+                  .margin({ left: 6 })
               }
               .width('100%')
-              .justifyContent(message.role === 'user' ? FlexAlign.End : FlexAlign.Start)
+              .justifyContent(FlexAlign.Center)
+              .padding({ top: 8, bottom: 8 })
             }
             .width('100%')
-          }, (message: ChatMessage) => message.key)
+          }
+
+          ForEach(this.entries, (entry: ChatEntry) => {
+            if (entry.kind === 'process') {
+              ListItem() {
+                Column() {
+                  Row() {
+                    Text(this.expandedProcess.has(entry.key) ? '▾' : '▸')
+                      .fontSize(12)
+                      .fontColor('#7C9CFF')
+                    Text('AI 过程 · ' + entry.tools.length.toString() + ' 步')
+                      .fontSize(12)
+                      .fontColor('#7C9CFF')
+                      .margin({ left: 6 })
+                      .layoutWeight(1)
+                    Text(this.expandedProcess.has(entry.key) ? '收起' : '展开')
+                      .fontSize(11)
+                      .fontColor('#5B6B93')
+                  }
+                  .width('100%')
+                  .onClick(() => {
+                    this.toggleProcess(entry.key);
+                  })
+
+                  if (this.expandedProcess.has(entry.key)) {
+                    ForEach(entry.tools, (tool: ChatMessage) => {
+                      Text((tool.toolName.length > 0 ? tool.toolName + ' · ' : '') + tool.text)
+                        .fontSize(12)
+                        .fontColor('#94A0BD')
+                        .lineHeight(17)
+                        .width('100%')
+                        .margin({ top: 6 })
+                    }, (tool: ChatMessage) => tool.key)
+                  }
+                }
+                .width('100%')
+                .padding(12)
+                .borderRadius(12)
+                .backgroundColor('#10182B')
+              }
+              .width('100%')
+            } else {
+              ListItem() {
+                Row() {
+                  Column() {
+                    Row() {
+                      Text(roleLabel(entry.message.role))
+                        .fontSize(11)
+                        .fontColor(entry.message.role === 'user' ? '#C9D6FF' : '#7C9CFF')
+                      Text(formatTime(entry.message.time))
+                        .fontSize(11)
+                        .fontColor(entry.message.role === 'user' ? '#C9D6FF' : '#5B6B93')
+                        .margin({ left: 8 })
+                      if (entry.message.pending) {
+                        Text('发送中…')
+                          .fontSize(11)
+                          .fontColor('#C9D6FF')
+                          .margin({ left: 8 })
+                      }
+                    }
+                    .width('100%')
+                    .justifyContent(FlexAlign.Start)
+
+                    Text(entry.message.text)
+                      .fontSize(15)
+                      .fontColor(this.textColor(entry.message))
+                      .lineHeight(22)
+                      .textAlign(TextAlign.Start)
+                      .width('100%')
+                      .margin({ top: 4 })
+                      .copyOption(CopyOptions.LocalDevice)
+                  }
+                  .alignItems(HorizontalAlign.Start)
+                  .padding(12)
+                  .borderRadius(12)
+                  .backgroundColor(this.bubbleColor(entry.message))
+                  .constraintSize({ maxWidth: '88%' })
+                }
+                .width('100%')
+                .justifyContent(entry.message.role === 'user' ? FlexAlign.End : FlexAlign.Start)
+              }
+              .width('100%')
+            }
+          }, (entry: ChatEntry) => entry.key)
         }
         .width('100%')
         .layoutWeight(1)
         .margin({ top: 12 })
         .edgeEffect(EdgeEffect.Spring)
+        .onScrollIndex((start: number) => {
+          this.firstVisibleIndex = start;
+        })
+        .onReachStart(() => {
+          if (this.initialized) {
+            this.loadOlder();
+          }
+        })
       }
 
       if (this.errorText.length > 0 && this.messages.length > 0) {
