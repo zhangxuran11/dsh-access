@@ -186,6 +186,8 @@ class SessionListItem {
   agentAvailable: boolean = false;
   projections: Projections | null = null;
   origin: string = '';
+  cwd: string = '';
+  parentSessionId: string = '';
 }
 
 class WorkspaceListItem {
@@ -430,38 +432,10 @@ export function eventToChatMessage(event: Object | null): ChatMessage | null {
 
 export class SessionApi {
   /** POST /h/<hostId>/api/session/list */
-  /** 按工作区分组；过滤子代理、空白、已归档会话。 */
+  /** 按工作区（session.cwd）分组；过滤子代理、空白会话。 */
   static async listSessionGroups(hostId: string): Promise<SessionGroup[]> {
-    const wsValue: Object = await postRpc(hostId, 'workspace/list', new ListArgs());
     const slValue: Object = await postRpc(hostId, 'session/list', new ListArgs());
-    const ws: WorkspaceListValue = wsValue as WorkspaceListValue;
     const sl: SessionListValue = slValue as SessionListValue;
-
-    const owner: Map<string, string> = new Map();
-    const titles: Map<string, string> = new Map();
-    const wsItems: WorkspaceListItem[] | null = ws ? ws.items : null;
-    if (wsItems !== null && wsItems !== undefined) {
-      for (let i = 0; i < wsItems.length; i++) {
-        const w: WorkspaceListItem = wsItems[i];
-        const title: string = w.title.length > 0 ? w.title : baseName(w.path);
-        titles.set(w.workspaceId, title);
-        const ids: string[] | null = w.sessionIds;
-        if (ids !== null && ids !== undefined) {
-          for (let j = 0; j < ids.length; j++) {
-            owner.set(ids[j], w.workspaceId);
-          }
-        }
-      }
-    }
-
-    const archived: Set<string> = new Set();
-    const archivedIds: string[] | null = ws ? ws.archivedSessionIds : null;
-    if (archivedIds !== null && archivedIds !== undefined) {
-      for (let i = 0; i < archivedIds.length; i++) {
-        archived.add(archivedIds[i]);
-      }
-    }
-
     const groups: Map<string, SessionGroup> = new Map();
     const items: SessionListItem[] | null = sl ? sl.items : null;
     if (items !== null && items !== undefined) {
@@ -470,23 +444,25 @@ export class SessionApi {
         if (item.sessionId === undefined || item.sessionId.length === 0) {
           continue;
         }
-        if (item.origin === 'subagent' || item.blank === true || archived.has(item.sessionId)) {
+        if (item.origin === 'subagent' || item.blank === true) {
           continue;
         }
-        const wid: string = owner.get(item.sessionId) ?? '';
-        let group: SessionGroup | undefined = groups.get(wid);
+        const cwd: string = item.cwd ? item.cwd : '';
+        const title: string = cwd.length > 0 ? baseName(cwd) : '未分组';
+        const key: string = cwd.length > 0 ? cwd : '';
+        let group: SessionGroup | undefined = groups.get(key);
         if (group === undefined) {
           group = new SessionGroup();
-          group.workspaceId = wid;
-          group.workspaceTitle = wid.length > 0 ? (titles.get(wid) ?? wid) : '未分组';
-          groups.set(wid, group);
+          group.workspaceId = key;
+          group.workspaceTitle = title;
+          groups.set(key, group);
         }
         const row: SessionRow = new SessionRow();
         row.sessionId = item.sessionId;
         row.updatedAt = item.updatedAt ? item.updatedAt : 0;
         row.running = item.running === true;
-        row.workspaceId = wid;
-        row.workspaceTitle = group.workspaceTitle;
+        row.workspaceId = key;
+        row.workspaceTitle = title;
         row.origin = item.origin;
         const projections: Projections | null = item.projections;
         if (projections !== null && projections !== undefined) {
