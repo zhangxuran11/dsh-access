@@ -112,7 +112,7 @@ contracts/v1/
 ## 当前落点
 
 - **文档**：方案 v0.7、契约 v1 草案、Ubuntu 部署计划、四仓库结构已齐。
-- **决策**：D0–D12 已落记录；D11 定「Windows 先行、鸿蒙后置」，D12 定「v1 设备=全权，两档权限延后」。
+- **决策**：D0–D14 已落记录；D11 定「Windows 先行、鸿蒙后置」，D12 定「v1 设备=全权，两档权限延后」，D14 定「MIT 协议、集体署名」。
 - **骨架**：`connector/` 可安装、可卸载；M1 已落地自签证书、独立 HTTPS 监听、一次性码配对、代理（含 WS upgrade）与即时撤销，隔离冒烟 10/10。
 - **链路（M6 最小版）**：`PC 客户端 → hub:8787 → 隧道:8788 → connector → 本地 dsh web` 已打通。HTTP 全链 8/8（页面 41KB、`/api` 200、1MB 静态资源）；WebSocket `/api/remote.mux` 经隧道返回 **101** 并保持连接（`Sec-WebSocket-Accept` 校验通过）。hub 21 条测试、connector 25 条测试全绿。
 - **PC 客户端**：`clients/windows/` 提供 Edge WebView2 应用窗口启动器（本机无 Rust/.NET，Tauri 后置）。`--check` 自检通过；**真实窗口已验证**（用户桌面实测：登录、主机列表显示在线 host、打开主机后 dsh web 界面正常）。
@@ -134,3 +134,11 @@ contracts/v1/
 - DSH 审批契约：`dsh docs/subsystems/approval.md`
 - DSH 非 owner Peer 授权：`@deepseek-ai/dsh-api-remote-access` README
 - DSH 浏览器认证与 cookie：`@deepseek-ai/dsh-client-connection` README
+
+## 协议
+
+**MIT**，版权署名 `dsh-access contributors`（D14，2026-12-07）。全文见 [LICENSE](LICENSE)。
+
+`connector/` 用 subtree 发布到独立镜像仓库，根目录的 LICENSE 不会跟过去，所以 `connector/` 里另放了一份 [connector/LICENSE](connector/LICENSE)（内容相同）；`hub/` 与两个客户端将来拆仓时，把根 `LICENSE` 一并复制到新仓库即可。
+
+选了 MIT 就意味着别人可以自由商用、闭源分发、甚至拿 hub 开收费服务。要改协议只能在收第一个外部 PR 之前改——之后需要所有贡献者同意，见 [开源协议对比.md](docs/开源协议对比.md) §5.2。
