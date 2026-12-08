@@ -197,3 +197,8 @@ npm publish
 - fleet 网关：[docs/fleet网关.md](../docs/fleet网关.md)
 - 接口契约：[docs/接口契约.md](../docs/接口契约.md)
 - 实施计划：[docs/实施计划.md](../docs/实施计划.md)
+
+## 备案信息
+
+当请求的 Host 为 `xrzhang.online` 或其子域时，登录/注册/主机/账户页底部会自动显示
+“京ICP备2026086573号-1”，链接到 https://beian.miit.gov.cn/ ；其他域名不显示。

@@ -84,7 +84,26 @@ function escapeHtml(value) {
   })[char])
 }
 
-function page(title, body) {
+function requestHost(req) {
+  const forwarded = req.headers['x-forwarded-host']
+  const raw = Array.isArray(forwarded) ? forwarded[0] : (forwarded || req.headers.host || '')
+  return String(raw).split(',')[0].trim()
+}
+
+/** 只在 xrzhang.online（含子域）下挂备案号。 */
+function hasIcpFiling(host) {
+  const name = String(host || '').split(':')[0].toLowerCase()
+  return name === 'xrzhang.online' || name.endsWith('.xrzhang.online')
+}
+
+function icpFooter(host) {
+  if (!hasIcpFiling(host)) return ''
+  return `<footer class="icp-filing" style="max-width:960px;margin:28px auto 18px;padding:0 20px;text-align:center;color:#6b7799;font-size:12px;line-height:1.8">
+  <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none">京ICP备2026086573号-1</a>
+</footer>`
+}
+
+function page(title, body, host = '') {
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -95,11 +114,12 @@ function page(title, body) {
 </head>
 <body>
 ${body}
+${icpFooter(host)}
 </body>
 </html>`
 }
 
-function loginPage(error, username = '') {
+function loginPage(error, username = '', host = '') {
   return page('登录', `
 <main class="narrow">
   <p class="eyebrow">DSH Access</p>
@@ -114,10 +134,10 @@ function loginPage(error, username = '') {
     <button type="submit">登录</button>
   </form>
   <p class="auth-links">还没有账户？<a href="/register">注册账户</a></p>
-</main>`)
+</main>`, host)
 }
 
-function registerPage(error, username = '', needInvite = true) {
+function registerPage(error, username = '', needInvite = true, host = '') {
   return page('注册', `
 <main class="narrow">
   <p class="eyebrow">DSH Access</p>
@@ -134,19 +154,19 @@ function registerPage(error, username = '', needInvite = true) {
     <button type="submit">注册并登录</button>
   </form>
   <p class="auth-links">已有账户？<a href="/login">去登录</a></p>
-</main>`)
+</main>`, host)
 }
 
-function unauthorizedPage() {
+function unauthorizedPage(host = '') {
   return page('需要登录', `
 <main class="narrow">
   <h1>需要登录</h1>
   <p class="sub">这个页面只对已登录的访问者开放。</p>
   <a class="button" href="/login">去登录</a>
-</main>`)
+</main>`, host)
 }
 
-function hostsPage(hosts, username) {
+function hostsPage(hosts, username, host = '') {
   // 首屏用服务端渲染（无 JS 也能看，且便于测试断言），JS 之后按 /api/hosts 热更新。
   const initialItems = hosts.map(host => `
     <li class="host">
@@ -232,10 +252,10 @@ function hostsPage(hosts, username) {
     setInterval(refresh, 5000)
   </script>`
 
-  return page('在线主机', `<main>${content}</main>`)
+  return page('在线主机', `<main>${content}</main>`, host)
 }
 
-function accountPage(username) {
+function accountPage(username, host = '') {
   return page('账户', `
 <main>
   <div class="top">
@@ -368,7 +388,7 @@ function accountPage(username) {
 
     load()
   </script>
-</main>`)
+</main>`, host)
 }
 
 function sendHtml(res, status, body) {
@@ -610,7 +630,7 @@ export function createHttpServer({
   async function handleLogin(req, res) {
     if (req.method === 'GET') {
       if (currentAccount(req)) return redirect(res, '/hosts')
-      return sendHtml(res, 200, loginPage())
+      return sendHtml(res, 200, loginPage(undefined, '', requestHost(req)))
     }
     if (req.method !== 'POST') {
       return sendText(res, 405, '405 Method Not Allowed', { allow: 'GET, POST' })
@@ -630,7 +650,7 @@ export function createHttpServer({
     const passwordInput = form.get('password') ?? ''
     const account = await store.verifyPassword(usernameInput, passwordInput)
     if (!account) {
-      return sendHtml(res, 401, loginPage('用户名或密码不正确，请重试。', usernameInput))
+      return sendHtml(res, 401, loginPage('用户名或密码不正确，请重试。', usernameInput, requestHost(req)))
     }
 
     res.writeHead(303, {
@@ -645,7 +665,7 @@ export function createHttpServer({
     if (req.method === 'GET') {
       if (currentAccount(req)) return redirect(res, '/account')
       const open = registrationOpen
-      return sendHtml(res, 200, registerPage(open ? '' : '注册未开放：管理员没有配置邀请码。', '', !openRegistration))
+      return sendHtml(res, 200, registerPage(open ? '' : '注册未开放：管理员没有配置邀请码。', '', !openRegistration, requestHost(req)))
     }
     if (req.method !== 'POST') {
       return sendText(res, 405, '405 Method Not Allowed', { allow: 'GET, POST' })
@@ -665,13 +685,13 @@ export function createHttpServer({
     const inviteInput = form.get('invite') ?? ''
 
     if (!openRegistration && (!expectedRegisterCode || !safeStringEqual(inviteInput, expectedRegisterCode))) {
-      return sendHtml(res, 400, registerPage('邀请码不正确，无法注册。', usernameInput))
+      return sendHtml(res, 400, registerPage('邀请码不正确，无法注册。', usernameInput, true, requestHost(req)))
     }
     if (!USERNAME_PATTERN.test(usernameInput)) {
-      return sendHtml(res, 400, registerPage('用户名需为 2-32 个字符，且不含空白。', usernameInput))
+      return sendHtml(res, 400, registerPage('用户名需为 2-32 个字符，且不含空白。', usernameInput, !openRegistration, requestHost(req)))
     }
     if (passwordInput.length < PASSWORD_MIN_LENGTH) {
-      return sendHtml(res, 400, registerPage(`密码至少 ${PASSWORD_MIN_LENGTH} 位。`, usernameInput))
+      return sendHtml(res, 400, registerPage(`密码至少 ${PASSWORD_MIN_LENGTH} 位。`, usernameInput, !openRegistration, requestHost(req)))
     }
 
     let account
@@ -679,7 +699,7 @@ export function createHttpServer({
       account = await store.createAccount(usernameInput, passwordInput)
     } catch (error) {
       if (error.code === 'duplicate_username') {
-        return sendHtml(res, 409, registerPage('用户名已被占用，请换一个。', usernameInput))
+        return sendHtml(res, 409, registerPage('用户名已被占用，请换一个。', usernameInput, !openRegistration, requestHost(req)))
       }
       throw error
     }
@@ -774,8 +794,8 @@ export function createHttpServer({
 
   function handleHosts(req, res) {
     const account = currentAccount(req)
-    if (!account) return sendHtml(res, 401, unauthorizedPage())
-    return sendHtml(res, 200, hostsPage(tunnel.listHosts({ accountId: account.id }), account.username))
+    if (!account) return sendHtml(res, 401, unauthorizedPage(requestHost(req)))
+    return sendHtml(res, 200, hostsPage(tunnel.listHosts({ accountId: account.id }), account.username, requestHost(req)))
   }
 
   /** 原生客户端用：GET /api/hosts，返回本账户的 { hosts: [{ hostId, name, connectedAt }] }。 */
@@ -794,7 +814,7 @@ export function createHttpServer({
     }
     const account = currentAccount(req)
     if (!account) return sendHtml(res, 401, unauthorizedPage())
-    return sendHtml(res, 200, accountPage(account.username))
+    return sendHtml(res, 200, accountPage(account.username, requestHost(req)))
   }
 
   function handleApiMe(req, res) {
