@@ -47,14 +47,27 @@ function sendJson(res, status, body) {
 
 /**
  * 只允许 owner 会话访问。
- * DSH 0.2.2+ 的 connection.requestRejection 需要浏览器 Cookie；Desktop 的 dsh-app://
- * 转发和部分代理可能拿不到 Cookie，因此保留旧版“仅回环 + 非跨站”的兜底。
+ * DSH 0.3+ 的 webServer 路由默认 auth: 'required'，鉴权由 webServer 完成并把
+ * owner Peer 作为第三个参数传给 handler；DSH 0.2.x 没有 Peer 参数，仍用旧的
+ * connection.requestRejection/admit 判断，并保留回环兜底。
  */
-function isOwnerRequest(ctx, req) {
+function isOwnerRequest(ctx, req, peer) {
+  if (peer !== undefined && peer !== null) {
+    const principal = peer.principal
+    if (principal === undefined || principal === null) return false
+    return principal.kind === 'owner'
+  }
   const connection = ctx.connection ?? ctx.get?.('connection')
   if (connection?.requestRejection) {
     try {
       if (connection.requestRejection(req) === undefined) return true
+    } catch {
+      // 继续走下面的兼容兜底
+    }
+  } else if (connection?.admit) {
+    try {
+      const admission = connection.admit(req)
+      if (admission && typeof admission === 'object' && !('rejection' in admission)) return true
     } catch {
       // 继续走下面的兼容兜底
     }
@@ -197,8 +210,8 @@ export function apply(ctx) {
     disposers.push(webServer.register({
       kind: 'exact',
       path,
-      handler: (req, res) => {
-        if (!isOwnerRequest(ctx, req)) {
+      handler: (req, res, peer) => {
+        if (!isOwnerRequest(ctx, req, peer)) {
           sendJson(res, 401, { ok: false, error: '需要所有者会话' })
           return
         }
