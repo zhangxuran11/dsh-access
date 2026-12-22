@@ -8,7 +8,8 @@
 export function entryTokenUrl(ctx, baseUrl) {
   try {
     const entries = []
-    ctx.emit(ctx, 'webserver/entry-url', baseUrl, entries)
+    // 传 null 作为 this，避免事件按本插件上下文过滤掉全局的 token provider 监听器。
+    ctx.emit(null, 'webserver/entry-url', baseUrl, entries)
     for (const entry of entries) {
       if (!entry || typeof entry.url !== 'string') continue
       try {
