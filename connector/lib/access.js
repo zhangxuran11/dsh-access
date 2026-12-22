@@ -16,6 +16,7 @@ import { createServer } from 'node:https'
 import { URL } from 'node:url'
 
 import { createSelfSignedCertificate } from './selfsigned.js'
+import { entryTokenUrl } from './owner-token.js'
 
 const COOKIE_NAME = 'dsh-access-device'
 const PAIR_TTL_MS = 120_000
@@ -110,11 +111,11 @@ export function createAccess(ctx, { log = console } = {}) {
    * 用进程 token 走一次本地 authorizeIndex 交换，Cookie 的 authority 才是设备看到的那个。
    */
   async function acquireUpstreamCookie(hostHeader, secure) {
-    const connection = ctx.get?.('connection')
-    if (!connection?.authenticatedUrl) throw new Error('connection 不可用：无法换取上游凭证')
     const scheme = secure ? 'https' : 'http'
     const publicBase = `${scheme}://${hostHeader}/`
-    const tokenized = new URL(connection.authenticatedUrl(publicBase))
+    const tokenUrl = entryTokenUrl(ctx, publicBase)
+    if (!tokenUrl) throw new Error('无法获取本机 owner token：无法换取上游凭证')
+    const tokenized = new URL(tokenUrl)
     const origin = new URL(mainOrigin())
 
     const headers = { host: hostHeader, accept: 'text/html' }

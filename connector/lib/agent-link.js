@@ -15,6 +15,7 @@ import { request as httpRequest } from 'node:http'
 import { URL } from 'node:url'
 
 import { encodeFrame, encodeJsonFrame, FrameDecoder, FRAME, parseJson } from './mux.js'
+import { entryTokenUrl } from './owner-token.js'
 
 const RECONNECT_MIN_MS = 1_000
 const RECONNECT_MAX_MS = 30_000
@@ -155,10 +156,10 @@ export function createAgentLink(ctx, { log = console } = {}) {
 
   /** 为本机取一张 owner cookie（hub 侧用户由 hub 认证，这里只代表本机身份）。 */
   async function localOwnerCookie() {
-    const connection = ctx.get?.('connection')
-    if (!connection?.authenticatedUrl) throw new Error('connection 不可用')
     const origin = localOrigin()
-    const tokenized = new URL(connection.authenticatedUrl(origin))
+    const tokenUrl = entryTokenUrl(ctx, origin)
+    if (!tokenUrl) throw new Error('无法获取本机 owner token')
+    const tokenized = new URL(tokenUrl)
     const response = await new Promise((resolve, reject) => {
       const target = new URL(origin)
       const req = httpRequest({
