@@ -45,11 +45,36 @@ function sendJson(res, status, body) {
   res.end(payload)
 }
 
-/** 只允许 owner 会话访问；连接不可用时一律拒绝。 */
+/**
+ * 只允许 owner 会话访问。
+ * DSH 0.2.2+ 的 connection.requestRejection 需要浏览器 Cookie；Desktop 的 dsh-app://
+ * 转发和部分代理可能拿不到 Cookie，因此保留旧版“仅回环 + 非跨站”的兜底。
+ */
 function isOwnerRequest(ctx, req) {
-  const connection = ctx.get?.('connection')
-  if (!connection?.requestRejection) return false
-  return connection.requestRejection({ headers: req.headers }) === undefined
+  const connection = ctx.connection ?? ctx.get?.('connection')
+  if (connection?.requestRejection) {
+    try {
+      if (connection.requestRejection(req) === undefined) return true
+    } catch {
+      // 继续走下面的兼容兜底
+    }
+  }
+  const headers = req.headers || {}
+  if (String(headers['sec-fetch-site'] || '') === 'cross-site') return false
+  const host = String(headers.host || '').toLowerCase()
+  const hostname = host.startsWith('[') ? host.slice(1, host.indexOf(']')) : host.split(':')[0]
+  if (!(hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '::1' || hostname === 'dsh-app')) {
+    return false
+  }
+  const origin = String(headers.origin || '')
+  if (origin !== '' && origin !== 'dsh-app://app') {
+    try {
+      if (new URL(origin).hostname !== hostname) return false
+    } catch {
+      return false
+    }
+  }
+  return true
 }
 
 /**
