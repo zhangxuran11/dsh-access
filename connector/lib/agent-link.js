@@ -16,6 +16,7 @@ import { URL } from 'node:url'
 
 import { encodeFrame, encodeJsonFrame, FrameDecoder, FRAME, parseJson } from './mux.js'
 import { entryTokenUrl } from './owner-token.js'
+import { OwnerCookieCache, parseOwnerCookie } from './owner-session.js'
 
 const RECONNECT_MIN_MS = 1_000
 const RECONNECT_MAX_MS = 30_000
@@ -154,9 +155,14 @@ export function createAgentLink(ctx, { log = console } = {}) {
     return webServer.getOrigin()
   }
 
-  /** 为本机取一张 owner cookie（hub 侧用户由 hub 认证，这里只代表本机身份）。 */
-  async function localOwnerCookie() {
-    const origin = localOrigin()
+  /**
+   * 用 launch token 交换一张新的 owner cookie。
+   *
+   * 只在缓存未命中或收到 401 后调用。DSH 0.3 的每次 token 交换都会记成一条新的
+   * 浏览器登录并重写整份凭据 journal；逐请求交换会把 journal 撑大、交换越来越慢，
+   * 远端页面加载因此超时。
+   */
+  async function exchangeOwnerCookie(origin) {
     const tokenUrl = entryTokenUrl(ctx, origin)
     if (!tokenUrl) throw new Error('无法获取本机 owner token')
     const tokenized = new URL(tokenUrl)
@@ -176,7 +182,17 @@ export function createAgentLink(ctx, { log = console } = {}) {
     response.resume()
     const setCookie = response.headers['set-cookie']
     if (!setCookie?.length) throw new Error(`本机会话换取失败: ${response.statusCode}`)
-    return setCookie[0].split(';')[0]
+    const parsed = parseOwnerCookie(setCookie[0])
+    if (!parsed) throw new Error('本机会话换取失败: 没有 Cookie')
+    return parsed
+  }
+
+  /** 按 origin 复用 owner cookie；并发请求共享同一次交换。 */
+  const ownerCookies = new OwnerCookieCache(exchangeOwnerCookie)
+
+  /** 为本机取一张可用的 owner cookie（hub 侧用户由 hub 认证，这里只代表本机身份）。 */
+  async function localOwnerCookie() {
+    return ownerCookies.get(localOrigin())
   }
 
   /** 发送一个 mux 帧：每帧一条二进制消息。 */
@@ -291,6 +307,8 @@ export function createAgentLink(ctx, { log = console } = {}) {
       method: request.method || 'GET',
       headers,
     }, response => {
+      // 缓存的 cookie 被拒绝（撤销、密钥轮换）：丢弃它，下一条请求重新交换。
+      if (response.statusCode === 401) ownerCookies.invalidate(target.origin)
       sendJson(FRAME.OPEN_OK, streamId, {
         status: response.statusCode ?? 502,
         headers: stripHopByHop(response.headers),
@@ -404,6 +422,7 @@ export function createAgentLink(ctx, { log = console } = {}) {
         response.resume()
         return
       }
+      if (response.statusCode === 401) ownerCookies.invalidate(target.origin)
       entry.pending = null
       sendJson(FRAME.OPEN_OK, streamId, {
         status: response.statusCode ?? 502,

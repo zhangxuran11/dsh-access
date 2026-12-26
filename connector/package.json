@@ -1,6 +1,6 @@
 {
   "name": "dsh-access-connector",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "private": true,
   "description": "Remote client access for DeepSeek Harness: paired devices, LAN listener, fleet outbound link.",
   "type": "module",
@@ -38,6 +38,6 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.5 <0.3.0"
+    "dsh": ">=0.2.2-rc.5 <0.4.0"
   }
 }
